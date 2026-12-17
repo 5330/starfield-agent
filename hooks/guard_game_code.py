@@ -195,7 +195,9 @@ def git_program():
 
 
 def git(repo, *args):
-    proc = subprocess.run([git_program(), "-C", repo, *args], capture_output=True, timeout=60)
+    # stdin closed: a list git would read from standard input must never come from the guard's own input
+    proc = subprocess.run([git_program(), "-C", repo, *args], capture_output=True, timeout=60,
+                          stdin=subprocess.DEVNULL)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.decode("utf-8", errors="replace").strip() or f"git {args[0]} failed")
     return proc.stdout
@@ -287,32 +289,69 @@ def add_flags(args):
     return list(dict.fromkeys(flags))
 
 
+def pathspec_file(repo, args):
+    """The --pathspec-from-file option of args (spelled in full) as (its words for git, the file's path), or
+    ([], None). A list the guard can't read itself (standard input as - or /dev/stdin, or anything that is not
+    a plain file) raises, so the caller asks: git would read it from the command's own input."""
+    for i, a in enumerate(args):
+        if a == "--":
+            break
+        if a.startswith("--pathspec-from-file="):
+            words_, value = [a], a.split("=", 1)[1]
+        elif a == "--pathspec-from-file" and i + 1 < len(args):
+            words_, value = [a, args[i + 1]], args[i + 1]
+        else:
+            continue
+        path = cfg.expand(value)
+        path = path if os.path.isabs(path) else os.path.join(repo, path)
+        if value == "-" or not os.path.isfile(path):
+            raise RuntimeError("the file list comes from standard input or something that is not a plain file, "
+                               "which the guard can't read")
+        return words_, path
+    return [], None
+
+
 def files_git_add(repo, args):
     args = [full_pathspec_option(a) for a in args]
     flags = add_flags(args)
     specs = positional(args, {"--chmod", "--pathspec-from-file"})
     # The list of paths in a file, and whether it is NUL-separated, go through to the dry run.
-    for i, a in enumerate(args):
-        if a == "--pathspec-from-file=-" or (a == "--pathspec-from-file" and args[i + 1:i + 2] == ["-"]):
-            # The list comes from standard input, which the guard can't see: the caller asks.
-            raise RuntimeError("the file list comes from standard input, which the guard can't read")
-        if a.startswith("--pathspec-from-file="):
-            flags.append(a)
-        elif a == "--pathspec-from-file" and i + 1 < len(args):
-            flags.extend([a, args[i + 1]])
-        elif a == "--pathspec-file-nul":
-            flags.append(a)
+    flags += pathspec_file(repo, args)[0]
+    if "--pathspec-file-nul" in args:
+        flags.append("--pathspec-file-nul")
     # A dry run that fails raises, so the caller asks instead of guessing from the raw pathspecs.
     out = git(repo, "add", "--dry-run", *flags, "--", *specs).decode("utf-8", errors="replace")
     return [m.group(1) for m in re.finditer(r"^add '(.+)'$", out, re.M)]
 
 
+MAX_LISTED_SPECS = 5000
+
+
+def specs_from_file(path, nul):
+    """The pathspecs in a --pathspec-from-file list: one per line, or NUL-separated with --pathspec-file-nul.
+    A quoted line (git unquotes it) or a longer list raises, so the caller asks."""
+    with open(path, "rb") as f:
+        raw = f.read(4 * 1024 * 1024 + 1)
+    items = [x.decode("utf-8", errors="replace") for x in (raw.split(b"\0") if nul else raw.splitlines())]
+    items = [x for x in items if x]
+    if len(raw) > 4 * 1024 * 1024 or len(items) > MAX_LISTED_SPECS:
+        raise RuntimeError("the file list is too long for the guard to read")
+    if not nul and any(x.startswith('"') for x in items):
+        raise RuntimeError("the file list has a quoted name, which the guard doesn't read")
+    return items
+
+
 def files_git_commit(repo, args):
+    args = [full_pathspec_option(a) for a in args]
     files = zsplit(git(repo, "diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z"))
     short = [a for a in args if re.match(r"^-[A-Za-z]+$", a) and a not in COMMIT_VALUE_OPTS]
     if "--all" in args or any("a" in a[1:] for a in short):
         files += zsplit(git(repo, "diff", "--name-only", "--diff-filter=ACMRT", "-z"))
-    specs = positional(args, COMMIT_VALUE_OPTS)
+    specs = positional(args, COMMIT_VALUE_OPTS | {"--pathspec-from-file"})
+    # git commit --pathspec-from-file commits the working copies the list names, as pathspecs after -- do.
+    _, listed = pathspec_file(repo, args)
+    if listed:
+        specs += specs_from_file(listed, "--pathspec-file-nul" in args)
     if specs:
         try:
             files += zsplit(git(repo, "diff", "HEAD", "--name-only", "--diff-filter=ACMRT", "-z", "--", *specs))

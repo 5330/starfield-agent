@@ -458,6 +458,29 @@ class Release041GuardCandidates(CodeGuardCase):
             self.refused(command, contains="in commit")
         self.allowed("git push origin main")
 
+    def test_add_pathspec_list_that_is_not_a_plain_file_asks(self):
+        self.write("Starfield.esm", "x")
+        self.asked("git add --pathspec-from-file=/dev/stdin")
+        self.asked("git add --pathspec-from-file /dev/stdin")
+        self.asked("git add --pathspec-from=/dev/fd/0")
+        os.makedirs(os.path.join(self.repo, "lists"))
+        self.asked("git add --pathspec-from-file=lists")
+
+    def test_commit_pathspec_from_file_checks_the_listed_working_copies(self):
+        self.stage("src/notes.c", "plain\n")
+        git(self.repo, "commit", "-q", "-m", "notes")
+        self.write("src/notes.c", GHIDRA)
+        self.write("list.txt", "src/notes.c\n")
+        self.asked("git commit -m wip --pathspec-from-file=list.txt")
+        self.asked("git commit -m wip --pathspec-from-file list.txt")
+        self.asked("git commit -m wip --pathspec-fr list.txt")
+        with open(os.path.join(self.repo, "nul.lst"), "wb") as f:
+            f.write(b"src/notes.c\0")
+        self.asked("git commit -m wip --pathspec-from-file=nul.lst --pathspec-file-nul")
+        self.asked("git commit -m wip --pathspec-from-file=/dev/stdin")
+        self.write("own.txt", "README.md\n")
+        self.allowed("git commit -m wip --pathspec-from-file=own.txt")
+
 
 if __name__ == "__main__":
     unittest.main()
