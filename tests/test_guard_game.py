@@ -494,6 +494,21 @@ class Release030GuardRule(GuardCase):
         open(os.path.join(data, "Starfield.esm"), "w").close()
         self.allowed("Bash", self.bash(f'sf-mod-check triage "{data.replace(chr(92), "/")}/Mod.esm"'))
 
+    @unittest.skipUnless(os.name == "nt", "drive letters are Windows only")
+    def test_triage_drive_root_not_read_as_the_current_folder(self):
+        # The hook runs in the game folder; the walk up from the guarded folder ends at C:/, never at C:, which
+        # Windows reads as the current folder on that drive (and so as a game install)
+        game = os.path.join(self.tmp.name, "Starfield")
+        os.makedirs(os.path.join(game, "Data"))
+        open(os.path.join(game, "Data", "Starfield.esm"), "w").close()
+        folder = self.guard_folder()
+        here = os.getcwd()
+        os.chdir(game)
+        try:
+            self.refused("Bash", self.bash(f'sf-mod-check triage "{folder}/Mod.esm"'))
+        finally:
+            os.chdir(here)
+
     def test_triage_in_game_data_without_starfield_esm_refused(self):
         data = os.path.join(self.tmp.name, "steamapps", "common", "Starfield", "Data")
         os.makedirs(data)

@@ -302,13 +302,14 @@ def holds_starfield_esm(folder):
 def in_game_install(folder):
     """sf-mod-check triage's test for a report folder in the game (InstallCheck): the folder, or one above it, holds
     Starfield.esm itself, in Data or in Content/Data. Then it writes the report to the working folder."""
-    here = folder
+    # A bare drive (c:) is its root: Windows reads c:Data as the Data folder in that drive's current folder.
+    here = folder + "/" if os.name == "nt" and len(folder) == 2 and folder[1] == ":" else folder
     while here:
         if any(holds_starfield_esm(f) for f in (here, os.path.join(here, "Data"),
                                                  os.path.join(here, "Content", "Data"))):
             return True
-        up = os.path.dirname(here.rstrip("\\/")) if here.rstrip("\\/") else ""
-        if not up or up == here:
+        up = os.path.dirname(here)   # a root (c:/, /) is its own folder above, never a bare drive
+        if up == here:
             return False
         here = up
     return False
