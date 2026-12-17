@@ -150,9 +150,10 @@ def ps_quotes(command, tool):
 # of a short-flag group that do, and the long options (or a shortening, three or more characters) that do.
 # For sort, the third entry lists the short flags that take no value, the only ones that may come before the o in a
 # group (-uo); any other letter ends the check, so PowerShell's sort (Sort-Object) -Property or -Top isn't read as -o.
-# tree -R writes 00Tree.html into every folder; rg --pre and sort --compress-program run a program of their own.
+# tree -R writes 00Tree.html into every folder; rg --pre, rg --hostname-bin and sort --compress-program run a
+# program of their own.
 WRITING_OPTIONS = {"sort": ("o", ("--output", "--compress-program"), "bcCdfghiMmnRrsuVz"), "tree": ("oR", (), None),
-                   "less": ("oO", ("--log-file",), None), "rg": ("", ("--pre",), None)}
+                   "less": ("oO", ("--log-file",), None), "rg": ("", ("--pre", "--hostname-bin"), None)}
 # Windows' sort.exe writes its output file with /O or /OUTPUT (any shortening: /o, /ou, /out, ...).
 WINDOWS_SORT_OUTPUT = re.compile(r"^/o(u(t(p(u(t)?)?)?)?)?(:|$)", re.I)
 # Environment words before a command that make less run a program (LESSOPEN, LESSCLOSE, and the LESSKEY settings

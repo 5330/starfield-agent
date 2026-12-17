@@ -18,7 +18,7 @@ If `files.txt` names one of Bethesda's files, such as a copy of an official scri
 ### Fixed
 
 - The game-code guard now reads `git add` flag groups and shortened options, `git commit --pathspec-from-file` and lists from stdin (two lists ask), shortened `--all`, `--branches` and `--mirror` on `git push`, top-folder names in the first-commit path, `git` found on PATH outside the project, the files of a GitHub gist edit and a new GitHub repo made from a folder (`gh repo create` or `gh repo new`), and refuses `sf-mod-check triage` reports.
-- The data guard now reads `tree -R`, `rg --pre`, `sort --compress-program` and `sort /O`, the `LESSOPEN`, `LESSCLOSE`, `LESSKEY` (and `LESSKEYIN`, `LESSKEY_CONTENT`) and `LESS` settings before `less` (`LESS` options with or without a dash), `sf-load-order` writing options, the report folder `sf-mod-check triage` picks, and `>&word` with a leading digit as a file.
+- The data guard now reads `tree -R`, `rg --pre` and `--hostname-bin`, `sort --compress-program` and `sort /O`, the `LESSOPEN`, `LESSCLOSE`, `LESSKEY` (and `LESSKEYIN`, `LESSKEY_CONTENT`) and `LESS` settings before `less` (`LESS` options with or without a dash), `sf-load-order` writing options, the report folder `sf-mod-check triage` picks, and `>&word` with a leading digit as a file.
 - Both guards treat PowerShell's curly quotes as quotes.
 - The launcher's `--log` uses the settings' guarded folders and refuses only an existing `.json` or `.py` file.
 - The game-code guard's name-only note appears only when a file was left unread.

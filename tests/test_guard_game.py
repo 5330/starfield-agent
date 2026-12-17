@@ -870,6 +870,12 @@ class Release041WritingOptions(GuardCase):
                         f"LESSKEYIN_SYSTEM=./keys less {d}/plugins.txt"):
             self.refused("Bash", self.bash(command))
 
+    def test_rg_hostname_bin_refused(self):
+        # ripgrep runs the --hostname-bin program to name the host in hyperlinks
+        d = self.DATA
+        for command in (f"rg --hostname-bin=./host.sh MyMod {d}", f"rg --hostname-bin ./host.sh MyMod {d}"):
+            self.refused("Bash", self.bash(command))
+
     def test_reading_options_allowed(self):
         d = self.DATA
         for command in (f"tree -r {d}", f"tree -d {d}", f"rg --pretty MyMod {d}", f"rg -z MyMod {d}",
