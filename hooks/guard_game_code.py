@@ -588,7 +588,10 @@ def check_command(command, cwd, settings, findings, tool=""):
 
 def _check_command_once(command, cwd, findings, names):
     reads, disk_reads = [0, 0], [0, 0]   # [files read, files left unread] (take_read)
-    parts, _ = split_command(command)
+    parts, flags = split_command(command)
+    if "comment-quote" in flags:
+        findings.add("ask", "a # comment", "it has an unpaired quote (an apostrophe such as mod's), so the guard "
+                     "can't tell where the next line starts; take the quote out of the comment")
     here = cwd
     for part in parts:
         ws = words(part)

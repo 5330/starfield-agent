@@ -982,6 +982,24 @@ class Release041GuardCandidatesPart2(GuardCase):
         self.allowed("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles/Mod.esm"'))
 
 
+class Release041SecurityRound1(GuardCase):
+    """0.4.1 security review round 1: an apostrophe in a # comment opened a quote that hid the next line."""
+
+    DATA = "E:/SteamLibrary/steamapps/common/Starfield/Data"
+
+    def test_comment_with_an_unpaired_quote_refused(self):
+        d = self.DATA
+        write = f"cat '{d}/x.txt' > '{d}/evil.esp'"
+        for tool, mark in (("Bash", "'"), ("PowerShell", "'"), ("PowerShell", "\u2019")):
+            err = self.refused(tool, self.bash(f"cat '{d}/a.txt' # the file{mark}s text\n{write}"))
+            self.assertIn("comment", err)
+            self.refused(tool, self.bash(f"cd build # it{mark}s here\ncp mod.esp \"{d}/\""))
+        # a comment with no quote, or a closed one, and a # inside quotes still pass
+        self.allowed("Bash", self.bash(f"cat '{d}/a.txt' # list it\nls '{d}'"))
+        self.allowed("Bash", self.bash(f"cat '{d}/a.txt' # the 'plugins' file\nls '{d}'"))
+        self.allowed("Bash", self.bash(f"grep -c '#' '{d}/a.txt'\nls '{d}'"))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

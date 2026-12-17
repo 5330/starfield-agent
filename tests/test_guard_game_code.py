@@ -520,6 +520,22 @@ class Release041GuardCandidates(CodeGuardCase):
         self.asked("git add --pathspec-from-file=own.txt --pathspec-from-file list.txt")
 
 
+class Release041SecurityRound1(CodeGuardCase):
+    """0.4.1 security review round 1: an apostrophe in a # comment opened a quote that hid the git command."""
+
+    def test_comment_with_an_unpaired_quote_asks(self):
+        self.write("Starfield.esm", "x")
+        self.asked("# add the mod's plugin\ngit add Starfield.esm")
+        self.asked("ls # the mod's files\ngit add -A && git commit -m wip")
+        code, out, _ = self.run_guard("# add the mod\u2019s plugin\ngit add Starfield.esm", tool="PowerShell")
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask")
+        # a closed quote in a comment, and a # inside a commit message, are read as before
+        self.refused("# add the 'plugin'\ngit add Starfield.esm", contains="Starfield.esm")
+        self.write("README.md", "x")
+        self.allowed("# stage the readme\ngit add README.md")
+        self.allowed('git add README.md\ngit commit -m "Fix #12\n\nIt\'s done"')
+
+
 class Release041GuardCandidatesPart2(CodeGuardCase):
     """0.4.1 (0.3.0 review candidates, part 2); v0.4.0 missed or got wrong each case below."""
 

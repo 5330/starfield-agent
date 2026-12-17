@@ -97,19 +97,27 @@ def refuse(message):
 
 def split_command(command):
     """Split a shell command into parts on ; & && || | and newlines outside quotes.
-    Returns (parts, flags); flags holds 'subst' (command substitution) and 'redirect' (output to a file)."""
+    Returns (parts, flags); flags holds 'subst' (command substitution), 'redirect' (output to a file) and
+    'comment-quote' (a quote opened in a # comment runs past the line's end, as with `# the mod's files`: the shell
+    ends the comment there, so the guard's split of the lines after it can't be trusted)."""
     parts, flags, buf = [], set(), []
-    i, quote, n = 0, None, len(command)
+    i, quote, n, comment = 0, None, len(command), False
     while i < n:
         c = command[i]
         if quote:
             buf.append(c)
+            if c == "\n" and comment:
+                flags.add("comment-quote")
             if c == quote:
                 quote = None
             elif quote == '"' and c == "$" and command[i + 1:i + 2] == "(":
                 flags.add("subst")
             i += 1
             continue
+        if c == "#" and (not buf or buf[-1].isspace()):   # a # that starts a word starts a comment
+            comment = True
+        elif c == "\n":
+            comment = False
         if c in "'\"":
             quote = c
             buf.append(c)
@@ -562,6 +570,10 @@ def _check_shell_once(command, cwd, roots):
         refuse(f"refused a command that names {where} and has a backtick before a quote, which the guard can't "
                "read the same way as PowerShell. Use the other kind of quote around that text instead.")
     parts, flags = split_command(command)
+    if "comment-quote" in flags:
+        refuse(f"refused a command that names {where} and has a # comment with an unpaired quote (an apostrophe "
+               "such as mod's), so the guard can't tell where the next line starts. Take the quote out of the "
+               "comment, or drop the comment.")
     if "subst" in flags:
         refuse(f"refused a command that names {where} and runs a command inside it ($(...), backticks or <(...)), "
                "which the guard can't check.")
