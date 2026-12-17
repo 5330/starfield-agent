@@ -507,13 +507,13 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.allowed("git add docs/triage-notes.md")
 
     def test_each_script_name_looked_up_once(self):
-        # the command as written and as Bash reads it (\. is .) share one cache of sf-papyrus-ref answers
+        # the command as written and as Bash reads it (do\ne is done) share one cache of sf-papyrus-ref answers
         calls = os.path.join(self.tmp.name, "calls.txt")
         with open(os.path.join(self.fake_ref, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
             f.write(f"import sys\nopen({calls!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nsys.exit(1)\n")
         self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
-        self.allowed("git add Scripts/Source/MyMod_Thing\\.psc")
+        self.allowed("git add Scripts/Source/MyMod_Thing.psc; echo do\\ne")
         with open(calls, encoding="utf-8") as f:
             self.assertEqual(f.read().splitlines(), ["script MyMod_Thing"])
 
