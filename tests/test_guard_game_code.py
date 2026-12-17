@@ -585,6 +585,16 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.allowed("gh gist edit 0123abcd --add MyMod.txt")
         self.allowed("gh gist edit 0123abcd -f MyMod.txt MyMod.txt -d \"new text\"")
 
+    def test_gist_from_stdin_asks(self):
+        # piped text can't be read by the guard: cat Actor.psc | gh gist create -
+        for command in ("cat Actor.psc | gh gist create -", "cat Actor.psc | gh gist create",
+                        "cat Actor.psc | gh gist create -d notes", "cat Actor.psc | gh gist new -",
+                        "cat Actor.psc | gh gist edit 0123abcd -"):
+            self.asked(command)
+        self.write("MyMod.txt", "my notes\n")
+        self.allowed("gh gist create MyMod.txt")
+        self.allowed("gh gist edit 0123abcd --add MyMod.txt")
+
     def test_new_repo_from_source_with_its_commits_checked(self):
         # every commit of the folder's HEAD goes to the new repo, even one an existing remote already has
         self.stage("OldMars.esm")

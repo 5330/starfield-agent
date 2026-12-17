@@ -521,6 +521,14 @@ def gh_files(sub, args):
     return [p.split("#", 1)[0] for p in pos[2:] if p != "-"]          # "gist", "create"
 
 
+def gist_reads_stdin(sub, args):
+    """True when a gist's text comes from standard input, which the guard can't read: a - file, or gist create
+    with no file at all."""
+    if "-" in args:
+        return True
+    return sub == ("gist", "create") and not positional(args, gh_value_opts(args))[2:]
+
+
 GLOB_CHARS = re.compile(r"[*?\[]")
 
 
@@ -630,6 +638,9 @@ def _check_command_once(command, cwd, findings, names):
                              "nothing was checked")
         elif name == "gh" and gh_subcommand(args) in (
                 ("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit")):
+            if gh_subcommand(args)[0] == "gist" and gist_reads_stdin(gh_subcommand(args), args):
+                findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
+                             "name the file instead")
             for f in gh_files(gh_subcommand(args), args):
                 for path, shown in expand_files(f, here):
                     check_local_file(path, findings, names, shown, reads)
