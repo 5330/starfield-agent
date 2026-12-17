@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 .........................................................................s.......s.......s....................
 ----------------------------------------------------------------------
-Ran 212 tests in 44.920s
+Ran 213 tests in 44.825s
 
 OK (skipped=3)
-selftest: 212 tests, OK
+selftest: 213 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
