@@ -402,5 +402,30 @@ class Release030ReviewRound5(CodeGuardCase):
         self.allowed('gh gist create -d Starfield.esm notes.txt')
 
 
+class Release041GuardCandidates(CodeGuardCase):
+    """0.4.1: candidates left from the 0.3.0 reviews; each case below was missed or let through by v0.4.0."""
+
+    def test_git_runs_from_path_never_the_project(self):
+        # Windows starts a bare "git" from the current folder before PATH, so a cloned repo could plant git.exe.
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game_code as g
+        self.write("git.exe" if os.name == "nt" else "git", "planted\n")
+        seen, real = [], g.subprocess.run
+
+        def spy(cmd, *a, **k):
+            seen.append(cmd[0])
+            return real(cmd, *a, **k)
+        g.subprocess.run = spy
+        try:
+            findings = g.Findings()
+            g.check_command("git add README.md", self.repo, {}, findings, "Bash")
+        finally:
+            g.subprocess.run = real
+        self.assertTrue(seen)
+        for program in seen:
+            self.assertTrue(os.path.isabs(program), program)
+            self.assertFalse(os.path.normcase(program).startswith(os.path.normcase(self.repo)), program)
+
+
 if __name__ == "__main__":
     unittest.main()

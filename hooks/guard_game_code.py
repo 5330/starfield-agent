@@ -183,8 +183,19 @@ def check_local_file(path, findings, names, shown=None, reads=None):
 
 # --------------------------------------------------------------------------------------------- git
 
+# The git program, found with cfg.safe_which (never in the working folder or the project, where a cloned repo could
+# plant its own git.exe: Windows looks in the current folder before PATH). Set by check_command.
+_GIT = {"path": None}
+
+
+def git_program():
+    if not _GIT["path"]:
+        raise RuntimeError("git was not found on PATH outside the project folder")
+    return _GIT["path"]
+
+
 def git(repo, *args):
-    proc = subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=60)
+    proc = subprocess.run([git_program(), "-C", repo, *args], capture_output=True, timeout=60)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.decode("utf-8", errors="replace").strip() or f"git {args[0]} failed")
     return proc.stdout
@@ -192,9 +203,9 @@ def git(repo, *args):
 
 def git_blob_head(repo, spec):
     try:
-        proc = subprocess.run(["git", "-C", repo, "cat-file", "-p", spec], capture_output=True, timeout=30)
+        proc = subprocess.run([git_program(), "-C", repo, "cat-file", "-p", spec], capture_output=True, timeout=30)
         return proc.stdout[:HEAD_BYTES] if proc.returncode == 0 else b""
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, RuntimeError):
         return b""
 
 
@@ -402,6 +413,7 @@ UNLISTED = "the guard could not list the files it would send"
 
 def check_command(command, cwd, settings, findings, tool=""):
     """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings."""
+    _GIT["path"] = cfg.safe_which(["git"], cwd)
     _check_command_once(command, cwd, settings, findings)
     view = shell_view(command, tool)
     if view != command:
