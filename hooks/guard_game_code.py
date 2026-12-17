@@ -5,7 +5,8 @@ A Claude Code PreToolUse hook (DESIGN.md section 4.2) for Bash and PowerShell. I
 go up, and then:
 
 - refuses (exit 2, reason on stderr) official plugins and archives by name, the game's and the Creation Kit's
-  executables, the Creation Kit's script-source zip, Ghidra and IDA databases, saves, `.psc` files in the Creation
+  executables, the Creation Kit's script-source zip, Ghidra and IDA databases, saves, sf-mod-check triage reports
+  (`*-triage.html`, `.txt`, `.json`, which quote the game's files), `.psc` files in the Creation
   Kit's `Scripts/Source/Base` folder, and `.psc` files whose name sf-papyrus-ref knows as an official script;
 - asks the user (permissionDecision "ask") about a file whose first lines look like decompiler output, because
   that test is a guess and the user's own file may trip it;
@@ -39,6 +40,8 @@ OFFICIAL_FILES = {"starfield.exe": "the game's executable", "creationkit.exe": "
                   "contentresources.zip": "the Creation Kit's zip of official script sources"}
 DATABASE_SUFFIXES = {".gpr": "a Ghidra project", ".i64": "an IDA database", ".idb": "an IDA database",
                      ".sfs": "a Starfield save"}
+# sf-mod-check triage's reports (<mod>-triage.html, .txt, .json) quote lines and names from the game's own files.
+TRIAGE_REPORT_RX = re.compile(r"-triage\.(html|txt|json)$")
 TEXT_SUFFIXES = {".psc", ".c", ".cpp", ".cc", ".h", ".hpp", ".txt", ".java", ".pas"}
 
 # Signs of decompiler output in a file's first lines. A guess, so a match asks the user instead of refusing.
@@ -123,6 +126,9 @@ def check_name(path, findings, names, shown=None):
         findings.add("refuse", shown, DATABASE_SUFFIXES[suffix])
     elif any(part.endswith(".rep") for part in lower.split("/")[:-1]):
         findings.add("refuse", shown, "part of a Ghidra project (.rep folder)")
+    elif TRIAGE_REPORT_RX.search(base):
+        findings.add("refuse", shown, "an sf-mod-check triage report, which quotes the game's own files; keep "
+                     "it outside the repo")
     elif suffix == ".psc" and "scripts/source/base/" in "/" + lower:
         findings.add("refuse", shown, "an official script source (the Creation Kit's Scripts/Source/Base folder)")
     elif suffix == ".psc" and names.is_official(os.path.splitext(p.rsplit("/", 1)[-1])[0]):

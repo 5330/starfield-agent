@@ -492,6 +492,20 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.write("MyMod.esm", "x")
         self.allowed("gh release create v1 \u201cMyMod.esm\u201d", tool="PowerShell")
 
+    def test_triage_reports_refused(self):
+        # sf-mod-check triage reports quote lines and names from the game's own files
+        for name in ("SomeMod-triage.html", "reports/SomeMod-triage.txt", "SomeMod-triage.json"):
+            self.stage(name, "<p>quoted</p>")
+            self.refused("git commit -m reports", contains="triage report")
+            git(self.repo, "rm", "-q", "--cached", name)
+        self.write("SomeMod-triage.txt", "x")
+        self.refused("git add -f SomeMod-triage.txt", contains="triage report")
+        self.refused("gh gist create SomeMod-triage.txt", contains="triage report")
+        Releases.make_zip(self, "MyMod.zip", {"MyMod.esm": "x", "docs/SomeMod-triage.html": "x"})
+        self.refused("gh release create v1 MyMod.zip", contains="triage report")
+        self.write("docs/triage-notes.md", "# How I triage bug reports\n")
+        self.allowed("git add docs/triage-notes.md")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -90,8 +90,8 @@ Two hooks run before every file edit and shell command:
 - **The Data and saves guard** refuses any change to the game's `Data` folder, the saves folder, `Plugins.txt` and
   `ContentCatalog.txt`. Plain reading commands and the read-only modes of the modding tools still work there.
 - **The game-code guard** refuses `git add`, `git commit`, `git push`, `gh release` and `gh gist` when they would carry
-  official plugins or archives, the game or Creation Kit executables, official script sources, saves, or Ghidra and IDA
-  databases. It asks you first when a file looks like decompiler output.
+  official plugins or archives, the game or Creation Kit executables, official script sources, saves, sf-mod-check
+  triage reports, or Ghidra and IDA databases. It asks you first when a file looks like decompiler output.
 
 The **papyrus-ref MCP server** lets the assistant look up Papyrus functions and events with
 [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) instead of recalling them from memory.
