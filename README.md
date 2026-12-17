@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 .........................................................................s.......s.......s....................
 ----------------------------------------------------------------------
-Ran 213 tests in 44.825s
+Ran 214 tests in 43.791s
 
 OK (skipped=3)
-selftest: 213 tests, OK
+selftest: 214 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -242,7 +242,7 @@ A hook call the guards can't read (empty, no tool name, no command or path) is r
 
 ## Known limits
 
-- The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it.
+- The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
 - Options a tool reads from its own settings file or environment (such as a `--pre` program in the file named by ripgrep's `RIPGREP_CONFIG_PATH`, or `LESSOPEN` set in a `less` lesskey file) aren't seen by the shell guard.
 - In a session started in your home folder (or above it), the game-code guard and the launcher look for `git` and `sf-papyrus-ref` in every folder on PATH except the home folder itself, so a `bin` folder inside a project under home that you put on PATH can supply them. Start the session in the project's own folder to rule that out.
 - In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.
