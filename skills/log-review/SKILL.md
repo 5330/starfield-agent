@@ -11,7 +11,7 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 1. **Pick the right package.** The collector writes `Documents\StarfieldLogs\StarfieldLogs-<yyyyMMdd-HHmmss>-<note>.zip` (or the `-OutDir` folder the tester used). Take the newest one, and check that its time and note match the session the user described. If they don't match, ask before going on. If there is no package, tell the user how to make one (sf-log-collector's `AGENTS.md`, section 5): double-click `Collect-StarfieldTestLogs.cmd` after quitting the game, with `-IncludeSaves` or `-SavePair` when saves should be checked. `-StartSave` (or `-StartSaveName <name>`) also adds the save the test started from, as `saves\start-<name>`; the manifest's `startSave` entry says how it was picked, and the guess lands late if the tester quit to the menu first.
 
-2. **Run papyrus-log-check 0.5.1 first**, straight on the zip (it reads it in memory):
+2. **Run papyrus-log-check 0.5.2 first**, straight on the zip (it reads it in memory):
 
    ```
    python -I papyrus_log_check.py "<StarfieldLogs-....zip>" --rules "<Mod>.logrules.json" --out "<report folder>"
@@ -21,7 +21,7 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 3. **Unpack the zip** into a new, empty scratch folder (never into the game or a repo) and read `manifest.json` first: the game, SFSE and plugin versions, the warnings, and the skipped files. A warning such as "No Papyrus.0.log found" means Papyrus logging was off (the `logging-rules` skill says how to turn it on), so every rule will be NOT SEEN.
 
-4. **The test plan's log checks.** If the mod has a test plan (`test-plan` skill), turn the log report into marks with sf-test-plan 0.5.1:
+4. **The test plan's log checks.** If the mod has a test plan (`test-plan` skill), turn the log report into marks with sf-test-plan 0.5.2:
 
    ```
    python -I sf_test_plan.py logs "<report folder>\logcheck-....json" --plan "<Mod>.testplan.md"
@@ -31,13 +31,15 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 5. **By hand, only where needed.** For a mod with no rule file, search the unpacked `Papyrus.0.log` for the mod's prefix (for example `[MyMod]`) and for `error` lines that name its scripts. Read the lines around each FAIL. Read the crash logs and `events.txt` in the package for crashes during the session, and say which module the crash log blames. A crash log naming a DLL is a lead, not proof.
 
-6. **Saves, if the package has them.** Run sf-save-health 0.7.5 on the newest save, against the load order from the package:
+6. **Saves, if the package has them.** Run sf-save-health 0.8.0 on the newest save, against the load order from the package:
 
    ```
    sf-save-health check "<unpacked>\saves\<save>.sfs" --plugins "<unpacked>\appdata\Plugins.txt"
    ```
 
-   For a before/after pair (the collector's `-SavePair`), run `sf-save-health solo "<StarfieldLogs-....zip>"` and quote its verdict: it reports only what is new since the "before" save. Forms the save uses that the installed plugin no longer has are expected when a newer build removed them on purpose; check the mod's history (`git log -S"<form id>"`) before calling it a loss. For quest progress, sf-save-reader 0.2.0 shows the stages: `sf-save-reader quests "<save>.sfs" --data --filter "<plugin>" --details`, and `sf-save-reader compare "<before>.sfs" "<after>.sfs"` shows what changed. To see where a mod's placed objects ended up, `sf-save-reader positions "<save>.sfs" --plugin "<Mod>.esm" --limit 20` lists saved positions (add `--data auto --placed` to compare each with where the plugin put it; `--placed` needs `--data`). `sf-save-reader dump "<save>.sfs" --json --no-records` reads only the header and plugin list, fast. Never say a save is "safe" from exit code 0 alone: say what was checked.
+   For a before/after pair (the collector's `-SavePair`), run `sf-save-health solo "<StarfieldLogs-....zip>"` and quote its verdict: it reports only what is new since the "before" save. Forms the save uses that the installed plugin no longer has are expected when a newer build removed them on purpose; check the mod's history (`git log -S"<form id>"`) before calling it a loss. For quest progress, sf-save-reader 0.4.0 shows the stages: `sf-save-reader quests "<save>.sfs" --data --filter "<plugin>" --details`, and `sf-save-reader compare "<before>.sfs" "<after>.sfs"` shows what changed. To see where a mod's placed objects ended up, `sf-save-reader positions "<save>.sfs" --plugin "<Mod>.esm" --limit 20` lists saved positions (add `--data auto --placed` to compare each with where the plugin put it; `--placed` needs `--data`). `sf-save-reader dump "<save>.sfs" --json --no-records` reads only the header and plugin list, fast. Never say a save is "safe" from exit code 0 alone: say what was checked.
+
+   To see how a save's size splits up (sections, change records by type and plugin, tables), run `sf-save-reader size "<save>"` (sf-save-reader 0.4.0; it exits 1 when its own sums don't match, 3 for a file that claims over 8 times its own size).
 
 7. **Draft one result per tested mod:** the build version, PASS, FAIL or NOT SEEN per rule, what was found by hand, the save verdict, and what to test next. Show the drafts to the user. Write them into the mod's `NOTES.md` or its test plan's results only after the user agrees.
 

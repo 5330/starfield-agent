@@ -29,21 +29,21 @@ Finds the paths the other skills and the guard hooks need, and checks the tools.
 
    | Tool | Check | Needed for |
    |---|---|---|
-   | sf-mod-check 0.32.0 | `sf-mod-check --version` | checking plugins, conflicts, release zips, triage |
-   | sf-mod-build 0.8.0 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
-   | BuildKit 0.7.0 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
-   | sf-pex-tools 0.1.0 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |
-   | sf-load-order 0.4.2 | `sf-load-order.cmd --version` in its folder | load order checks |
-   | sf-cut-check 0.2.2 | `sf-cut-check --version` | cut-content lookups (optional) |
-   | sf-test-plan 0.5.1 | `python -I sf_test_plan.py --version` in its folder | test plans |
-   | sf-papyrus-ref 0.2.5 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
-   | sf-patch-day 0.5.4 | `python -I sf-patch-day.py --version` in its folder | after a game update |
+   | sf-mod-check 0.35.0 | `sf-mod-check --version` | checking plugins, conflicts, release zips, triage |
+   | sf-mod-build 0.9.0 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
+   | BuildKit 0.8.1 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
+   | sf-pex-tools 0.2.0 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |
+   | sf-load-order 0.4.3 | `sf-load-order.cmd --version` in its folder | load order checks |
+   | sf-cut-check 0.3.0 | `sf-cut-check --version` | cut-content lookups (optional) |
+   | sf-test-plan 0.5.2 | `python -I sf_test_plan.py --version` in its folder | test plans |
+   | sf-papyrus-ref 0.2.6 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
+   | sf-patch-day 0.6.0 | `python -I sf-patch-day.py --version` in its folder | after a game update |
    | sf-log-collector 2.2.0 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |
-   | papyrus-log-check 0.5.1 | its `--version` | reading the Papyrus log |
-   | sf-save-health 0.7.5 | `sf-save-health --version` | save checks after a test |
-   | sf-save-reader 0.2.0 | `sf-save-reader --version` | quest stages in saves |
+   | papyrus-log-check 0.5.2 | its `--version` | reading the Papyrus log |
+   | sf-save-health 0.8.0 | `sf-save-health --version` | save checks after a test |
+   | sf-save-reader 0.4.0 | `sf-save-reader --version` | quest stages in saves |
 
-   Also report `dotnet --list-sdks` (sf-mod-build and BuildKit need .NET SDK 9 or later) and `git --version`.
+   Also report `dotnet --list-sdks` (sf-mod-build 0.9.0 and BuildKit 0.8.1 need the .NET 10 SDK; sf-mod-check, sf-save-reader and sf-save-health need the .NET 10 runtime; sf-cut-check is one exe with .NET inside; sf-pex-tools, sf-load-order, sf-patch-day, sf-test-plan, sf-papyrus-ref and papyrus-log-check need Python 3.11 or newer) and `git --version`.
 
 6. **Save the settings.** Show the user what was found, then, with their OK, write the settings file:
    - Windows: `%APPDATA%\starfield-agent\starfield-agent.json`

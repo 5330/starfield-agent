@@ -47,10 +47,10 @@ READ_ONLY_TOOLS = {
                      "--version", "--help", "-h"},
     "sf-save-health": {"check", "solo", "--version", "--help", "-h"},
     # `sf-save-reader extract <save> <out.bin>` writes its second file, so it is not listed
-    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "--version", "--help", "-h"},
+    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "size", "--version", "--help", "-h"},
     "sf-cut-check": {"find", "scan", "why", "--version", "--help", "-h"},
     "sf-load-order": None,   # its writing options (rules accept's --rules, keep's --orders, --json) are below
-    "sf-patch-day": {"dlls", "drift", "--version", "--help", "-h"},
+    "sf-patch-day": {"dlls", "drift", "scan", "--version", "--help", "-h"},
     # sf-pex-tools' own commands (pex_compare.py, ba2_extract.py); `ba2_extract.py extract` writes, so it is not listed
     "pex-compare": {"compare", "dump", "--version", "--help", "-h"},
     "ba2-extract": {"diff", "list", "where", "--version", "--help", "-h"},
