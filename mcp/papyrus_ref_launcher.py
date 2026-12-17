@@ -47,19 +47,21 @@ def say(text):
 
 
 NEVER_LOG_EXTENSIONS = {".esm", ".esp", ".esl", ".ba2", ".zip", ".7z", ".rar", ".strings", ".dlstrings", ".ilstrings",
-                        ".pex", ".psc", ".dll", ".exe", ".ini"}
+                        ".pex", ".psc", ".dll", ".exe", ".ini", ".json", ".py"}
 
 
 def log_path_problem(path):
     """Why --log must not write to `path` (a mod file, a program or settings file, a folder, a link or a file
-    stream), or None. The log is appended to, so a wrong name would corrupt that file."""
+    stream), or None. The log is appended to, so a wrong name would corrupt that file. Guarded places are the
+    hooks' own: the guarded shapes and the folders the settings name (game_dir, saves_dir, extra_guarded)."""
     full = os.path.abspath(path)
     name = os.path.basename(full)
     if os.name == "nt":
         name = name.rstrip(". ")  # Windows drops trailing dots and spaces when it opens a file
     if os.path.splitext(name.split(":")[0])[1].lower() in NEVER_LOG_EXTENSIONS:
         return "is a plugin, archive, script, program or settings file name"
-    guarded = cfg.path_reason(full, None, [])
+    settings, _, _ = cfg.load_settings()
+    guarded = cfg.path_reason(full, None, cfg.guarded_roots(settings))
     if guarded:
         return "is in a guarded place (" + guarded + ")"
     if ":" in name:

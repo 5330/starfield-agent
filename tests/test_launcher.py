@@ -275,5 +275,28 @@ class LogPathTests(LauncherCase):
         self.assertTrue((self.base / "launcher.log").is_file())
 
 
+class Release041LogPath(LauncherCase):
+    """0.4.1 (0.3.0 review candidate): --log uses the settings' guarded folders and refuses .json and .py."""
+
+    def test_log_refuses_a_folder_the_settings_guard(self):
+        game = self.base / "Games" / "Starfield"
+        (game / "Data").mkdir(parents=True)
+        extra = self.base / "Backups"
+        extra.mkdir()
+        env = self.env(SFMOD_GAME_DIR=str(game), SFMOD_EXTRA_GUARDED=str(extra))
+        for target in (game / "Data" / "launcher.log", extra / "launcher.log"):
+            code, _, err = self.run_launcher([], env, ["--find", "--log", str(target)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("guarded place", err)
+            self.assertFalse(target.exists())
+
+    def test_log_refuses_json_and_py(self):
+        for target in (self.base / "settings.json", self.base / "helper.py"):
+            target.write_text("keep me\n", encoding="utf-8")
+            code, _, err = self.run_launcher([], self.env(), ["--find", "--log", str(target)])
+            self.assertEqual(code, 2, err)
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep me\n")
+
+
 if __name__ == "__main__":
     unittest.main()
