@@ -847,6 +847,23 @@ class Release041WritingOptions(GuardCase):
             self.allowed("Bash", self.bash(command))
 
 
+class Release041LoadOrderModes(GuardCase):
+    """0.4.1: sf-load-order's --json writes a file only in the rules commands; from-save and match-saves take it
+    as a flag, so v0.4.0 refused a save path that followed it."""
+
+    def test_json_flag_before_a_save_allowed(self):
+        save = SAVES + "\\Save1.sfs"
+        self.allowed("Bash", self.bash(f'sf-load-order from-save --json "{save}" --orders C:\\Mods\\orders'))
+        self.allowed("Bash", self.bash(f'sf-load-order match-saves --orders C:\\Mods\\orders --json "{save}"'))
+        self.allowed("Bash", self.bash(f'sf-load-order sort --data "{STEAM_DATA}" --rules "{STEAM_DATA}\\r.json"'))
+
+    def test_rules_and_keep_outputs_still_refused(self):
+        for cmd in (f'rules check --json "{STEAM_DATA}\\r.json"', f'rules propose --json="{STEAM_DATA}\\r.json"',
+                    f'rules accept C:\\Mods\\p.json --all --rules "{STEAM_DATA}\\rules.json"',
+                    f'keep --orders "{STEAM_DATA}\\orders"'):
+            self.refused("Bash", self.bash("sf-load-order " + cmd))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

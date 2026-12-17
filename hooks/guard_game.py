@@ -65,8 +65,9 @@ OUTPUT_OPTIONS = {"--out", "-o", "--output", "--log", "--report", "--reports", "
 # Options that write a file only in one tool or mode: "*" means every mode of that tool. Elsewhere --json is a flag.
 TOOL_OUTPUT_OPTIONS = {
     "sf-mod-check": {"patch check": {"--json"}},
-    # rules accept writes --rules, keep copies into --orders, and each rules command writes --json FILE
-    "sf-load-order": {"*": {"--json", "--rules", "--orders"}},
+    # each rules command writes --json FILE, rules accept writes --rules, keep copies into --orders; elsewhere
+    # --json is a flag (from-save, match-saves) and --rules and --orders are read (sort, from-save, match-saves)
+    "sf-load-order": {"rules": {"--json"}, "rules accept": {"--rules"}, "keep": {"--orders"}},
 }
 # Shell words that change files no matter what follows (checked so the message can name them).
 WRITERS_PS = re.compile(r"\b(out-file|set-content|add-content|tee-object|new-item|copy-item|move-item|"
@@ -373,7 +374,8 @@ def part_is_read_only(part, cwd, roots):
             if first.lower() not in modes:
                 first = two
         by_mode = TOOL_OUTPUT_OPTIONS.get(name, {})
-        extra = by_mode.get("*", set()) | by_mode.get(two, set())
+        mode_word = next((a.lower() for a in args if not a.startswith("-")), "")
+        extra = by_mode.get("*", set()) | by_mode.get(mode_word, set()) | by_mode.get(two, set())
         last_out = ""
         for idx, a in enumerate(args):
             key, inline = option_and_value(a)
