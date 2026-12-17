@@ -392,7 +392,9 @@ def part_is_read_only(part, cwd, roots):
             return f"{name} has an option that writes a file or runs another program"
         env = ws[:len(ws) - len(args) - 1] if name else ws
         for w in env:
-            less_options = w.split("=", 1)[1].split() if w.startswith("LESS=") else []
+            # less reads LESS option letters with or without a dash (git sets LESS=FRX)
+            less_options = [o if o.startswith(("-", "+")) else "-" + o
+                            for o in w.split("=", 1)[1].split()] if w.startswith("LESS=") else []
             if LESS_ENV.match(w) or any(writes_with_option("less", o) for o in less_options):
                 return f"its {w.split('=', 1)[0]} setting makes less run a program or write a file"
         return None

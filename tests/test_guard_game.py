@@ -854,6 +854,14 @@ class Release041WritingOptions(GuardCase):
             self.refused("Bash", self.bash(command))
         self.refused("PowerShell", self.bash(f"sort.exe /o {d}\\x.txt y.txt"))
 
+    def test_less_options_without_a_dash_refused(self):
+        # less reads LESS option letters with or without a leading dash (git's own default is LESS=FRX)
+        d = self.DATA
+        for command in (f"LESS='o {d}/x.log' less y.txt", f"LESS='Ro {d}/x.log' less y.txt",
+                        f"LESS=O{d}/x.log less y.txt"):
+            self.refused("Bash", self.bash(command))
+        self.allowed("Bash", self.bash(f"LESS=FRX less {d}/plugins.txt"))
+
     def test_reading_options_allowed(self):
         d = self.DATA
         for command in (f"tree -r {d}", f"tree -d {d}", f"rg --pretty MyMod {d}", f"rg -z MyMod {d}",
