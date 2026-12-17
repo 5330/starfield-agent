@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.1 (unreleased)
+
+### What's new
+
+- The skills now name the tool versions released on 2026-12-17: sf-mod-check 0.35.0, BuildKit 0.8.1, sf-mod-build 0.9.0 (new `rename` command), sf-save-reader 0.4.0 (new `size` command), sf-save-health 0.8.0, sf-cut-check 0.3.0, sf-pex-tools 0.2.0, papyrus-log-check 0.5.2, sf-papyrus-ref 0.2.6 and sf-test-plan 0.5.2, with the .NET 10 and Python 3.11 requirements they now have. The plugin itself still needs Python 3.9 or newer.
+- The guards let `sf-save-reader size` and `scan` read saves and the game's folders.
+
+### Example
+
+A guard now reads a file list given to git, for example (made-up names):
+
+    git commit --pathspec-from-file=files.txt -m "add notes"
+
+If `files.txt` names a file under the game's Data folder, the command is refused. Before 0.4.1 the guard did not read the list.
+
+### Fixed
+
+- The game-code guard now reads `git add` flag groups and shortened options, `git commit --pathspec-from-file` and lists from stdin, shortened `--all`, `--branches` and `--mirror` on `git push`, top-folder names in the first-commit path, `git` found on PATH outside the project, the files of a GitHub gist edit and a new GitHub repo made from a folder, and refuses `sf-mod-check triage` reports.
+- The data guard now reads `tree -R`, `rg --pre`, `sort --compress-program` and `sort /O`, the `LESSOPEN`, `LESSCLOSE` and `LESS` settings before `less`, `sf-load-order` writing options, the report folder `sf-mod-check triage` picks, and `>&word` with a leading digit as a file.
+- Both guards treat PowerShell's curly quotes as quotes.
+- The launcher's `--log` uses the settings' guarded folders and refuses only an existing `.json` or `.py` file.
+- The game-code guard's name-only note appears only when a file was left unread.
+
 ## 0.4.0 (2026-12-11)
 
 ### What's new
