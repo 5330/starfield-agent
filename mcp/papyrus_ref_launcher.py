@@ -47,7 +47,9 @@ def say(text):
 
 
 NEVER_LOG_EXTENSIONS = {".esm", ".esp", ".esl", ".ba2", ".zip", ".7z", ".rar", ".strings", ".dlstrings", ".ilstrings",
-                        ".pex", ".psc", ".dll", ".exe", ".ini", ".json", ".py"}
+                        ".pex", ".psc", ".dll", ".exe", ".ini"}
+# Settings and program files: appending to one that exists would break it; a new one is only a log.
+NEVER_APPEND_EXTENSIONS = {".json", ".py"}
 
 
 def log_path_problem(path):
@@ -58,8 +60,11 @@ def log_path_problem(path):
     name = os.path.basename(full)
     if os.name == "nt":
         name = name.rstrip(". ")  # Windows drops trailing dots and spaces when it opens a file
-    if os.path.splitext(name.split(":")[0])[1].lower() in NEVER_LOG_EXTENSIONS:
+    extension = os.path.splitext(name.split(":")[0])[1].lower()
+    if extension in NEVER_LOG_EXTENSIONS:
         return "is a plugin, archive, script, program or settings file name"
+    if extension in NEVER_APPEND_EXTENSIONS and os.path.lexists(full):
+        return "is an existing settings or Python file"
     settings, _, _ = cfg.load_settings()
     guarded = cfg.path_reason(full, None, cfg.guarded_roots(settings))
     if guarded:

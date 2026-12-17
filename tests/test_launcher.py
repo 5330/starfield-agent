@@ -290,12 +290,16 @@ class Release041LogPath(LauncherCase):
             self.assertIn("guarded place", err)
             self.assertFalse(target.exists())
 
-    def test_log_refuses_json_and_py(self):
+    def test_log_refuses_existing_json_and_py(self):
         for target in (self.base / "settings.json", self.base / "helper.py"):
             target.write_text("keep me\n", encoding="utf-8")
             code, _, err = self.run_launcher([], self.env(), ["--find", "--log", str(target)])
             self.assertEqual(code, 2, err)
+            self.assertIn("existing settings or Python file", err)
             self.assertEqual(target.read_text(encoding="utf-8"), "keep me\n")
+        # a new .json name is only a log (the shared out-path cases use report.json)
+        code, _, err = self.run_launcher([], self.env(), ["--find", "--log", str(self.base / "new.json")])
+        self.assertIn(code, (0, 1), err)
 
 
 if __name__ == "__main__":
