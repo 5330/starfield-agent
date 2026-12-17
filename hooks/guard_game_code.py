@@ -492,21 +492,23 @@ def check_command(command, cwd, settings, findings, tool=""):
     PowerShell's curly quotes are straightened for both (guard_game.ps_quotes)."""
     command = ps_quotes(command, tool)
     _GIT["path"] = cfg.safe_which(["git"], cwd)
-    _check_command_once(command, cwd, settings, findings)
+    names = PapyrusNames(settings, cwd)   # one lookup cache for both passes
+    _check_command_once(command, cwd, findings, names)
     view = shell_view(command, tool)
     if view != command:
         as_written = len(findings.asked)
-        _check_command_once(view, cwd, settings, findings)
+        _check_command_once(view, cwd, findings, names)
         # git runs the command as the shell reads it: when that view could be listed, a listing failure of the
         # words as written (my\ dir split in two) is not a reason to ask.
         if not any(UNLISTED in a for a in findings.asked[as_written:]):
             findings.asked[:as_written] = [a for a in findings.asked[:as_written] if UNLISTED not in a]
+    if names.missing_used:
+        findings.notes.append("sf-papyrus-ref is not installed, so .psc files were checked by folder only")
     for lst in (findings.refused, findings.asked, findings.notes):
         lst[:] = list(dict.fromkeys(lst))
 
 
-def _check_command_once(command, cwd, settings, findings):
-    names = PapyrusNames(settings, cwd)
+def _check_command_once(command, cwd, findings, names):
     reads, disk_reads = [0], [0]
     parts, _ = split_command(command)
     here = cwd
@@ -576,8 +578,6 @@ def _check_command_once(command, cwd, settings, findings):
     if reads[0] >= MAX_CONTENT_READS or disk_reads[0] >= MAX_CONTENT_READS:
         findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
                               "command; any more were checked by name only")
-    if names.missing_used:
-        findings.notes.append("sf-papyrus-ref is not installed, so .psc files were checked by folder only")
 
 
 RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist)\b", re.I)
