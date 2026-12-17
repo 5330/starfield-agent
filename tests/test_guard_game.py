@@ -1000,6 +1000,20 @@ class Release041SecurityRound1(GuardCase):
         self.allowed("Bash", self.bash(f"grep -c '#' '{d}/a.txt'\nls '{d}'"))
 
 
+class Release041CodeReviewRound8(GuardCase):
+    """0.4.1 code review round 8: an apostrophe in a PowerShell <# block comment #> hid the command after it."""
+
+    DATA = "E:/SteamLibrary/steamapps/common/Starfield/Data"
+
+    def test_block_comment_with_an_unpaired_quote_refused(self):
+        d = self.DATA
+        err = self.refused("PowerShell", self.bash(f"Get-ChildItem '{d}' <# the mod's\n files #>\n"
+                                                   f"sf-mod-build pack --out '{d}'"))
+        self.assertIn("comment", err)
+        err = self.refused("PowerShell", self.bash(f"Get-ChildItem '{d}' <# it\u2019s #> ; cp x.esp '{d}/'"))
+        self.assertIn("comment", err)
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

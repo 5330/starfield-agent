@@ -536,6 +536,18 @@ class Release041SecurityRound1(CodeGuardCase):
         self.allowed('git add README.md\ngit commit -m "Fix #12\n\nIt\'s done"')
 
 
+class Release041CodeReviewRound8(CodeGuardCase):
+    """0.4.1 code review round 8: an apostrophe in a PowerShell <# block comment #> hid the git command."""
+
+    def test_block_comment_with_an_unpaired_quote_asks(self):
+        self.write("Starfield.esm", "x")
+        for command in ("<# add the mod's\n plugin #>\ngit add Starfield.esm", "<# it's #> ; git add Starfield.esm"):
+            code, out, _ = self.run_guard(command, tool="PowerShell")
+            self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask", command)
+        # a closed quote in a block comment is read as before
+        self.refused("<# the 'plugin' #> ; git add Starfield.esm", tool="PowerShell", contains="Starfield.esm")
+
+
 class Release041GuardCandidatesPart2(CodeGuardCase):
     """0.4.1 (0.3.0 review candidates, part 2); v0.4.0 missed or got wrong each case below."""
 

@@ -98,15 +98,16 @@ def refuse(message):
 def split_command(command):
     """Split a shell command into parts on ; & && || | and newlines outside quotes.
     Returns (parts, flags); flags holds 'subst' (command substitution), 'redirect' (output to a file) and
-    'comment-quote' (a quote opened in a # comment runs past the line's end, as with `# the mod's files`: the shell
-    ends the comment there, so the guard's split of the lines after it can't be trusted)."""
+    'comment-quote' (a quote opened in a # comment runs past the line's end, as with `# the mod's files`, or in a
+    PowerShell <# block comment #> runs past a line's end or the #>: the shell ends the comment there, so the guard's
+    split of what follows can't be trusted)."""
     parts, flags, buf = [], set(), []
-    i, quote, n, comment = 0, None, len(command), False
+    i, quote, n, comment, block = 0, None, len(command), False, False
     while i < n:
         c = command[i]
         if quote:
             buf.append(c)
-            if c == "\n" and comment:
+            if comment and c == "\n" or block and (c == "\n" or command[i:i + 2] == "#>"):
                 flags.add("comment-quote")
             if c == quote:
                 quote = None
@@ -114,6 +115,10 @@ def split_command(command):
                 flags.add("subst")
             i += 1
             continue
+        if c == "<" and command[i + 1:i + 2] == "#":            # PowerShell's <# block comment #>
+            block = True
+        elif c == "#" and command[i + 1:i + 2] == ">" and command[i - 1:i] != "<":
+            block = False
         if c == "#" and (not buf or buf[-1].isspace()):   # a # that starts a word starts a comment
             comment = True
         elif c == "\n":
