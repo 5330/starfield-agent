@@ -592,7 +592,8 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.allowed("git push origin main")
         for command in ("gh repo create MyMod --public --source . --push", "gh repo create MyMod --private -s . --push",
                         "gh repo create --source=. --push --public", f'gh repo create MyMod --public --source "{self.repo}" --push',
-                        "gh repo create MyMod --public --source . --push=true"):
+                        "gh repo create MyMod --public --source . --push=true",
+                        "gh repo new MyMod --public --source . --push"):   # gh's alias for repo create
             self.refused(command, contains="OldMars.esm")
         for command in ("gh repo create MyMod --public --source .", "gh repo create MyMod --public --source . --push=false",
                         "gh repo create MyMod --public --clone", "gh repo view"):

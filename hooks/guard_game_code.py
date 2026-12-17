@@ -497,9 +497,9 @@ def gh_flag(args, long):
 
 def gh_subcommand(args):
     """gh's first two words, wherever -R/--repo and other options sit (gh -R o/r release create, gh release -R
-    o/r create), with `new` read as `create` (gh accepts it as an alias for release and gist)."""
+    o/r create), with `new` read as `create` (gh accepts it as an alias for release, gist and repo)."""
     sub = positional(args, gh_value_opts(args))[:2]
-    if len(sub) == 2 and sub[0] in ("release", "gist") and sub[1] == "new":
+    if len(sub) == 2 and sub[0] in ("release", "gist", "repo") and sub[1] == "new":
         sub[1] = "create"
     return tuple(sub)
 
