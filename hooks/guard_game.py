@@ -98,7 +98,7 @@ def refuse(message):
 def split_command(command):
     """Split a shell command into parts on ; & && || | and newlines outside quotes.
     Returns (parts, flags); flags holds 'subst' (command substitution), 'redirect' (output to a file) and
-    'comment-quote' (a quote opened in a # comment runs past the line's end, as with `# the mod's files`, or in a
+    'comment-quote' (a quote opened after any unquoted # runs past the line's end, as with `# the mod's files`, or in a
     PowerShell <# block comment #> runs past a line's end or the #>: the shell ends the comment there, so the guard's
     split of what follows can't be trusted)."""
     parts, flags, buf = [], set(), []
@@ -119,7 +119,9 @@ def split_command(command):
             block = True
         elif c == "#" and command[i + 1:i + 2] == ">" and command[i - 1:i] != "<":
             block = False
-        if c == "#" and (not buf or buf[-1].isspace()):   # a # that starts a word starts a comment
+        # Any unquoted # counts, not only one that starts a word: the shells also start a comment after ( or ),
+        # and a quote opened after a mid-word # that runs past the line's end is rare enough to refuse or ask.
+        if c == "#":
             comment = True
         elif c == "\n":
             comment = False

@@ -548,6 +548,16 @@ class Release041CodeReviewRound8(CodeGuardCase):
         self.refused("<# the 'plugin' #> ; git add Starfield.esm", tool="PowerShell", contains="Starfield.esm")
 
 
+class Release041CodeReviewRound9(CodeGuardCase):
+    """0.4.1 code review round 9: a # right after ( or ) starts a comment too, and its apostrophe hid the git command."""
+
+    def test_comment_after_a_parenthesis_asks(self):
+        self.write("Starfield.esm", "x")
+        for command in ("(git status)#it's\ngit add Starfield.esm", "(git status)#it's\ngit push"):
+            code, out, _ = self.run_guard(command)
+            self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask", command)
+
+
 class Release041GuardCandidatesPart2(CodeGuardCase):
     """0.4.1 (0.3.0 review candidates, part 2); v0.4.0 missed or got wrong each case below."""
 

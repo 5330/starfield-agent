@@ -1014,6 +1014,21 @@ class Release041CodeReviewRound8(GuardCase):
         self.assertIn("comment", err)
 
 
+class Release041CodeReviewRound9(GuardCase):
+    """0.4.1 code review round 9: a # right after ( or ) starts a comment too, and its apostrophe hid the next line."""
+
+    DATA = "E:/SteamLibrary/steamapps/common/Starfield/Data"
+
+    def test_comment_after_a_parenthesis_refused(self):
+        d = self.DATA
+        err = self.refused("Bash", self.bash(f"(ls '{d}')#the mod's files\ncp x.esp '{d}/'"))
+        self.assertIn("comment", err)
+
+    def test_hash_inside_quotes_still_allowed(self):
+        self.allowed("Bash", self.bash(f"ls '{self.DATA}' # the 'plugin' files"))
+        self.allowed("Bash", self.bash(f"grep -n \"#it's\" '{self.DATA}/notes.txt'"))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))
