@@ -137,6 +137,14 @@ def split_command(command):
 # 2>&1 and >&2 copy a stream; >&2evil.esp is Bash's >&word, which writes the file 2evil.esp, so the number must end.
 HARMLESS_REDIRECT = re.compile(r"(\d?>&\d+-?(?=$|[\s;&|)<>])|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
 PS_UNICODE_ESCAPE = re.compile(r"`u\{([0-9A-Fa-f]{1,6})\}")
+# PowerShell reads the curly quotes as quotes too: ‘ ’ ‚ ‛ as ' and “ ” „ as ". Bash reads them as plain text.
+PS_CURLY_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'",
+                                 "\u201c": '"', "\u201d": '"', "\u201e": '"'})
+
+
+def ps_quotes(command, tool):
+    """A PowerShell command with its curly quotes written as the straight quotes PowerShell reads them as."""
+    return command.translate(PS_CURLY_QUOTES) if tool == "PowerShell" else command
 
 # Plain read-only commands that can still write a file, or start another program, through an option: the letters
 # of a short-flag group that do, and the long options (or a shortening, three or more characters) that do.
@@ -492,7 +500,9 @@ def check_file_tool(tool_input, cwd, roots):
 
 
 def check_shell(command, cwd, roots, tool=""):
-    """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses."""
+    """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
+    PowerShell's curly quotes are straightened for both: they are quotes there, never plain text."""
+    command = ps_quotes(command, tool)
     _check_shell_once(command, cwd, roots)
     view = shell_view(command, tool)
     if view != command:

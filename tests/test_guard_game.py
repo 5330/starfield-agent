@@ -879,6 +879,14 @@ class Release041GuardCandidatesPart2(GuardCase):
                         f"cat {d}/plugins.txt 2>&1>/dev/null", f"cat {d}/plugins.txt 1>&2-"):
             self.allowed("Bash", self.bash(command))
 
+    def test_powershell_curly_quotes_read_as_quotes(self):
+        # PowerShell ends “...” only at a double quote, so the ' inside is plain text and the ; outside splits
+        data = self.DATA.replace("/", "\\")
+        self.refused("PowerShell", self.bash(f"echo \u201cit's\u201d; del {data}\\x.esm"))
+        self.refused("PowerShell", self.bash(f"echo \u2018say \"hi\u2019; del {data}\\x.esm"))
+        self.allowed("PowerShell", self.bash(f"Get-Content \u201c{STEAM_DATA}\\plugins.txt\u201d"))
+        self.allowed("PowerShell", self.bash(f"Get-Content \u2018{STEAM_DATA}\\plugins.txt\u2019 | Select-Object -First 5"))
+
 
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):

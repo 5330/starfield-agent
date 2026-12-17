@@ -28,7 +28,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
-from guard_game import program_and_args, shell_view, split_command, words  # noqa: E402
+from guard_game import program_and_args, ps_quotes, shell_view, split_command, words  # noqa: E402
 
 OFFICIAL_PLUGINS = {"starfield.esm", "constellation.esm", "oldmars.esm", "shatteredspace.esm",
                     "blueprintships-starfield.esm"}
@@ -482,7 +482,9 @@ UNLISTED = "the guard could not list the files it would send"
 
 
 def check_command(command, cwd, settings, findings, tool=""):
-    """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings."""
+    """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings.
+    PowerShell's curly quotes are straightened for both (guard_game.ps_quotes)."""
+    command = ps_quotes(command, tool)
     _GIT["path"] = cfg.safe_which(["git"], cwd)
     _check_command_once(command, cwd, settings, findings)
     view = shell_view(command, tool)

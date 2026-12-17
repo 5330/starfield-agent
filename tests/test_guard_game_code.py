@@ -482,5 +482,16 @@ class Release041GuardCandidates(CodeGuardCase):
         self.allowed("git commit -m wip --pathspec-from-file=own.txt")
 
 
+class Release041GuardCandidatesPart2(CodeGuardCase):
+    """0.4.1 (0.3.0 review candidates, part 2); v0.4.0 missed or got wrong each case below."""
+
+    def test_powershell_curly_quotes_read_as_quotes(self):
+        self.write("Starfield.esm", "x")
+        self.refused("gh release create v1 \u201cStarfield.esm\u201d", tool="PowerShell", contains="Starfield.esm")
+        self.refused("gh gist create \u2018Starfield.esm\u2019", tool="PowerShell", contains="Starfield.esm")
+        self.write("MyMod.esm", "x")
+        self.allowed("gh release create v1 \u201cMyMod.esm\u201d", tool="PowerShell")
+
+
 if __name__ == "__main__":
     unittest.main()
