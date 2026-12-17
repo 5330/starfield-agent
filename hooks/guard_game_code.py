@@ -1,8 +1,9 @@
 """starfield-agent game-code guard: keep Bethesda's files and code out of commits, pushes, releases and gists.
 
 A Claude Code PreToolUse hook (DESIGN.md section 4.2) for Bash and PowerShell. It acts only on `git add`,
-`git commit`, `git push`, `gh release create`, `gh release upload` and `gh gist create`, lists the files that would
-go up, and then:
+`git commit`, `git push`, `gh release create`, `gh release upload`, `gh gist create`, `gh gist edit` and
+`gh repo create --source <folder> --push` (every commit of the folder's HEAD), lists the files that would go up,
+and then:
 
 - refuses (exit 2, reason on stderr) official plugins and archives by name, the game's and the Creation Kit's
   executables, the Creation Kit's script-source zip, Ghidra and IDA databases, saves, sf-mod-check triage reports
@@ -408,10 +409,17 @@ def revs_git_push(args):
 def commits_git_push(repo, args):
     """(commit, path) for every file added or changed in a commit the push would send."""
     opts, revs = revs_git_push(args)
+    return commits_sent(repo, opts, revs)
+
+
+def commits_sent(repo, opts, revs, new_remote=False):
+    """(commit, path) for every file added or changed in the commits of revs that a remote doesn't have yet: those
+    no remote-tracking branch holds, or every one of them for a new, empty remote (gh repo create --push)."""
     if not opts and not revs:
         return []
-    remote_tips = [line.strip() for line in git(repo, "for-each-ref", "--format=%(objectname)", "refs/remotes")
-                   .decode("utf-8", errors="replace").splitlines() if line.strip()]
+    remote_tips = [] if new_remote else [
+        line.strip() for line in git(repo, "for-each-ref", "--format=%(objectname)", "refs/remotes")
+        .decode("utf-8", errors="replace").splitlines() if line.strip()]
     out = git(repo, "log", "--format=%x01%H", "--name-only", "--diff-filter=ACMRT", "-z", *opts,
               "--end-of-options", *revs, *("^" + t for t in remote_tips), "--").decode("utf-8", errors="replace")
     pairs, commit = [], None
@@ -426,18 +434,65 @@ def commits_git_push(repo, args):
     return pairs
 
 
+def check_sent(repo, pairs, findings, names, reads):
+    """Check the (commit, path) pairs a push sends: names, zips from the commit, and each text file's first lines."""
+    seen = set()
+    for commit, f in pairs:
+        shown = f"{f} (in commit {commit[:9]})"
+        if check_name(f, findings, names, shown):
+            continue
+        if f.lower().endswith(".zip"):
+            check_git_zip(repo, f"{commit}:{f}", findings, names, shown, reads)
+        elif f not in seen and wants_content(f) and take_read(reads):
+            seen.add(f)
+            check_head(git_blob_head(repo, f"{commit}:{f}"), findings, shown)
+
+
 # --------------------------------------------------------------------------------------------- gh
 
 # The options that take a value, per command: release's -d is --draft (no value), gist's -d is --desc (a value).
 GH_RELEASE_VALUE_OPTS = {"-R", "--repo", "-t", "--title", "-n", "--notes", "-F", "--notes-file", "--target",
                          "--discussion-category", "--notes-start-tag"}
-GH_GIST_VALUE_OPTS = {"-R", "--repo", "-d", "--desc", "-f", "--filename"}
+GH_GIST_VALUE_OPTS = {"-R", "--repo", "-d", "--desc", "-f", "--filename", "-a", "--add", "-r", "--remove"}
+GH_REPO_VALUE_OPTS = {"-d", "--description", "-h", "--homepage", "-t", "--team", "-p", "--template", "-g",
+                      "--gitignore", "-l", "--license", "-s", "--source", "-r", "--remote"}
 
 
 def gh_value_opts(args):
-    """The value options of the gh command in args (gist's when its first word is gist, else release's)."""
+    """The value options of the gh command in args, by its first word (gist, repo, else release)."""
     first = positional(args, {"-R", "--repo"})[:1]
-    return GH_GIST_VALUE_OPTS if first == ["gist"] else GH_RELEASE_VALUE_OPTS
+    return {"gist": GH_GIST_VALUE_OPTS, "repo": GH_REPO_VALUE_OPTS}.get(first[0] if first else "",
+                                                                        GH_RELEASE_VALUE_OPTS)
+
+
+def gh_option_values(args, short, long):
+    """Every value of one gh option, in each form gh takes: -s x, -sx, -s=x, --source x and --source=x."""
+    out, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            break
+        if a in (short, long):
+            if i + 1 < len(args):
+                out.append(args[i + 1])
+            i += 2
+            continue
+        if a.startswith(long + "="):
+            out.append(a[len(long) + 1:])
+        elif a.startswith(short) and not a.startswith("--") and len(a) > 2:
+            out.append(a[3:] if a[2] == "=" else a[2:])
+        i += 1
+    return out
+
+
+def gh_flag(args, long):
+    """True when a gh true-or-false option is on: --push, or --push=true (not --push=false)."""
+    for a in args:
+        if a == "--":
+            break
+        if a == long or (a.startswith(long + "=") and a.split("=", 1)[1].lower() not in ("false", "f", "0")):
+            return True
+    return False
 
 
 def gh_subcommand(args):
@@ -454,9 +509,12 @@ def gh_files(sub, args):
     pos = positional(args, gh_value_opts(args))
     if sub[0] == "release":
         pos = pos[3:]          # "release", "create|upload" and the tag
-    else:
-        pos = pos[2:]          # "gist", "create"
-    return [p.split("#", 1)[0] for p in pos if p != "-"]
+        return [p.split("#", 1)[0] for p in pos if p != "-"]
+    if sub == ("gist", "edit"):
+        # "gist", "edit" and the gist; then the file whose text goes up, and --add's file (read when no file is
+        # given, and its name in the gist either way)
+        return [p for p in pos[3:] + gh_option_values(args, "-a", "--add") if p != "-"]
+    return [p.split("#", 1)[0] for p in pos[2:] if p != "-"]          # "gist", "create"
 
 
 GLOB_CHARS = re.compile(r"[*?\[]")
@@ -561,31 +619,33 @@ def _check_command_once(command, cwd, findings, names):
                                 except OSError:
                                     pass
                 elif sub == "push":
-                    seen = set()
-                    for commit, f in commits_git_push(repo, rest):
-                        shown = f"{f} (in commit {commit[:9]})"
-                        if check_name(f, findings, names, shown):
-                            continue
-                        if f.lower().endswith(".zip"):
-                            check_git_zip(repo, f"{commit}:{f}", findings, names, shown, reads)
-                        elif f not in seen and wants_content(f) and take_read(reads):
-                            seen.add(f)
-                            check_head(git_blob_head(repo, f"{commit}:{f}"), findings, shown)
+                    check_sent(repo, commits_git_push(repo, rest), findings, names, reads)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
                 findings.add("ask", f"git {sub}", f"{UNLISTED} ({e}), so "
                              "nothing was checked")
         elif name == "gh" and gh_subcommand(args) in (
-                ("release", "create"), ("release", "upload"), ("gist", "create")):
+                ("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit")):
             for f in gh_files(gh_subcommand(args), args):
                 for path, shown in expand_files(f, here):
                     check_local_file(path, findings, names, shown, reads)
+        elif name == "gh" and gh_subcommand(args) == ("repo", "create") and gh_flag(args, "--push"):
+            # gh makes the repo, then sends the --source folder's HEAD and every commit before it
+            sources = gh_option_values(args, "-s", "--source")
+            if not sources:
+                continue   # gh refuses --push without --source
+            repo = cfg.expand(sources[-1])
+            repo = repo if os.path.isabs(repo) else os.path.join(here, repo)
+            try:
+                check_sent(repo, commits_sent(repo, [], ["HEAD"], new_remote=True), findings, names, reads)
+            except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+                findings.add("ask", "gh repo create --push", f"{UNLISTED} ({e}), so nothing was checked")
     if reads[1] or disk_reads[1]:   # only when a file was in fact left unread
         findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
                               "command; any more were checked by name only")
 
 
-RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist)\b", re.I)
+RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist|repo)\b", re.I)
 
 
 def main():

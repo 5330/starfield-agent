@@ -535,6 +535,34 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         finally:
             g.MAX_CONTENT_READS = old
 
+    def test_gist_edit_files_checked(self):
+        self.write("Starfield.esm", "x")
+        self.write("notes.c", GHIDRA)
+        for command in ("gh gist edit 0123abcd --add Starfield.esm", "gh gist edit 0123abcd -a Starfield.esm",
+                        "gh gist edit 0123abcd --add=Starfield.esm", "gh gist edit 0123abcd -aStarfield.esm",
+                        "gh gist edit 0123abcd -f mod.txt Starfield.esm", "gh gist edit 0123abcd -d new Starfield.esm"):
+            self.refused(command, contains="Starfield.esm")
+        self.asked("gh gist edit 0123abcd --add notes.c")
+        self.write("MyMod.txt", "my notes\n")
+        self.allowed("gh gist edit 0123abcd --add MyMod.txt")
+        self.allowed("gh gist edit 0123abcd -f MyMod.txt MyMod.txt -d \"new text\"")
+
+    def test_new_repo_from_source_with_its_commits_checked(self):
+        # every commit of the folder's HEAD goes to the new repo, even one an existing remote already has
+        self.stage("OldMars.esm")
+        git(self.repo, "commit", "-q", "-m", "oops")
+        git(self.repo, "rm", "-q", "--cached", "OldMars.esm")
+        git(self.repo, "commit", "-q", "-m", "removed")
+        git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.allowed("git push origin main")
+        for command in ("gh repo create MyMod --public --source . --push", "gh repo create MyMod --private -s . --push",
+                        "gh repo create --source=. --push --public", f'gh repo create MyMod --public --source "{self.repo}" --push',
+                        "gh repo create MyMod --public --source . --push=true"):
+            self.refused(command, contains="OldMars.esm")
+        for command in ("gh repo create MyMod --public --source .", "gh repo create MyMod --public --source . --push=false",
+                        "gh repo create MyMod --public --clone", "gh repo view"):
+            self.allowed(command)
+
 
 if __name__ == "__main__":
     unittest.main()
