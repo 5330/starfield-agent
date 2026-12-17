@@ -13,7 +13,7 @@ A guard now reads a file list given to git, for example (made-up names):
 
     git commit --pathspec-from-file=files.txt -m "add notes"
 
-If `files.txt` names a file under the game's Data folder, the command is refused. Before 0.4.1 the guard did not read the list.
+If `files.txt` names one of Bethesda's files, such as a copy of an official script under `Scripts/Source/Base`, the commit is refused. Before 0.4.1 the guard did not read the list.
 
 ### Fixed
 

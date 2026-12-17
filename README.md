@@ -50,18 +50,21 @@ The plugin's own self-test, run from the plugin folder:
 
 ```
 > python -I selftest.py
-..............................................................................................................
+.........................................................................s.......s.......s....................
 ----------------------------------------------------------------------
-Ran 110 tests in 12.836s
+Ran 211 tests in 55.687s
 
-OK
-selftest: 110 tests, OK
+OK (skipped=3)
+selftest: 211 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
 selftest: claude plugin validate OK
 RESULT: OK
 ```
+
+A few tests run only where the system allows them (folder links, short names, an installed sf-papyrus-ref), so
+the number skipped differs from one PC to another.
 
 ## What you get
 
