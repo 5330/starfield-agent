@@ -145,6 +145,8 @@ WRITING_OPTIONS = {"sort": ("o", ("--output", "--compress-program"), "bcCdfghiMm
                    "less": ("oO", ("--log-file",), None), "rg": ("", ("--pre",), None)}
 # Windows' sort.exe writes its output file with /O or /OUTPUT (any shortening: /o, /ou, /out, ...).
 WINDOWS_SORT_OUTPUT = re.compile(r"^/o(u(t(p(u(t)?)?)?)?)?(:|$)", re.I)
+# Environment words before a command that make less run a program (LESSOPEN, LESSCLOSE) or write (LESS="-o x").
+LESS_ENV = re.compile(r"^(LESSOPEN|LESSCLOSE)=")
 
 
 def writes_with_option(name, arg):
@@ -353,6 +355,11 @@ def part_is_read_only(part, cwd, roots):
     if name in READ_ONLY_PLAIN:
         if name in WRITING_OPTIONS and any(writes_with_option(name, a) for a in args):
             return f"{name} has an option that writes a file or runs another program"
+        env = ws[:len(ws) - len(args) - 1] if name else ws
+        for w in env:
+            less_options = w.split("=", 1)[1].split() if w.startswith("LESS=") else []
+            if LESS_ENV.match(w) or any(writes_with_option("less", o) for o in less_options):
+                return f"its {w.split('=', 1)[0]} setting makes less run a program or write a file"
         return None
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
