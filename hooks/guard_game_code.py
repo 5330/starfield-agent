@@ -153,6 +153,16 @@ def wants_content(path):
     return os.path.splitext(path.lower())[1] in TEXT_SUFFIXES
 
 
+def take_read(budget):
+    """budget is [files read, files left unread]. True when one more file's first lines may be read; otherwise the
+    file is counted as left unread (checked by name only) and False is returned."""
+    if budget[0] < MAX_CONTENT_READS:
+        budget[0] += 1
+        return True
+    budget[1] += 1
+    return False
+
+
 def check_zip(source, findings, names, shown, reads):
     """A zip's members (source is a path or a file object): name checks, then the first lines of text members.
     A zip that can't be read is asked about, because its members went unchecked."""
@@ -162,8 +172,7 @@ def check_zip(source, findings, names, shown, reads):
                 member = f"{shown} -> {info.filename}"
                 if check_name(info.filename, findings, names, member) or info.is_dir():
                     continue
-                if wants_content(info.filename) and reads[0] < MAX_CONTENT_READS:
-                    reads[0] += 1
+                if wants_content(info.filename) and take_read(reads):
                     with z.open(info) as f:
                         check_head(f.read(HEAD_BYTES), findings, member)
     except (OSError, zipfile.BadZipFile, RuntimeError, ValueError) as e:
@@ -178,8 +187,7 @@ def check_local_file(path, findings, names, shown=None, reads=None):
     if path.lower().endswith(".zip") and os.path.isfile(path):
         check_zip(path, findings, names, shown, reads)
         return
-    if wants_content(path) and os.path.isfile(path) and reads[0] < MAX_CONTENT_READS:
-        reads[0] += 1
+    if wants_content(path) and os.path.isfile(path) and take_read(reads):
         try:
             with open(path, "rb") as f:
                 check_head(f.read(HEAD_BYTES), findings, shown)
@@ -509,7 +517,7 @@ def check_command(command, cwd, settings, findings, tool=""):
 
 
 def _check_command_once(command, cwd, findings, names):
-    reads, disk_reads = [0], [0]
+    reads, disk_reads = [0, 0], [0, 0]   # [files read, files left unread] (take_read)
     parts, _ = split_command(command)
     here = cwd
     for part in parts:
@@ -541,14 +549,12 @@ def _check_command_once(command, cwd, findings, names):
                             on_disk = os.path.join(top, f)
                             if os.path.isfile(on_disk):
                                 check_zip(on_disk, findings, names, f + " (working copy)", reads)
-                        elif wants_content(f) and reads[0] < MAX_CONTENT_READS:
-                            reads[0] += 1
+                        elif wants_content(f) and take_read(reads):
                             check_head(git_blob_head(repo, ":" + f), findings, f)
                             # With -a or a pathspec the working copy goes in, not the staged one: read both.
                             # The working copy has its own budget, so it never crowds out the staged copies.
                             on_disk = os.path.join(top, f)
-                            if os.path.isfile(on_disk) and disk_reads[0] < MAX_CONTENT_READS:
-                                disk_reads[0] += 1
+                            if os.path.isfile(on_disk) and take_read(disk_reads):
                                 try:
                                     with open(on_disk, "rb") as fh:
                                         check_head(fh.read(HEAD_BYTES), findings, f + " (working copy)")
@@ -562,9 +568,8 @@ def _check_command_once(command, cwd, findings, names):
                             continue
                         if f.lower().endswith(".zip"):
                             check_git_zip(repo, f"{commit}:{f}", findings, names, shown, reads)
-                        elif f not in seen and wants_content(f) and reads[0] < MAX_CONTENT_READS:
+                        elif f not in seen and wants_content(f) and take_read(reads):
                             seen.add(f)
-                            reads[0] += 1
                             check_head(git_blob_head(repo, f"{commit}:{f}"), findings, shown)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
@@ -575,7 +580,7 @@ def _check_command_once(command, cwd, findings, names):
             for f in gh_files(gh_subcommand(args), args):
                 for path, shown in expand_files(f, here):
                     check_local_file(path, findings, names, shown, reads)
-    if reads[0] >= MAX_CONTENT_READS or disk_reads[0] >= MAX_CONTENT_READS:
+    if reads[1] or disk_reads[1]:   # only when a file was in fact left unread
         findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
                               "command; any more were checked by name only")
 

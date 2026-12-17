@@ -517,6 +517,24 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         with open(calls, encoding="utf-8") as f:
             self.assertEqual(f.read().splitlines(), ["script MyMod_Thing"])
 
+    def test_name_only_note_only_when_a_file_was_left_unread(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game_code as g
+        old = g.MAX_CONTENT_READS
+        g.MAX_CONTENT_READS = 2
+        try:
+            def notes(command):
+                findings = g.Findings()
+                g.check_command(command, self.repo, {}, findings, "Bash")
+                return " ".join(findings.notes)
+            self.write("a.txt", "plain\n")
+            self.write("b.txt", "plain\n")
+            self.assertNotIn("checked by name only", notes("git add a.txt b.txt"))
+            self.write("c.txt", "plain\n")
+            self.assertIn("checked by name only", notes("git add a.txt b.txt c.txt"))
+        finally:
+            g.MAX_CONTENT_READS = old
+
 
 if __name__ == "__main__":
     unittest.main()
