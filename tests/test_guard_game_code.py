@@ -441,6 +441,13 @@ class Release041GuardCandidates(CodeGuardCase):
         getattr(g, "_GIT", {})["path"] = cfg.safe_which(["git"])
         self.assertEqual(g.files_git_commit(os.path.join(repo, "sub"), ["notes.c"]), ["sub/notes.c"])
 
+    def test_add_flag_groups_and_shortened_options(self):
+        self.write(".gitignore", "*.esm\n")
+        self.write("Starfield.esm", "x")
+        for command in ("git add -Af", "git add -fA", "git add -nfA", "git add --al --forc", "git add --a -f"):
+            self.refused(command, contains="Starfield.esm")
+        self.allowed("git add -A")
+
 
 if __name__ == "__main__":
     unittest.main()

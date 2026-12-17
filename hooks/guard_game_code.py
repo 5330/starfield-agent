@@ -259,9 +259,37 @@ def full_pathspec_option(a):
     return a
 
 
+def long_option(a, names):
+    """The option of `names` that a long option `a` (no value) spells or shortens (git takes --al for --all), or
+    None. A shortening of more than one name counts as the first: git refuses it anyway, so the guard only
+    checks more, never less."""
+    if not a.startswith("--") or len(a) < 3 or "=" in a:
+        return None
+    return next((n for n in names if n.startswith(a)), None)
+
+
+# git add's options that change which files go in. Its short options take no value, so a group (-Af, -fA) is
+# read letter by letter.
+ADD_FLAGS = {"--all": "-A", "--update": "-u", "--force": "-f", "--no-ignore-removal": "-A"}
+
+
+def add_flags(args):
+    flags = []
+    for a in args:
+        if a == "--":
+            break
+        if re.match(r"^-[A-Za-z]+$", a):
+            flags += ["-" + ch for ch in a[1:] if ch in "Auf"]
+        else:
+            full = long_option(a, ADD_FLAGS)
+            if full:
+                flags.append(ADD_FLAGS[full])
+    return list(dict.fromkeys(flags))
+
+
 def files_git_add(repo, args):
     args = [full_pathspec_option(a) for a in args]
-    flags = [a for a in args if a in ("-A", "--all", "-u", "--update", "-f", "--force", "--no-ignore-removal")]
+    flags = add_flags(args)
     specs = positional(args, {"--chmod", "--pathspec-from-file"})
     # The list of paths in a file, and whether it is NUL-separated, go through to the dry run.
     for i, a in enumerate(args):
