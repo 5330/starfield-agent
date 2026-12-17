@@ -864,6 +864,22 @@ class Release041LoadOrderModes(GuardCase):
             self.refused("Bash", self.bash("sf-load-order " + cmd))
 
 
+class Release041GuardCandidatesPart2(GuardCase):
+    """0.4.1 (0.3.0 review candidates, part 2); v0.4.0 got each case below wrong."""
+
+    DATA = "D:/XboxGames/Starfield/Content/Data"
+
+    def test_redirect_to_a_file_whose_name_starts_with_a_digit_refused(self):
+        # Bash's >&word writes the file `word`: >&2evil.esp is a file, not a copy of stream 2
+        d = self.DATA
+        for command in (f"cat {d}/plugins.txt >&2evil.esp", f"cd {d}; cat x.txt >&2x.esm",
+                        f"cat {d}/plugins.txt 2>&1x.txt"):
+            self.refused("Bash", self.bash(command))
+        for command in (f"cat {d}/plugins.txt >&2", f"cat {d}/plugins.txt 2>&1", f"cat {d}/plugins.txt 2>&1 | head",
+                        f"cat {d}/plugins.txt 2>&1>/dev/null", f"cat {d}/plugins.txt 1>&2-"):
+            self.allowed("Bash", self.bash(command))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

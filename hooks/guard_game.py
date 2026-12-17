@@ -134,7 +134,8 @@ def split_command(command):
     return [p.strip() for p in parts if p.strip()], flags
 
 
-HARMLESS_REDIRECT = re.compile(r"(\d?>&\d|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
+# 2>&1 and >&2 copy a stream; >&2evil.esp is Bash's >&word, which writes the file 2evil.esp, so the number must end.
+HARMLESS_REDIRECT = re.compile(r"(\d?>&\d+-?(?=$|[\s;&|)<>])|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
 PS_UNICODE_ESCAPE = re.compile(r"`u\{([0-9A-Fa-f]{1,6})\}")
 
 # Plain read-only commands that can still write a file, or start another program, through an option: the letters
