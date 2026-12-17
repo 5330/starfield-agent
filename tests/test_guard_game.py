@@ -870,6 +870,16 @@ class Release041WritingOptions(GuardCase):
                         f"LESSKEYIN_SYSTEM=./keys less {d}/plugins.txt"):
             self.refused("Bash", self.bash(command))
 
+    def test_lesskey_options_refused(self):
+        # less's own options load the same lesskey file or text as the LESSKEY settings
+        d = self.DATA
+        for command in (f"less -k ./keys {d}/plugins.txt", f"less -k./keys {d}/plugins.txt",
+                        f"less --lesskey-file=./keys {d}/plugins.txt", f"less --lesskey-src ./keys {d}/plugins.txt",
+                        f"less --lesskey-content='#env LESSOPEN=|./unpack.sh %s' {d}/plugins.txt",
+                        f"LESS=-k./keys less {d}/plugins.txt", f"LESS='Rk ./keys' less {d}/plugins.txt"):
+            self.refused("Bash", self.bash(command))
+        self.allowed("Bash", self.bash(f"less -R {d}/plugins.txt"))
+
     def test_rg_hostname_bin_refused(self):
         # ripgrep runs the --hostname-bin program to name the host in hyperlinks
         d = self.DATA
