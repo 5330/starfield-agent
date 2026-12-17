@@ -155,8 +155,9 @@ WRITING_OPTIONS = {"sort": ("o", ("--output", "--compress-program"), "bcCdfghiMm
                    "less": ("oO", ("--log-file",), None), "rg": ("", ("--pre",), None)}
 # Windows' sort.exe writes its output file with /O or /OUTPUT (any shortening: /o, /ou, /out, ...).
 WINDOWS_SORT_OUTPUT = re.compile(r"^/o(u(t(p(u(t)?)?)?)?)?(:|$)", re.I)
-# Environment words before a command that make less run a program (LESSOPEN, LESSCLOSE) or write (LESS="-o x").
-LESS_ENV = re.compile(r"^(LESSOPEN|LESSCLOSE)=")
+# Environment words before a command that make less run a program (LESSOPEN, LESSCLOSE, and the LESSKEY settings
+# that load a lesskey file or text whose #env section can set LESSOPEN) or write (LESS="-o x").
+LESS_ENV = re.compile(r"^(LESSOPEN|LESSCLOSE|LESSKEY\w*)=")
 
 
 def writes_with_option(name, arg):

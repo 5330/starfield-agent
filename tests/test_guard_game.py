@@ -862,6 +862,14 @@ class Release041WritingOptions(GuardCase):
             self.refused("Bash", self.bash(command))
         self.allowed("Bash", self.bash(f"LESS=FRX less {d}/plugins.txt"))
 
+    def test_lesskey_settings_refused(self):
+        # a lesskey file or text named on the command line can set LESSOPEN in its #env section
+        d = self.DATA
+        for command in (f"LESSKEYIN=./keys less {d}/plugins.txt", f"LESSKEY=./keys.bin less {d}/plugins.txt",
+                        f"LESSKEY_CONTENT='#env LESSOPEN=|./unpack.sh %s' less {d}/plugins.txt",
+                        f"LESSKEYIN_SYSTEM=./keys less {d}/plugins.txt"):
+            self.refused("Bash", self.bash(command))
+
     def test_reading_options_allowed(self):
         d = self.DATA
         for command in (f"tree -r {d}", f"tree -d {d}", f"rg --pretty MyMod {d}", f"rg -z MyMod {d}",
