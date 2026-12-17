@@ -887,6 +887,45 @@ class Release041GuardCandidatesPart2(GuardCase):
         self.allowed("PowerShell", self.bash(f"Get-Content \u201c{STEAM_DATA}\\plugins.txt\u201d"))
         self.allowed("PowerShell", self.bash(f"Get-Content \u2018{STEAM_DATA}\\plugins.txt\u2019 | Select-Object -First 5"))
 
+    def make_data(self, with_esm=True):
+        data = os.path.join(self.tmp.name, "steamapps", "common", "Starfield", "Data")
+        os.makedirs(os.path.join(data, "MyModFiles"))
+        if with_esm:
+            open(os.path.join(data, "Starfield.esm"), "w").close()
+        return data.replace("\\", "/")
+
+    def test_triage_of_a_guarded_folder_itself_writes_beside_it(self):
+        # sf-mod-check triage puts a folder's report into the folder that holds it, outside the guarded folder
+        folder = os.path.join(self.tmp.name, "staging")
+        os.makedirs(os.path.join(folder, "Sub"))
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [folder]}, f)
+        fwd = folder.replace("\\", "/")
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{fwd}"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{fwd}/"'))
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{fwd}/Sub"'))
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{fwd}/Sub/Mod.esm"'))
+
+    def test_triage_under_a_data_folder_that_holds_starfield_esm_allowed(self):
+        # anywhere inside the game install sf-mod-check writes the report to the working folder instead
+        data = self.make_data()
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles/Mod.esm"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles/Deeper"'))
+
+    def test_triage_under_a_data_folder_without_starfield_esm_refused(self):
+        data = self.make_data(with_esm=False)
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles/Mod.esm"'))
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles"'))
+
+    @unittest.skipIf(os.name == "nt", "Windows won't follow a junction made in Temp (WinError 448)")
+    def test_triage_through_a_link_into_data_refused(self):
+        # sf-mod-check checks the path as given, so a link into Data is not "in the game" for it
+        data = self.make_data()
+        link = os.path.join(self.tmp.name, "Shortcut")
+        os.symlink(data + "/MyModFiles", link)
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{link}/Mod.esm"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{data}/MyModFiles/Mod.esm"'))
+
 
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):

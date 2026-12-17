@@ -269,25 +269,49 @@ def beside_input_reason(name, mode, args, cwd, roots):
             break
     if not target:
         return None
-    # normalized turns a Git Bash /c/... path into c:/... (Windows); the raw target covers case-sensitive systems
+    # The report goes into the folder that holds the input, a folder input too (sf-mod-check's DefaultOut).
+    # normalized turns a Git Bash /c/... path into c:/... (Windows); the raw target covers case-sensitive systems.
     raw = target if os.path.isabs(target) else os.path.join(cwd or "", target)
-    reason, folder = None, ""
+    raw_parent = os.path.dirname(os.path.abspath(raw).rstrip("\\/"))
+    reason, parent = None, ""
     for normalized in cfg.norm_forms(target, cwd):   # resolved, then as written
-        folder = normalized if os.path.isdir(raw) or os.path.isdir(normalized) \
-            else normalized.rsplit("/", 1)[0] if "/" in normalized else ""
-        reason = cfg.guarded_reason(normalized, roots) or (cfg.guarded_reason(folder, roots) if folder else None)
-        if reason:
-            break
+        parent = normalized.rstrip("/").rsplit("/", 1)[0] if "/" in normalized.rstrip("/") else ""
+        reason = reason or (cfg.guarded_reason(parent, roots) if parent else None)
     if not reason:
         return None
-    # In a game Data folder that holds Starfield.esm, sf-mod-check moves the report to the working folder itself.
-    # normalized is lower-cased, so on a case-sensitive file system only the raw folder finds Starfield.esm.
-    raw_folder = raw if os.path.isdir(raw) else os.path.dirname(raw)
-    if "Data folder" in reason and folder and any(
-            os.path.exists(os.path.join(f, "Starfield.esm")) for f in (raw_folder, folder) if f):
+    # Inside a game install sf-mod-check puts the report in the working folder instead (checked on its own). It
+    # tests the path as given, links not followed, so the guard does too: the raw folder (case-sensitive systems;
+    # normalized is lower-cased) and the as-written form (a Git Bash /c/... path), never the resolved one.
+    if any(in_game_install(p) for p in (raw_parent, parent) if p):
         return None
-    return (f"`sf-mod-check triage` writes its report beside its input, which is in {reason}; add --out <a folder "
-            "outside the guarded folders>")
+    return (f"`sf-mod-check triage` writes its report into the folder that holds its input, which is in {reason}; "
+            "add --out <a folder outside the guarded folders>")
+
+
+def holds_starfield_esm(folder):
+    """True when the folder holds Starfield.esm, its name matched ignoring case (sf-mod-check's HasStarfield)."""
+    try:
+        if os.path.isfile(os.path.join(folder, "Starfield.esm")):
+            return True
+        return os.name != "nt" and os.path.isdir(folder) and any(
+            n.lower() == "starfield.esm" for n in os.listdir(folder))
+    except (OSError, ValueError):
+        return False
+
+
+def in_game_install(folder):
+    """sf-mod-check triage's test for a report folder in the game (InstallCheck): the folder, or one above it, holds
+    Starfield.esm itself, in Data or in Content/Data. Then it writes the report to the working folder."""
+    here = folder
+    while here:
+        if any(holds_starfield_esm(f) for f in (here, os.path.join(here, "Data"),
+                                                 os.path.join(here, "Content", "Data"))):
+            return True
+        up = os.path.dirname(here.rstrip("\\/")) if here.rstrip("\\/") else ""
+        if not up or up == here:
+            return False
+        here = up
+    return False
 
 
 def shell_view(command, tool):
