@@ -515,6 +515,9 @@ class Release041GuardCandidates(CodeGuardCase):
         self.asked("git commit -m wip --pathspec-from-file=/dev/stdin")
         self.write("own.txt", "README.md\n")
         self.allowed("git commit -m wip --pathspec-from-file=own.txt")
+        # git uses the last list given, so two lists ask instead of reading the first
+        self.asked("git commit -m wip --pathspec-from-file=own.txt --pathspec-from-file=list.txt")
+        self.asked("git add --pathspec-from-file=own.txt --pathspec-from-file list.txt")
 
 
 class Release041GuardCandidatesPart2(CodeGuardCase):

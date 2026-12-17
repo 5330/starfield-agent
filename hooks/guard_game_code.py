@@ -307,7 +307,9 @@ def add_flags(args):
 def pathspec_file(repo, args):
     """The --pathspec-from-file option of args (spelled in full) as (its words for git, the file's path), or
     ([], None). A list the guard can't read itself (standard input as - or /dev/stdin, or anything that is not
-    a plain file) raises, so the caller asks: git would read it from the command's own input."""
+    a plain file) raises, so the caller asks: git would read it from the command's own input. So does a second
+    --pathspec-from-file (git uses the last one given)."""
+    found = None
     for i, a in enumerate(args):
         if a == "--":
             break
@@ -322,8 +324,10 @@ def pathspec_file(repo, args):
         if value == "-" or not os.path.isfile(path):
             raise RuntimeError("the file list comes from standard input or something that is not a plain file, "
                                "which the guard can't read")
-        return words_, path
-    return [], None
+        if found:
+            raise RuntimeError("--pathspec-from-file is given more than once; give one list")
+        found = words_, path
+    return found or ([], None)
 
 
 def files_git_add(repo, args):
