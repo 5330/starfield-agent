@@ -136,20 +136,26 @@ def split_command(command):
 HARMLESS_REDIRECT = re.compile(r"(\d?>&\d|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
 PS_UNICODE_ESCAPE = re.compile(r"`u\{([0-9A-Fa-f]{1,6})\}")
 
-# Plain read-only commands that can still write a file through an option: the letters of a short-flag group that
-# write, and the long option (or a unique shortening of it, three or more characters) that writes.
+# Plain read-only commands that can still write a file, or start another program, through an option: the letters
+# of a short-flag group that do, and the long options (or a shortening, three or more characters) that do.
 # For sort, the third entry lists the short flags that take no value, the only ones that may come before the o in a
 # group (-uo); any other letter ends the check, so PowerShell's sort (Sort-Object) -Property or -Top isn't read as -o.
-WRITING_OPTIONS = {"sort": ("o", "--output", "bcCdfghiMmnRrsuVz"), "tree": ("o", "", None),
-                   "less": ("oO", "--log-file", None)}
+# tree -R writes 00Tree.html into every folder; rg --pre and sort --compress-program run a program of their own.
+WRITING_OPTIONS = {"sort": ("o", ("--output", "--compress-program"), "bcCdfghiMmnRrsuVz"), "tree": ("oR", (), None),
+                   "less": ("oO", ("--log-file",), None), "rg": ("", ("--pre",), None)}
+# Windows' sort.exe writes its output file with /O or /OUTPUT (any shortening: /o, /ou, /out, ...).
+WINDOWS_SORT_OUTPUT = re.compile(r"^/o(u(t(p(u(t)?)?)?)?)?(:|$)", re.I)
 
 
 def writes_with_option(name, arg):
-    """True when a sort, tree or less argument is an output option: -o, -oFILE, a group holding o (-uo), --outp=FILE."""
-    letters, long_name, before = WRITING_OPTIONS[name]
+    """True when a sort, tree, less or rg argument is an output option (-o, -oFILE, a group holding o such as -uo,
+    --outp=FILE), or one that starts another program (rg --pre, sort --compress-program)."""
+    letters, long_names, before = WRITING_OPTIONS[name]
+    if name == "sort" and WINDOWS_SORT_OUTPUT.match(arg):
+        return True
     if arg.startswith("--"):
         key = arg.split("=", 1)[0].lower()
-        return bool(long_name) and len(key) >= 3 and long_name.startswith(key)
+        return len(key) >= 3 and any(n.startswith(key) for n in long_names)
     if not arg.startswith("-") or len(arg) < 2:
         return False
     for ch in arg[1:]:
@@ -346,7 +352,7 @@ def part_is_read_only(part, cwd, roots):
     name, args = program_and_args(ws)
     if name in READ_ONLY_PLAIN:
         if name in WRITING_OPTIONS and any(writes_with_option(name, a) for a in args):
-            return f"{name} has an output option that writes a file"
+            return f"{name} has an option that writes a file or runs another program"
         return None
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]

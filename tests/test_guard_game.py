@@ -823,6 +823,28 @@ class Release030Round9(GuardCase):
         self.allowed("PowerShell", {"command": f'echo "ab"; dir "{OTHER_LIBRARY_DATA}"'})
 
 
+class Release041WritingOptions(GuardCase):
+    """0.4.1 (0.3.0 review candidates): options of the plain read-only commands that write a file or start a
+    program; v0.4.0 let each refused case below through."""
+
+    DATA = "D:/XboxGames/Starfield/Content/Data"
+
+    def test_options_that_write_or_run_a_program_refused(self):
+        d = self.DATA
+        for command in (f"tree -R {d}", f"tree -dR {d}", f"rg --pre ./unpack.sh MyMod {d}",
+                        f"rg --pre=./unpack.sh MyMod {d}", f"sort --compress-program=gzip {d}/plugins.txt",
+                        f"sort --compress gzip {d}/plugins.txt", f"sort /O {d}/x.txt y.txt",
+                        f"sort /output:{d}/x.txt y.txt"):
+            self.refused("Bash", self.bash(command))
+        self.refused("PowerShell", self.bash(f"sort.exe /o {d}\\x.txt y.txt"))
+
+    def test_reading_options_allowed(self):
+        d = self.DATA
+        for command in (f"tree -r {d}", f"tree -d {d}", f"rg --pretty MyMod {d}", f"rg -z MyMod {d}",
+                        f"sort -u {d}/plugins.txt"):
+            self.allowed("Bash", self.bash(command))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))
