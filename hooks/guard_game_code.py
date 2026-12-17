@@ -328,9 +328,12 @@ def revs_git_push(args):
     if "--delete" in args or "-d" in args:
         return [], []
     opts, revs = [], []
-    if "--all" in args or "--branches" in args or "--mirror" in args:
+    # git takes a unique shortening of a long option (--al, --bra, --mir, --ta, --fol).
+    named = {long_option(a, ("--all", "--branches", "--mirror", "--tags", "--follow-tags"))
+             for a in args[:args.index("--") if "--" in args else len(args)]}
+    if named & {"--all", "--branches", "--mirror"}:
         opts.append("--branches")
-    if "--tags" in args or "--follow-tags" in args or "--mirror" in args:
+    if named & {"--tags", "--follow-tags", "--mirror"}:
         opts.append("--tags")
     specs = positional(args, PUSH_VALUE_OPTS)[1:]
     i = 0

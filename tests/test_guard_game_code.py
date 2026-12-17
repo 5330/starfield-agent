@@ -448,6 +448,16 @@ class Release041GuardCandidates(CodeGuardCase):
             self.refused(command, contains="Starfield.esm")
         self.allowed("git add -A")
 
+    def test_push_shortened_all_branches_and_mirror(self):
+        git(self.repo, "checkout", "-q", "-b", "other")
+        self.stage("Starfield.esm")
+        git(self.repo, "commit", "-q", "-m", "oops")
+        git(self.repo, "checkout", "-q", "main")
+        for command in ("git push --al origin", "git push --bra origin", "git push --mir origin",
+                        "git push --all origin"):
+            self.refused(command, contains="in commit")
+        self.allowed("git push origin main")
+
 
 if __name__ == "__main__":
     unittest.main()
