@@ -182,8 +182,9 @@ def writes_with_option(name, arg):
 
 
 def has_redirect(part):
-    """True when a part sends output into a file (quotes removed first; 2>&1 and >/dev/null are harmless)."""
-    unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", part)
+    """True when a part sends output into a file (2>&1 and >/dev/null are harmless). Quoted text becomes a _, not
+    nothing: Bash joins it to the word before it, so >&2'.esp' writes the file 2.esp."""
+    unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "_", part)
     unquoted = HARMLESS_REDIRECT.sub("", unquoted)
     return ">" in unquoted
 

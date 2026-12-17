@@ -926,6 +926,14 @@ class Release041GuardCandidatesPart2(GuardCase):
                         f"cat {d}/plugins.txt 2>&1>/dev/null", f"cat {d}/plugins.txt 1>&2-"):
             self.allowed("Bash", self.bash(command))
 
+    def test_redirect_word_joined_to_quotes_refused(self):
+        # Bash joins quoted text to the word: >&2'.esp' writes 2.esp and > nul'x.esp' writes nulx.esp
+        d = self.DATA
+        for command in (f"cd {d}; echo x >&2'.esp'", f"cd {d}; echo x > nul'x.esp'", f'cd {d}; echo x >&1".esm"'):
+            self.refused("Bash", self.bash(command))
+        for command in (f"cat {d}/plugins.txt 2>&1 'x'", f'cat {d}/plugins.txt >/dev/null "x"'):
+            self.allowed("Bash", self.bash(command))
+
     def test_powershell_curly_quotes_read_as_quotes(self):
         # PowerShell ends “...” only at a double quote, so the ' inside is plain text and the ; outside splits
         data = self.DATA.replace("/", "\\")
