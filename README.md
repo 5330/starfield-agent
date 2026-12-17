@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 .........................................................................s.......s.......s....................
 ----------------------------------------------------------------------
-Ran 211 tests in 55.687s
+Ran 212 tests in 44.920s
 
 OK (skipped=3)
-selftest: 211 tests, OK
+selftest: 212 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -243,6 +243,7 @@ A hook call the guards can't read (empty, no tool name, no command or path) is r
 ## Known limits
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it.
+- Options a tool reads from its own settings file or environment (such as a `--pre` program in the file named by ripgrep's `RIPGREP_CONFIG_PATH`) aren't seen by the shell guard.
 - In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.
 - A stacked short flag that ends in `o` with the path attached (`-qo<path>`) isn't read as an output option; no public tool is known to take one.
 - The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.

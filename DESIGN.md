@@ -192,7 +192,7 @@ Changed after the 0.1.0 reviews (see NOTES.md, "Reviews"):
 - The project file is never read for `papyrus_ref`: that key names a program the hooks and the MCP server run, and a downloaded project could ship its own settings file and script. The guard notes that it ignored it.
 - The folder keys (`game_dir`, `saves_dir`, `extra_guarded`) are no longer "first found wins": every folder named in any layer is guarded, so a project file can add folders but never remove one the user guards.
 - Unfilled `${...}` placeholders count as unset in every layer, so an unset plugin option doesn't hide the files below it.
-- PATH lookups (`sfmod_config.safe_which`) skip the current folder, relative PATH entries and the project folder, because Windows' `shutil.which` looks in the current folder first.
+- PATH lookups (`sfmod_config.safe_which`) skip the current folder, relative PATH entries and the project folder (with its subfolders), because Windows' `shutil.which` looks in the current folder first. When the session starts in the home folder or above it, only that folder itself is skipped, so programs installed per user under home (Scoop, a per-user Git for Windows) are still found.
 - `SFMOD_HOOK_LOG` names a troubleshooting log both guards append to.
 
 ## 7. What stays out, and why

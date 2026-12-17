@@ -441,6 +441,41 @@ class Release041GuardCandidates(CodeGuardCase):
         getattr(g, "_GIT", {})["path"] = cfg.safe_which(["git"])
         self.assertEqual(g.files_git_commit(os.path.join(repo, "sub"), ["notes.c"]), ["sub/notes.c"])
 
+    def test_session_in_home_folder_finds_per_user_install(self):
+        # A session started in the home folder must still find git installed under it (Scoop's shims, a per-user
+        # Git for Windows); a program in a subfolder of an ordinary project folder stays hidden.
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import sfmod_config as cfg
+        home = os.path.join(self.tmp.name, "Home")
+        shims = os.path.join(home, "scoop", "shims")
+        project = os.path.join(home, "Mods", "MyMod")
+        planted = os.path.join(project, "bin")
+        name = "tool.exe" if os.name == "nt" else "tool"
+        for folder in (shims, planted):
+            os.makedirs(folder)
+            with open(os.path.join(folder, name), "w") as f:
+                f.write("x")
+            os.chmod(os.path.join(folder, name), 0o755)
+        saved = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE", "PATH", "CLAUDE_PROJECT_DIR")}
+        cwd_before = os.getcwd()
+        try:
+            os.environ.update(HOME=home, USERPROFILE=home, PATH=shims)
+            os.environ.pop("CLAUDE_PROJECT_DIR", None)
+            os.chdir(home)
+            found = cfg.safe_which(["tool"], home)
+            self.assertIsNotNone(found)
+            self.assertEqual(os.path.normcase(os.path.dirname(found)), os.path.normcase(shims))
+            os.environ["PATH"] = planted
+            os.chdir(project)
+            self.assertIsNone(cfg.safe_which(["tool"], project))
+        finally:
+            os.chdir(cwd_before)
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
     def test_add_flag_groups_and_shortened_options(self):
         self.write(".gitignore", "*.esm\n")
         self.write("Starfield.esm", "x")

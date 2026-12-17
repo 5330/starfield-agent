@@ -178,9 +178,12 @@ def load_settings(cwd=None):
 
 def safe_which(names, cwd=None):
     """Find a program on PATH like shutil.which, but never in the current folder (Windows' shutil.which looks
-    there first), in a relative PATH entry or inside the project, so a cloned repo can't plant one."""
+    there first), in a relative PATH entry or inside the project, so a cloned repo can't plant one. A session started
+    in the home folder (or above it) blocks only that folder itself, so per-user installs under home stay usable."""
     blocked = [p for p in (cwd, os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR")) if p]
     blocked = [os.path.normcase(os.path.abspath(p)).rstrip("\\/") for p in blocked]
+    home = os.path.normcase(os.path.abspath(os.path.expanduser("~"))).rstrip("\\/")
+    whole = [b for b in blocked if not (home == b or home.startswith(b + os.sep))]
     exts = [""]
     if os.name == "nt":
         exts = [""] + [e for e in (os.environ.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";") if e]
@@ -189,7 +192,7 @@ def safe_which(names, cwd=None):
         if not folder or not os.path.isabs(folder):
             continue
         normal = os.path.normcase(os.path.abspath(folder)).rstrip("\\/")
-        if any(normal == b or normal.startswith(b + os.sep) for b in blocked):
+        if normal in blocked or any(normal.startswith(b + os.sep) for b in whole):
             continue
         for name in names:
             for ext in exts:
