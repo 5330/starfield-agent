@@ -426,6 +426,21 @@ class Release041GuardCandidates(CodeGuardCase):
             self.assertTrue(os.path.isabs(program), program)
             self.assertFalse(os.path.normcase(program).startswith(os.path.normcase(self.repo)), program)
 
+    def test_first_commit_from_a_subfolder_lists_top_folder_names(self):
+        # Every name the guard reads must be relative to the top folder (where it opens the working copy);
+        # v0.4.0's first-commit path added "notes.c" as well as "sub/notes.c".
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game_code as g
+        import sfmod_config as cfg
+        repo = os.path.join(self.tmp.name, "Fresh")
+        os.makedirs(os.path.join(repo, "sub"))
+        git(repo, "init", "-q", "-b", "main")
+        with open(os.path.join(repo, "sub", "notes.c"), "w") as f:
+            f.write("plain\n")
+        git(repo, "add", "sub/notes.c")
+        getattr(g, "_GIT", {})["path"] = cfg.safe_which(["git"])
+        self.assertEqual(g.files_git_commit(os.path.join(repo, "sub"), ["notes.c"]), ["sub/notes.c"])
+
 
 if __name__ == "__main__":
     unittest.main()

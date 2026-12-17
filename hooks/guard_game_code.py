@@ -290,7 +290,7 @@ def files_git_commit(repo, args):
             files += zsplit(git(repo, "diff", "HEAD", "--name-only", "--diff-filter=ACMRT", "-z", "--", *specs))
         except RuntimeError:
             # No HEAD yet (the first commit): every tracked file the pathspecs name goes in.
-            files += zsplit(git(repo, "ls-files", "-z", "--", *specs))
+            files += zsplit(git(repo, "ls-files", "--full-name", "-z", "--", *specs))
     return sorted(set(files))
 
 
