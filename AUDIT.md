@@ -1,5 +1,12 @@
 # starfield-agent: audits
 
+## Release review of 0.4.1 (2026-12-17)
+
+- Two reviews ran on v0.4.0..1742678, both on Opus: `/code-review high` and `/security-review`. The diff holds guard fixes with a test each, skill text, version strings and the CI action pins.
+- The code review took 10 rounds and found 12 blocking issues, all fixed and retested: 10 in rounds 1 to 6, one in round 8 (a PowerShell block comment with an unpaired quote) and one in round 9 (a `#` right after a closing parenthesis). Round 7 was clean on the first fix set, and round 10 was clean on 1742678.
+- The security review took 2 rounds. Round 1 found 1 blocking issue: a quote inside a shell comment let a later `git push` hide from the game-code guard. Both guards now apply one rule (the data guard refuses, the game-code guard asks), and it was fixed in the code-review rounds above. Round 2 was clean on 1742678.
+- Not fixed (not blocking, kept as next steps): the guards do not parse here-documents or here-strings, a backslash-newline can read as a continuation in a comment, and `gh repo create --source "$PWD"` after a `cd` reads the hook's own folder. Known limits in the README list the ones a user can meet.
+
 ## Release review of 0.4.0 (2026-12-11)
 
 - Two reviews ran on v0.3.0..fd6307c, both on Opus through ToolReviews\run_reviews.py: a code review at high effort and a security review. The diff holds only Markdown skill text, manifests, version strings and tests, with no hook or tool code. Skill Markdown that instructs an AI counts as code for the review.
