@@ -669,7 +669,7 @@ def git_bash(path):
 
 
 class Release042Paths(CodeGuardCase):
-    """0.4.2: Git Bash paths, $PWD, the folder commands and upload files the guard can't find."""
+    """0.4.2: Git Bash paths, $PWD and the folder commands."""
     make_zip = Releases.make_zip
 
     def setUp(self):
@@ -723,25 +723,6 @@ class Release042Paths(CodeGuardCase):
         for command in (f'Push-Location "{o}"; git status; Pop-Location; git commit -m x',
                         f'pushd "{o}"; popd; git commit -m x', f'cd "{o}"; cd -; git commit -m x'):
             self.allowed(command, tool="PowerShell")
-
-    def test_missing_upload_file_asks(self):
-        for command in ("gh release create v1 dist/Later.zip", "gh release upload v1 dist/*.7z",
-                        "python build.py && gh release create v1 Later.zip --notes x", 'gh release upload v1 "$ZIP"',
-                        "gh gist create Later.txt", "gh gist edit 0123abcd --add Later.txt"):
-            code, out, err = self.run_guard(command)
-            self.assertIn("can't find this file", out, f"{command}: {code} {err}")
-
-    def test_words_that_are_not_upload_files_do_not_ask(self):
-        self.make_zip(os.path.join("dist", "My Mod.zip"), {"MyMod.esm": "x"})
-        for command in ("gh release create v1 dist/MyMod.zip 2>&1 | tail -3",
-                        "gh release create v1 dist/MyMod.zip > log.txt",
-                        "gh release upload v1 dist/MyMod.zip 2>/dev/null",
-                        "gh release upload v1 dist/MyMod.zip # see notes.md",
-                        "gh release create v1 dist/My\\ Mod.zip", "gh release create v1 --generate-notes",
-                        'gh release create v1 dist/MyMod.zip --notes "Fixes the \\"no such file\\" message."',
-                        'gh release create v1 dist/MyMod.zip --notes "$(cat <<\'EOF\'\nAdds a "very new fast" mode.\n'
-                        'EOF\n)"'):
-            self.allowed(command)
 
 
 class Release042Unchecked(CodeGuardCase):
@@ -947,7 +928,9 @@ class Release042CodeReviewRound1(CodeGuardCase):
 
     def test_upload_after_a_cd_in_brackets_is_checked_there(self):
         other = self.other_repo()
-        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})   # not the one in the folder the command goes to
+        self.make_zip("MyMod.zip", {"Starfield.esm": "x"})   # not the one in the folder the command goes to
+        os.makedirs(os.path.join(self.repo, "build"))
+        self.make_zip(os.path.join("build", "MyMod.zip"), {"MyMod.esm": "x"})
         for command in (f'(cd "{other}" && git push)', f'(cd "{other}" && git push 2>&1) | tail -3',
                         f'(cd "{other}" && v=$(git describe) && git commit -m "$v")',
                         f'(cd "{other}" && (cd sub && ls) && git push)',
@@ -955,10 +938,10 @@ class Release042CodeReviewRound1(CodeGuardCase):
                         f'(cd "{other}" && gh repo create M --private --source . --push) 2>&1 | tail -3'):
             self.refused(command, contains="ShatteredSpace.esm" if "commit" in command else "OldMars.esm")
         for command in ("(cd build && gh release create v1 MyMod.zip --draft)", "(cd build && gh gist create MyMod.zip)"):
-            self.assertIn("can't find this file", self.question(command), command)
-        for command in ("(cd dist && npm test) && git push", 'here="$(cd .. && pwd)"; git push',
-                        "v=$(cd dist && ls) && gh release upload v1 MyMod.zip"):
             self.allowed(command)
+        for command in ("(cd dist && npm test) && git push", 'here="$(cd .. && pwd)"; git push'):
+            self.allowed(command)
+        self.refused("v=$(cd build && ls) && gh release upload v1 MyMod.zip", contains="Starfield.esm")
 
     def test_upload_that_ends_a_bracket_is_checked(self):
         self.repo = self.other_repo()
@@ -1147,18 +1130,16 @@ class Release042CodeReviewRound5(CodeGuardCase):
     make_zip = Releases.make_zip
     question = Release042Unchecked.question
 
-    def test_quotes_inside_quoted_notes_name_no_missing_file(self):
+    def test_quotes_inside_quoted_notes_are_not_asked_about(self):
         self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
         text = 'It\'s a fix for the "broken 1.0.2 upgrade" and "my a/b mode" bugs.'
         here_document = f"--notes \"$(cat <<'EOF'\n{text}\nEOF\n)\""
         for notes in (here_document, '-F - <<< "Fixes 1.2"', '--notes "$(cat "My Notes/new notes.md")"'):
             self.allowed(f"gh release create v1 MyMod.zip {notes}")
-            self.assertIn("Later.zip", self.question(f"gh release create v1 Later.zip {notes}"))
         for quote in "\"'":
             self.allowed(f"gh release create v1 MyMod.zip --notes @{quote}\n{text}\n{quote}@", tool="PowerShell")
         self.make_zip("Bad.zip", {"Starfield.esm": "x"})
         self.refused(f"gh release create v1 {here_document} Bad.zip", contains="Starfield.esm")
-        self.assertIn("Later.zip", self.question('gh release create v1 "$(pwd)/Later.zip" --notes x'))
 
 
 class Release042CodeReviewRound7(CodeGuardCase):
@@ -1177,6 +1158,13 @@ class Release042CodeReviewRound7(CodeGuardCase):
         self.write("notes.txt", GHIDRA)   # a file named after such a message is still checked
         for name in ("notes.txt", "./notes.txt", "~/MyMod/notes.txt"):
             self.assertIn("its first lines", self.question(message.format('Fix "cd /tmp fails" now') + " " + name))
+
+    def test_notes_from_an_expression(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        for notes in ("(Get-Content $notes -Raw)", "(Get-Content 'My Notes/new.md' -Raw)", "$(Get-Content $notes -Raw)"):
+            self.allowed(f"gh release create v1 MyMod.zip --notes {notes}", tool="PowerShell")
+            self.refused(f"gh release create v1 --notes {notes} Bad.zip", tool="PowerShell", contains="Starfield.esm")
 
 
 if __name__ == "__main__":

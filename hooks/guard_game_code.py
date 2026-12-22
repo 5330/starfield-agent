@@ -589,13 +589,6 @@ def expand_files(name, here):
     return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(cfg.open_path(name, here), name)]
 
 
-# What a name must have for the "can't find this file" question: an extension, a folder, a variable or a wildcard.
-LOOKS_LIKE_A_FILE = re.compile(r"\.\w|[/$*?\[]")
-# Where text with quotes of its own starts: a here-document, a here-string, or "$(cat "x y")". words() can't follow
-# those quotes, so a word after this may be a piece of the notes, and a missing file is not asked about.
-QUOTES_INSIDE = re.compile(r"<<|@[\"']|\"\$\([^)\"]*\"")
-
-
 # --------------------------------------------------------------------------------------------- main
 
 def git_global(args, here):
@@ -734,8 +727,6 @@ def check_parts(command, cwd, findings, names):
             if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
-            _, sure_args = plain_command(QUOTES_INSIDE.split(part, maxsplit=1)[0])
-            must_exist = {f for f in gh_files(sub, sure_args) if LOOKS_LIKE_A_FILE.search(f)}
             for f in dict.fromkeys(gh_files(sub, args) + gh_files(sub, raw_args)):
                 matches = expand_files(f, here)
                 if len(matches) > MAX_MATCHES:
@@ -743,9 +734,6 @@ def check_parts(command, cwd, findings, names):
                                  f"{len(matches) - MAX_MATCHES} of its {len(matches)} were not checked")
                 for path, shown in matches[:MAX_MATCHES]:
                     check_local_file(path, findings, names, shown, reads)
-                    if f in must_exist and not os.path.isfile(path):
-                        findings.add("ask", shown, "the guard can't find this file, so it was not checked; if this "
-                                     "same command makes it, run the upload as a command of its own")
         elif name == "gh" and gh_subcommand(args) == ("repo", "create") and gh_flag(args, "--push"):
             # gh makes the repo, then sends the --source folder's HEAD and every commit before it
             sources = gh_option_values(args, "-s", "--source")
