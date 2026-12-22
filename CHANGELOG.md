@@ -17,7 +17,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 
 ### Fixed
 
-- Both guards read Git Bash and WSL paths (`/c/...`, `/mnt/c/...`), also after `git -C` and `gh repo create --source`, in the files of `git add` and `git commit` and with a wildcard, and follow `$PWD` after a `cd`, `Push-Location`, `popd`, `Pop-Location` and `cd -`.
+- Both guards read Git Bash and WSL paths (`/c/...`, `/mnt/c/...`), also after `git -C` and `gh repo create --source`, in the files of `git add` and `git commit` (there also `~/...`) and with a wildcard, and follow `$PWD` after a `cd`, `Push-Location`, `popd`, `Pop-Location` and `cd -`.
 - The game-code guard asks about an upload file it can't find, also when the same command makes the file.
 - The game-code guard asks, and says how many it left out, when a command has more than 40 script names to look up, a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer. Before, the rest passed without a word.
 - A note on a command the guard allows is now shown.
@@ -31,7 +31,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The game-code guard asks about a gist piped to `gh gist create` when the command also has a redirection, such as `2>/dev/null`.
 - On Windows, the guards read Git Bash's `/tmp` as the Windows temp folder in an upload, a `cd` and a wildcard.
 - Both guards read `Set-Location <folder> -ErrorAction Stop` as a change to that folder. Before, they took `Stop` for its name.
-- Both guards read an escaped quote inside quoted text (`--notes "the \"fast\" mode"`) as the shell does, so the words after it are no longer taken for files.
+- Both guards read an escaped quote inside quoted text (`--notes "the \"fast\" mode"`) as the shell does, so the words after it are no longer taken for files, and a file name in such notes no longer gets the release refused.
 - The game-code guard reads the message after grouped options (`git commit -am "..."`) as the message, not as a file.
 - The game-code guard checks a command with `&`, `;` or `|` in a quoted word before the upload, such as `git -C "Food & Drink" push`. Before, it passed without a word.
 - A zip with a damaged text file gets a question that names the zip, instead of an internal error.
