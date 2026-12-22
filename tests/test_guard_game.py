@@ -1143,5 +1143,14 @@ class Release042CodeReviewRound1(GuardCase):
         self.refused("Bash", self.bash('rm -rf "$PWD"/D*'), cwd=game)
 
 
+class Release042CodeReviewRound2(GuardCase):
+    """0.4.2's second code review: brackets, cd - after popd, and PowerShell's own names for pushd and popd."""
+
+    def test_push_location_reads_a_guarded_folder(self):
+        command = f'Push-Location "{STEAM_DATA}"; Get-ChildItem; Pop-Location'
+        self.allowed("PowerShell", self.bash(command))
+        self.refused("PowerShell", self.bash(command.replace("Get-ChildItem", "Remove-Item x.esm")))
+
+
 if __name__ == "__main__":
     unittest.main()

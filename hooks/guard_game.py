@@ -35,7 +35,7 @@ READ_ONLY_PLAIN = {
     "findstr": None, "select-string": None, "sort": None, "echo": None, "write-output": None,
     # moving around (the guard follows these to know each part's working folder)
     "cd": None, "set-location": None, "sl": None, "pushd": None, "popd": None, "chdir": None, "pwd": None,
-    "get-location": None,
+    "get-location": None, "push-location": None, "pop-location": None,
     # hashes
     "sha256sum": None, "sha1sum": None, "md5sum": None, "get-filehash": None,
     # PowerShell filters that only shape output
