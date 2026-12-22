@@ -184,8 +184,13 @@ def load_settings(cwd=None):
         settings[key] = as_list(key, value) if key == "extra_guarded" else value
         sources[key] = label
         if key in GUARD_KEYS:
-            for _, v in found:
-                guard_paths.extend((key, p) for p in as_list(key, v))
+            for where, v in found:
+                for path in as_list(key, v):
+                    guard_paths.append((key, path))
+                    unfilled = _UNFILLED.search(expand(path))
+                    if unfilled:   # a note, not damage: the file was read, and it says which folder it means
+                        problems.append(one_line(f"{key} in {where} holds a variable that isn't filled in "
+                                                 f"({unfilled.group(0)}), so that folder isn't guarded"))
     settings["guard_paths"] = guard_paths
     settings["damaged"] = damaged
     return settings, sources, problems
@@ -238,6 +243,8 @@ def log(event, detail):
 _PS_ENV = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.I)
 _BRACED_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _PWD = re.compile(r"\$PWD(?!\w)|\$\{PWD\}", re.I)
+# What expand leaves of a variable that isn't set. A plain $NAME counts only at the start: C:\$Recycle.Bin is a folder.
+_UNFILLED = re.compile(r"\$\{\w+\}|%\w+%|\$env:\w+|^\$\w+", re.I)
 
 
 def expand(text, here=None):

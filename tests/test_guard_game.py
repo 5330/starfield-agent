@@ -1172,6 +1172,12 @@ class DamagedSettings(GuardCase):
         self.refused("Write", {"file_path": self.GUARDED + r"\x.esm"})
         self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
 
+    def test_variable_that_is_not_set_is_no_damage(self):
+        self.write_user(json.dumps({"extra_guarded": ["${MYM_NOT_SET}/overwrite", self.GUARDED]}))
+        self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
+        self.allowed("Bash", self.bash("git commit -m x"))
+        self.refused("Write", {"file_path": self.GUARDED + r"\x.esm"})
+
 
 class Release042CodeReviewRound1(GuardCase):
     """0.4.2's first code review: a wildcard on a Git Bash path could name the Data folder unseen."""

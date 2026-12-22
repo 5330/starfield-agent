@@ -206,7 +206,8 @@ The settings file looks like this (leave out what you don't need):
 - `mod_manager`: `{"kind": "mo2" | "vortex" | "none", "path": ...}`, used by the skills.
 
 A path can hold an environment variable (`${VAR}/...` or `%VAR%\...`). The variable must be set when Claude Code
-starts: a folder whose variable isn't set is not guarded, and no message says so.
+starts. A folder whose variable isn't set is not guarded, and the game-code guard shows a note that names the setting
+and the variable when it checks a `git` or `gh` upload.
 
 With Mod Organizer 2, the real `Data` folder stays clean because MO2 shows the game a virtual one; the guard still
 covers the real one. With Vortex, you drop the finished zip onto Vortex yourself.

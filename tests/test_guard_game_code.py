@@ -1355,5 +1355,35 @@ class Release043PapyrusRef(CodeGuardCase):
         self.refused("git commit -m scripts", contains="ObjectReference.psc")
 
 
+class Release043Settings(CodeGuardCase):
+    """0.4.3: a folder setting that guards nothing says so."""
+
+    def set_user(self, text):
+        with open(self.env["SFMOD_USER_CONFIG"], "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_folder_with_a_variable_that_is_not_set_gets_a_note(self):
+        for key, value, variable in (("extra_guarded", ["D:/A", "${MYM_NOT_SET}/overwrite"], "${MYM_NOT_SET}"),
+                                     ("saves_dir", "%MYM_NOT_SET%/Saves", "%MYM_NOT_SET%"),
+                                     ("game_dir", "$MYM_NOT_SET/Starfield", "$MYM_NOT_SET")):
+            with self.subTest(key):
+                self.set_user(json.dumps({key: value}))
+                code, out, err = self.run_guard("git add README.md")
+                self.assertEqual((code, err), (0, ""))
+                self.assertTrue(out, "no note")
+                note = json.loads(out)["systemMessage"]
+                self.assertIn(f"{key} in user file ", note)
+                self.assertIn(f"({variable})", note)
+        self.set_user("{}")
+        self.env["SFMOD_EXTRA_GUARDED"] = "D:/A;${MYM_NOT_SET}/B"
+        self.assertIn("extra_guarded in environment variable SFMOD_EXTRA_GUARDED", self.run_guard("git add README.md")[1])
+
+    def test_folder_settings_that_need_no_note(self):
+        self.env["MYM_BASE"] = "D:/MO2"
+        self.set_user(json.dumps({"extra_guarded": ["${MYM_BASE}/overwrite", "C:/$Recycle.Bin", "D:/100% mine"],
+                                  "game_dir": "${user_config.game_dir}", "saves_dir": ""}))
+        self.allowed("git add README.md")
+
+
 if __name__ == "__main__":
     unittest.main()
