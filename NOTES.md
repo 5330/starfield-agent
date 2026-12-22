@@ -284,3 +284,7 @@ When the wrap-up is done, rename everything in one pass:
 ## 0.4.2 step 5 (2026-12-22): versions and docs
 
 Python floor 3.11 (CI on 3.11 and 3.13; 3.11 itself is not installed on the development PC, so CI is its first run). Known limits added for the cases left out of 0.4.2, each tried against the guards. Read-only commands new in the latest tools (sf-save-reader ships and outposts, sf-papyrus-ref callers, pex_compare.py summary) are not on the data guard list yet: add them in a later release.
+
+## 0.4.2 step 6 (2026-12-22): bug hunt
+
+No guard bug found. 243 made-up commands (commit messages in here-documents, line continuations, gh options, PowerShell blocks, Git Bash and WSL paths) gave the same answers as 0.4.1 apart from the changes in the CHANGELOG, and nine settings files, good and damaged, were read as the README says. The README and AGENTS.md hook, launcher and `claude plugin` commands gave the documented output, installed from a copy into an empty `CLAUDE_CONFIG_DIR`. Fixed in the docs: AGENTS.md and PRIVACY.md left out some of the uploads the game-code guard checks, and AGENTS.md named only one of its reasons to ask.

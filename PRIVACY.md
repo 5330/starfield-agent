@@ -31,9 +31,9 @@ read before you ask, and keep your own private notes and saves out of the projec
 - For each command or file edit the assistant is about to make, the hooks read the command text and the file paths.
   They check whether it touches a guarded folder: the game's `Data` folder, the saves folder, `Plugins.txt`,
   `ContentCatalog.txt` and any folder you add.
-- Before a `git add`, `git commit`, `git push`, `gh release` or `gh gist create`, the game-code guard lists the files
-  that command would carry. It reads the first 4,096 bytes of each, to see whether it holds Bethesda's files or
-  script code.
+- Before a `git add`, `git commit`, `git push`, `gh release create` or `upload`, `gh gist create` or `edit`, or
+  `gh repo create --push`, the game-code guard lists the files that command would carry, including those inside a
+  `.zip`. It reads the first 4,096 bytes of the text files, to see whether they hold decompiled game code.
 - The hooks read the variable `SFMOD_HOOK_LOG` to learn whether to write their troubleshooting log (see below).
 
 ## What it writes
