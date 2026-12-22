@@ -89,7 +89,7 @@ def find_tool(cli_folder=None, cwd=None):
     candidates = []
     if _usable(cli_folder):
         candidates.append(("--papyrus-ref", cli_folder))
-    settings, sources, problems = cfg.load_settings(cwd)
+    settings, sources, problems = cfg.load_settings(cwd or os.getcwd())
     notes.extend(problems)
     if _usable(settings.get("papyrus_ref")):
         where = sources.get("papyrus_ref", "settings")

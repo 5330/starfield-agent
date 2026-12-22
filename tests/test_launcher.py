@@ -134,6 +134,20 @@ class StubTests(LauncherCase):
         self.assertEqual(out, ["not found"])
 
 
+class SettingsNoteTests(LauncherCase):
+    """0.4.3: a folder setting with a variable that isn't filled in gets a note."""
+
+    def test_only_an_unfilled_variable_gets_a_note(self):
+        config = self.base / "config.json"
+        env = self.env(SFMOD_USER_CONFIG=str(config))
+        env.pop("PWD", None)   # $PWD is the session's folder, also when there is no such variable
+        for folder, noted in (("$PWD/overwrite", False), ("$MYM_NOT_SET/overwrite", True)):
+            with self.subTest(folder):
+                config.write_text(json.dumps({"extra_guarded": [folder]}), encoding="utf-8")
+                code, out, err = self.run_launcher([], env, ["--find"])
+                self.assertEqual("isn't filled in" in "\n".join(out) + err, noted)
+
+
 class PassThroughTests(LauncherCase):
     def check_echo(self, env, args=()):
         code, out, err = self.run_launcher([INIT, LIST], env, args)
