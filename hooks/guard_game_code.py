@@ -80,7 +80,7 @@ class Findings:
 # --------------------------------------------------------------------------------------------- the checks
 
 class PapyrusNames:
-    """Asks sf-papyrus-ref whether a script name is official (`script <name>`: exit 0 found, 1 not found). Names it
+    """Asks sf-papyrus-ref whether a script name is official (`script -- <name>`: exit 0 found, 1 not found). Names it
     was not asked about (over MAX_LOOKUPS) or gave no clear answer for are kept, so check_command can ask."""
 
     NOT_FOUND = b"no script by that name"   # what it prints for an unknown name; a crash also exits 1
@@ -116,7 +116,8 @@ class PapyrusNames:
             return None
         result = None
         try:
-            proc = subprocess.run(self.cmd + ["script", name], capture_output=True, timeout=20)
+            # "--": a name that starts with a dash is still a name, not an option
+            proc = subprocess.run(self.cmd + ["script", "--", name], capture_output=True, timeout=20)
             if proc.returncode == 0:
                 result = True
             elif proc.returncode == 1 and self.NOT_FOUND in proc.stdout:

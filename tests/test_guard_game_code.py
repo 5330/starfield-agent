@@ -22,13 +22,22 @@ OWN_SCRIPT = "Scriptname MyMod_QuestScript extends Quest\n\nFunction Log(string 
 CHAMPOLLION = ";/ Decompiled by Champollion V1.0.1\nSource   : SomeScript.psc\n/;\nScriptName SomeScript extends Quest\n"
 GHIDRA = ("/* WARNING: Could not recover jumptable at 0x1400 */\n\nundefined8 FUN_14012ab30(longlong param_1)\n"
           "{\n  FUN_1401bc220(DAT_145e3a0b8);\n  return 0;\n}\n")
-NOT_FOUND = "print(sys.argv[2] + ': no script by that name in the official list.'); sys.exit(1)\n"
+NOT_FOUND = "print(sys.argv[-1] + ': no script by that name in the official list.'); sys.exit(1)\n"
 NOTES_ABOUT_GHIDRA = "# Notes\n\nI used Ghidra to read the format of the save header; the field list is below.\n"
 
 
 def git(repo, *args):
     subprocess.run(["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
                    check=True, capture_output=True)
+
+
+def real_ref():
+    """The folder of an installed sf-papyrus-ref, named as in test_launcher.py, or None."""
+    for name in ("SFMOD_TEST_PAPYRUS_REF", "SF_PAPYRUS_REF"):
+        folder = os.environ.get(name, "").strip()
+        if folder and os.path.isfile(os.path.join(folder, "sf_papyrus_ref.py")):
+            return folder
+    return None
 
 
 def zip_file(path, members):
@@ -51,10 +60,12 @@ class CodeGuardCase(unittest.TestCase):
         self.env["SFMOD_USER_CONFIG"] = os.path.join(self.tmp.name, "user.json")
         self.env["CLAUDE_PROJECT_DIR"] = self.repo
         # A stand-in for sf-papyrus-ref: `script <name>` exits 0 for "ObjectReference", else prints NOT_FOUND, exits 1.
+        # Like the real one, it takes a name that starts with a dash only after "--" (else exit 2).
         fake = os.path.join(self.tmp.name, "fakeref")
         os.makedirs(fake)
         with open(os.path.join(fake, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
-            f.write("import sys\nif sys.argv[1:3] != ['script', 'ObjectReference']:\n    " + NOT_FOUND)
+            f.write("import sys\nif sys.argv[2] != '--' and sys.argv[2][0] == '-':\n    sys.exit(2)\n"
+                    "if (sys.argv[1], sys.argv[-1]) != ('script', 'ObjectReference'):\n    " + NOT_FOUND)
         self.fake_ref = fake
 
     def tearDown(self):
@@ -603,7 +614,7 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
         self.allowed("git add Scripts/Source/MyMod_Thing.psc; git add Scripts")
         with open(calls, encoding="utf-8") as f:
-            self.assertEqual(f.read().splitlines(), ["script MyMod_Thing"])
+            self.assertEqual(f.read().splitlines(), ["script -- MyMod_Thing"])
 
     def test_name_only_note_only_when_a_file_was_left_unread(self):
         sys.path.insert(0, str(ROOT / "hooks"))
@@ -1317,6 +1328,21 @@ class Release043PapyrusRef(CodeGuardCase):
         self.assertEqual(code, 2)
         self.assertIn("sf-papyrus-ref knows it", err)
         self.assertNotIn("ignored", err)
+
+    def test_script_name_that_starts_with_a_dash_is_looked_up(self):
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
+        self.stage("Scripts/-x.psc", OWN_SCRIPT)
+        self.allowed("git commit -m scripts")
+        self.stage("ObjectReference.psc", OWN_SCRIPT)
+        self.refused("git commit -m scripts", contains="ObjectReference.psc")
+
+    @unittest.skipUnless(real_ref(), "no installed sf-papyrus-ref (set SFMOD_TEST_PAPYRUS_REF to its folder)")
+    def test_names_looked_up_in_the_real_tool(self):
+        self.env["SF_PAPYRUS_REF"] = real_ref()
+        self.stage("Scripts/-x.psc", OWN_SCRIPT)
+        self.allowed("git commit -m scripts")
+        self.stage("ObjectReference.psc", OWN_SCRIPT)
+        self.refused("git commit -m scripts", contains="ObjectReference.psc")
 
 
 if __name__ == "__main__":
