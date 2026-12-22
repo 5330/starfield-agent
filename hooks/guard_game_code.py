@@ -399,13 +399,21 @@ def specs_from_file(path, nul):
     return items
 
 
-def files_git_commit(repo, args):
+def in_repo(path, repo, top):
+    """True when a path, links followed or as written, is the repo's top folder or in it."""
+    tops = cfg.norm_forms(top)
+    return any(p == t or p.startswith(t.rstrip("/") + "/") for p in cfg.norm_forms(path, repo) for t in tops)
+
+
+def files_git_commit(repo, args, top):
     args = [full_pathspec_option(a) for a in args]
     files = zsplit(git(repo, "diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z"))
     short = [a for a in args if re.match(r"^-[A-Za-z]+$", a) and a not in COMMIT_VALUE_OPTS]
     if "--all" in args or any("a" in a[1:] for a in short):
         files += zsplit(git(repo, "diff", "--name-only", "--diff-filter=ACMRT", "-z"))
-    specs = positional(args, COMMIT_VALUE_OPTS | {"--pathspec-from-file"})
+    # git commits nothing when a path is outside the repo, so such a word is a piece of a message with quotes of its
+    # own (a here-document's "cd /tmp fails"), which words() can't follow.
+    specs = [s for s in positional(args, COMMIT_VALUE_OPTS | {"--pathspec-from-file"}) if in_repo(s, repo, top)]
     # git commit --pathspec-from-file commits the working copies the list names, as pathspecs after -- do.
     _, listed = pathspec_file(repo, args)
     if listed:
@@ -695,7 +703,7 @@ def check_parts(command, cwd, findings, names):
                     for f in files_git_add(repo, rest):
                         check_local_file(os.path.join(top, f), findings, names, f, reads)
                 elif sub == "commit":
-                    for f in files_git_commit(repo, rest):
+                    for f in files_git_commit(repo, rest, top):
                         if check_name(f, findings, names):
                             continue
                         if f.lower().endswith(".zip"):

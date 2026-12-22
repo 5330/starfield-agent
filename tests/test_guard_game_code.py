@@ -450,7 +450,7 @@ class Release041GuardCandidates(CodeGuardCase):
             f.write("plain\n")
         git(repo, "add", "sub/notes.c")
         getattr(g, "_GIT", {})["path"] = cfg.safe_which(["git"])
-        self.assertEqual(g.files_git_commit(os.path.join(repo, "sub"), ["notes.c"]), ["sub/notes.c"])
+        self.assertEqual(g.files_git_commit(os.path.join(repo, "sub"), ["notes.c"], repo), ["sub/notes.c"])
 
     def test_session_in_home_folder_finds_per_user_install(self):
         # A session started in the home folder must still find git installed under it (Scoop's shims, a per-user
@@ -1159,6 +1159,24 @@ class Release042CodeReviewRound5(CodeGuardCase):
         self.make_zip("Bad.zip", {"Starfield.esm": "x"})
         self.refused(f"gh release create v1 {here_document} Bad.zip", contains="Starfield.esm")
         self.assertIn("Later.zip", self.question('gh release create v1 "$(pwd)/Later.zip" --notes x'))
+
+
+class Release042CodeReviewRound7(CodeGuardCase):
+    """0.4.2's seventh code review: paths in a commit message, notes from an expression, and a push of many scripts."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+
+    def test_paths_in_a_quoted_phrase_of_a_commit_message(self):
+        self.env["HOME"] = self.env["USERPROFILE"] = self.tmp.name
+        self.stage("notes.txt")
+        message = "git commit -m \"$(cat <<'EOF'\n{}\nEOF\n)\""
+        for line in ('Let "git add ~/x now" work', 'Fix "cd /tmp fails" on Windows', 'Read "the $HOME folder" too',
+                     'Use "the ../lib folder" again'):
+            self.allowed(message.format(line))
+        git(self.repo, "commit", "-q", "-m", "two")
+        self.write("notes.txt", GHIDRA)   # a file named after such a message is still checked
+        for name in ("notes.txt", "./notes.txt", "~/MyMod/notes.txt"):
+            self.assertIn("its first lines", self.question(message.format('Fix "cd /tmp fails" now') + " " + name))
 
 
 if __name__ == "__main__":
