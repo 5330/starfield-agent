@@ -1166,6 +1166,21 @@ class Release042CodeReviewRound7(CodeGuardCase):
             self.allowed(f"gh release create v1 MyMod.zip --notes {notes}", tool="PowerShell")
             self.refused(f"gh release create v1 --notes {notes} Bad.zip", tool="PowerShell", contains="Starfield.esm")
 
+    def test_push_of_many_scripts_says_how_to_get_them_checked(self):
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
+        for group in (range(21), range(21, 42)):
+            for i in group:
+                self.write(f"Scripts/Source/MYM_Script{i:02}.psc", OWN_SCRIPT)
+            self.allowed("git add .")
+            git(self.repo, "add", ".")
+            git(self.repo, "commit", "-q", "-m", "scripts")
+        reason = self.question("git push -u origin main")
+        self.assertIn("2 .psc name(s) not checked", reason)
+        self.assertIn("one at a time, oldest first (git push origin <commit>:refs/heads/<branch>)", reason)
+        self.allowed("git push origin HEAD~1:refs/heads/main")
+        git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD~1")   # what that push leaves behind
+        self.allowed("git push -u origin main")
+
 
 if __name__ == "__main__":
     unittest.main()

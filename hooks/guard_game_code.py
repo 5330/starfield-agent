@@ -129,7 +129,9 @@ class PapyrusNames:
 
     def ask_about_unchecked(self, findings):
         for names, why in ((self.over_limit, f"the guard looks up at most {MAX_LOOKUPS} script names per command; "
-                                             "adding and committing the scripts in smaller groups checks them all"),
+                                             "add and commit the scripts in smaller groups, and push those commits "
+                                             "one at a time, oldest first (git push origin "
+                                             "<commit>:refs/heads/<branch>)"),
                            (self.unanswered, "sf-papyrus-ref gave no clear answer; run its script command with that "
                                              "name to see why")):
             if names:
