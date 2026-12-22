@@ -995,5 +995,27 @@ class Release042CodeReviewRound1(CodeGuardCase):
         self.assertIn("inside another command", self.question('powershell -NoProfile -Exec Bypass -Command "git push"'))
 
 
+class Release042CodeReviewRound2(CodeGuardCase):
+    """0.4.2's second code review: a cd in brackets, escaped quotes, a piped gist, and Git Bash's /tmp."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+    other_repo = Release042CodeReviewRound1.other_repo
+
+    def test_words_after_a_message_with_escaped_quotes(self):
+        self.write("notes.txt", "x")
+        git(self.repo, "add", "notes.txt")
+        git(self.repo, "commit", "-q", "-m", "two")
+        self.write("notes.txt", GHIDRA)
+        for command in ('git commit -m "Fix \\"bug #12\\" now" -a', 'git commit -m "Fix \\"bug #12\\" now" notes.txt'):
+            self.assertIn("notes.txt", self.question(command), command)
+        self.write("notes.txt", "y")
+        self.allowed("git commit -a -m x # the notes")
+
+    def test_piped_gist_with_a_redirection_asks(self):
+        for command in ("cat Actor.psc | gh gist create 2>/dev/null", "cat Actor.psc | gh gist create > url.txt",
+                        "cat Actor.psc | gh gist create 2>&1 | tail -1", "gh gist create < Actor.psc"):
+            self.assertIn("standard input", self.question(command), command)
+
+
 if __name__ == "__main__":
     unittest.main()

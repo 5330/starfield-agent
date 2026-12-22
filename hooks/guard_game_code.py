@@ -754,7 +754,7 @@ def _check_command_once(command, cwd, findings, names):
             sub = gh_subcommand(args)
             if lost:
                 findings.add("ask", "gh " + " ".join(sub), LOST)
-            if sub[0] == "gist" and gist_reads_stdin(sub, raw_args):
+            if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
             files = gh_files(sub, args)

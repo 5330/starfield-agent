@@ -222,8 +222,9 @@ def words(part):
     return out
 
 
-# A redirection (2>&1, > log.txt) or a # comment; quoted text is matched first, so it is kept.
-NOT_ARGUMENTS = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#.*|(?:(?<!\S)[\d*])?(?:>>?|<)(?:&\d|\s*(?:\"[^\"]*\"|'[^']*'|"
+# A redirection (2>&1, > log.txt) or a # comment; quoted text is matched first, so it is kept. A # with a quote after
+# it is kept too: in "Fix \"bug #12\" now" -a it is part of the message, and the -a after it counts.
+NOT_ARGUMENTS = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#[^\"'\n]*(?=\n|$)|(?:(?<!\S)[\d*])?(?:>>?|<)(?:&\d|\s*(?:\"[^\"]*\"|'[^']*'|"
                            r"[^\s\"'])+)")
 
 
