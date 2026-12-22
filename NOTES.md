@@ -363,6 +363,9 @@ No command already on the list has gained an option that writes and isn't covere
 | a function called from another folder (review round 1) | 87178fc | `Release043Folders.test_upload_after_calling_a_function_from_another_folder` |
 | apostrophes on two lines after a `#` in a here-document (review round 1) | 5cde08f | `Release043Text.test_two_apostrophes_on_two_lines_after_a_number_sign` |
 | PowerShell block comments (review round 1) | c7e432d | `Release043Text.test_upload_beside_a_powershell_block_comment` |
+| `cd` in a here-document's text (review round 2) | 3239098 | `Release043Folders.test_upload_after_a_here_document_with_a_folder_change` |
+| apostrophes after a `#` inside a word (review round 2) | 4c11cc5 | `Release043Text.test_two_apostrophes_on_two_lines_after_a_number_sign_inside_a_word` |
+| no note about `$PWD` (review round 2) | dbada2c | `Release043Settings.test_folder_settings_that_need_no_note` |
 | ten reading commands | 4a32e47 | `Release043ReadingCommands.test_newer_reading_commands_allowed` |
 
 ## 0.4.3: versions and skill examples (2026-12-22)
