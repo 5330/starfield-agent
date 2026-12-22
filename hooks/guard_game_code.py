@@ -657,6 +657,9 @@ UNLISTED = "the guard could not list the files it would send"
 # of the list $name.
 NOT_PLAIN = re.compile(r"@([\"'])[ \t]*\r?\n(?:.*?\n\1@|.*)|\"[^\"]*\"|'[^']*'|(?<!\S)#[^\n]*", re.S)
 SPLAT = re.compile(r"(?<!\S)@[A-Za-z_]\w*(?!\S)")
+# A # comment to the end of its line; quoted text is matched first, and a # with a quote after it is kept (both as in
+# guard_game.NOT_ARGUMENTS).
+COMMENT = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#[^\"'\n]*(?=\n|$)")
 
 
 def check_command(command, cwd, settings, findings, tool=""):
@@ -682,7 +685,7 @@ def check_parts(command, cwd, findings, names, tool=""):
                      "can't tell where the next line starts; take the quote out of the comment")
     git_dir_set = False
     for part, here in parts_with_cwd(command, cwd):
-        name, raw_args = program_and_args(words(part))
+        name, raw_args = program_and_args(words(COMMENT.sub(lambda m: m.group(1) or " ", part)))
         _, args = plain_command(part)
         git_dir_set = git_dir_set or bool(SETS_GIT_DIR.match(part))
         if name == "git":

@@ -1454,6 +1454,21 @@ class Release043Text(CodeGuardCase):
                 self.allowed(message + "\ngit add notes.txt")
         self.refused('echo "use <<EOF"\ngit add OldMars.esm\necho "EOF"', contains="OldMars.esm")
 
+    def test_comment_after_a_release_that_names_an_official_file(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        for tool in ("Bash", "PowerShell"):
+            self.allowed("gh release create v1 MyMod.zip # not OldMars.esm", tool=tool)
+        self.allowed("gh release create v1 MyMod.zip # not OldMars.esm\ngh gist create notes.txt # nor OldMars.esm")
+
+    def test_files_near_a_number_sign(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        for command in ("gh release create v1 MyMod.zip # notes\ngh release upload v1 OldMars.esm",
+                        "gh release create v1 --notes 'Fix # 12' OldMars.esm", 'gh release create v1 "OldMars.esm#Old Mars"',
+                        "gh release create v1 OldMars.esm#label", 'gh release create v1 --notes "Fix \\"bug # 12\\" now" OldMars.esm',
+                        "gh gist create '#notes/OldMars.esm'"):
+            with self.subTest(command):
+                self.refused(command, contains="OldMars.esm")
+
 
 if __name__ == "__main__":
     unittest.main()
