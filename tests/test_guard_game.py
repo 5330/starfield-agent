@@ -323,6 +323,15 @@ class ReviewFixes(GuardCase):
         self.refused("Bash", self.bash("cd Data && del Starfield.esm"), cwd=GAME_ROOT)
         self.refused("PowerShell", self.bash("Set-Location Data; Remove-Item Starfield.esm"), cwd=GAME_ROOT)
 
+    def test_folder_after_going_back_or_pwd_refused(self):
+        # 0.4.2: popd, Pop-Location and cd - go back to the game folder, and $PWD is the folder after cd
+        for tool, command in (("Bash", "pushd /c/Mods && popd && rm -rf Data"),
+                              ("Bash", "cd /c/Mods && cd - && rm -rf Data"),
+                              ("PowerShell", r"Push-Location C:\Mods; Pop-Location; Remove-Item Data -Recurse")):
+            self.refused(tool, self.bash(command), cwd=GAME_ROOT)
+        game = GAME_ROOT.replace("\\", "/")
+        self.refused("Bash", self.bash(f'cd "{game}" && rm -rf "$PWD/Data"'))
+
     def test_cd_into_data_then_read_allowed(self):
         self.allowed("Bash", self.bash("cd Data && ls"), cwd=GAME_ROOT)
 

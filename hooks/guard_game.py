@@ -455,23 +455,27 @@ def part_is_read_only(part, cwd, roots):
 
 
 GLOB_CHARS = re.compile(r"[*?\[]")
-CD_COMMANDS = ("cd", "set-location", "sl", "pushd", "chdir")
+CD_COMMANDS = ("cd", "set-location", "sl", "pushd", "push-location", "chdir")
 # Folders that hold a guarded folder: deleting or moving one of them changes the guarded folder too.
 PARENT_TAILS = ("/data", "/starfield/data", "/content/data", "/starfield/content/data", "/saves",
                 "/starfield/saves", "/plugins.txt")
 
 
 def parts_with_cwd(command, cwd):
-    """[(part, working folder for that part)], following cd, Set-Location, pushd and chdir."""
+    """[(part, working folder for that part)], following cd (and cd -), Set-Location, chdir, and pushd or
+    Push-Location with the popd or Pop-Location that goes back."""
     parts, _ = split_command(command)
-    out, here = [], cwd
+    out, here, before, stack = [], cwd, cwd, []
     for part in parts:
         out.append((part, here))
         name, args = program_and_args(words(part))
         targets = [a for a in args if not a.startswith("-")]
-        if name in CD_COMMANDS and targets and here:
-            target = cfg.expand(targets[-1])
-            here = target if os.path.isabs(target) or re.match(r"^[A-Za-z]:", target) else os.path.join(here, target)
+        if name in ("popd", "pop-location") and stack:
+            here = stack.pop()
+        elif name in CD_COMMANDS and here and (targets or args == ["-"]):
+            if name in ("pushd", "push-location"):
+                stack.append(here)
+            here, before = cfg.open_path(targets[-1], here) if targets else before, here
     return out
 
 

@@ -30,7 +30,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
-from guard_game import program_and_args, ps_quotes, shell_view, split_command, words  # noqa: E402
+from guard_game import parts_with_cwd, program_and_args, ps_quotes, shell_view, split_command, words  # noqa: E402
 
 OFFICIAL_PLUGINS = {"starfield.esm", "constellation.esm", "oldmars.esm", "shatteredspace.esm",
                     "blueprintships-starfield.esm"}
@@ -533,25 +533,37 @@ GLOB_CHARS = re.compile(r"[*?\[]")
 
 
 def expand_files(name, here):
-    """A file argument as the shell would expand it: a path, or every match of a wildcard."""
+    """A file argument as the shell would expand it: a path, or every match of a wildcard (the name itself when
+    nothing matches, as Bash does)."""
     import glob
-    path = cfg.expand(name)
-    path = path if os.path.isabs(path) else os.path.join(here, path)
-    if GLOB_CHARS.search(name):
-        return [(m, os.path.relpath(m, here) if not os.path.isabs(name) else m)
-                for m in sorted(glob.glob(path))[:5000]]
-    return [(path, name)]
+    path = cfg.open_path(name, here)
+    found = sorted(glob.glob(path))[:5000] if GLOB_CHARS.search(name) else []
+    top = os.path.join(here, "")
+    return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(path, name)]
+
+
+# A redirection (2>&1, > log.txt) or a # comment; quoted text is matched first, so it is kept.
+NOT_ARGUMENTS = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#.*|(?:(?<!\S)[\d*])?(?:>>?|<)(?:&\d|\s*(?:\"[^\"]*\"|'[^']*'|"
+                           r"[^\s\"'])+)")
+# An extension, a folder, a variable or a wildcard. A loose word of a --notes text with quotes in it has none.
+LOOKS_LIKE_A_FILE = re.compile(r"\.\w|[/$*?\[]")
+
+
+def upload_names(sub, part):
+    """The names in a gh command that must be files on disk, for the "can't find this file" question."""
+    _, args = program_and_args(words(NOT_ARGUMENTS.sub(lambda m: m.group(1) or " ", part)))
+    return {f for f in gh_files(sub, args) if LOOKS_LIKE_A_FILE.search(f) and "\n" not in f}
 
 
 # --------------------------------------------------------------------------------------------- main
 
-def git_global(args):
-    """Split git's global options from the subcommand; returns (repo override or None, subcommand, rest)."""
-    repo, i = None, 0
+def git_global(args, here):
+    """Split git's global options from the subcommand; returns (the folder git runs in, subcommand, rest)."""
+    repo, i = here, 0
     while i < len(args):
         a = args[i]
         if a == "-C" and i + 1 < len(args):
-            repo = args[i + 1] if repo is None or os.path.isabs(args[i + 1]) else os.path.join(repo, args[i + 1])
+            repo = cfg.open_path(args[i + 1], repo)
             i += 2
         elif a in ("-c", "--git-dir", "--work-tree", "--namespace") and i + 1 < len(args):
             i += 2
@@ -563,6 +575,7 @@ def git_global(args):
 
 
 UNLISTED = "the guard could not list the files it would send"
+MISSING = "the guard can't find this file"
 
 
 def check_command(command, cwd, settings, findings, tool=""):
@@ -576,10 +589,13 @@ def check_command(command, cwd, settings, findings, tool=""):
     if view != command:
         as_written = len(findings.asked)
         _check_command_once(view, cwd, findings, names)
-        # git runs the command as the shell reads it: when that view could be listed, a listing failure of the
-        # words as written (my\ dir split in two) is not a reason to ask.
-        if not any(UNLISTED in a for a in findings.asked[as_written:]):
-            findings.asked[:as_written] = [a for a in findings.asked[:as_written] if UNLISTED not in a]
+        # The command runs as the shell reads it: when that view could be listed, or its files found, a failure of
+        # the words as written (my\ dir split in two) is not a reason to ask.
+        earlier, later = findings.asked[:as_written], findings.asked[as_written:]
+        for why in (UNLISTED, MISSING):
+            if not any(why in a for a in later):
+                earlier = [a for a in earlier if why not in a]
+        findings.asked[:] = earlier + later
     if names.missing_used:
         findings.notes.append("sf-papyrus-ref is not installed, so .psc files were checked by folder only")
     for lst in (findings.refused, findings.asked, findings.notes):
@@ -588,22 +604,13 @@ def check_command(command, cwd, settings, findings, tool=""):
 
 def _check_command_once(command, cwd, findings, names):
     reads, disk_reads = [0, 0], [0, 0]   # [files read, files left unread] (take_read)
-    parts, flags = split_command(command)
-    if "comment-quote" in flags:
+    if "comment-quote" in split_command(command)[1]:
         findings.add("ask", "a # comment", "it has an unpaired quote (an apostrophe such as mod's), so the guard "
                      "can't tell where the next line starts; take the quote out of the comment")
-    here = cwd
-    for part in parts:
-        ws = words(part)
-        name, args = program_and_args(ws)
-        if name in ("cd", "set-location", "sl", "pushd", "chdir") and args:
-            target = cfg.expand(args[-1])
-            here = target if os.path.isabs(target) else os.path.join(here, target)
-            continue
+    for part, here in parts_with_cwd(command, cwd):
+        name, args = program_and_args(words(part))
         if name == "git":
-            override, sub, rest = git_global(args)
-            repo = here if override is None else (override if os.path.isabs(override)
-                                                  else os.path.join(here, override))
+            repo, sub, rest = git_global(args, here)
             try:
                 if sub in ("add", "commit"):
                     # Git lists files relative to the top folder, wherever in the repo the command runs.
@@ -641,19 +648,23 @@ def _check_command_once(command, cwd, findings, names):
                              "nothing was checked")
         elif name == "gh" and gh_subcommand(args) in (
                 ("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit")):
-            if gh_subcommand(args)[0] == "gist" and gist_reads_stdin(gh_subcommand(args), args):
+            sub = gh_subcommand(args)
+            if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
-            for f in gh_files(gh_subcommand(args), args):
+            must_exist = upload_names(sub, part)
+            for f in gh_files(sub, args):
                 for path, shown in expand_files(f, here):
                     check_local_file(path, findings, names, shown, reads)
+                    if f in must_exist and not os.path.isfile(path):
+                        findings.add("ask", shown, f"{MISSING}, so it was not checked; if this same command makes "
+                                     "it, run the upload as a command of its own")
         elif name == "gh" and gh_subcommand(args) == ("repo", "create") and gh_flag(args, "--push"):
             # gh makes the repo, then sends the --source folder's HEAD and every commit before it
             sources = gh_option_values(args, "-s", "--source")
             if not sources:
                 continue   # gh refuses --push without --source
-            repo = cfg.expand(sources[-1])
-            repo = repo if os.path.isabs(repo) else os.path.join(here, repo)
+            repo = cfg.open_path(sources[-1], here)
             try:
                 check_sent(repo, commits_sent(repo, [], ["HEAD"], new_remote=True), findings, names, reads)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:

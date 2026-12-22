@@ -219,10 +219,14 @@ def log(event, detail):
 
 _PS_ENV = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.I)
 _BRACED_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_PWD = re.compile(r"\$PWD(?!\w)|\$\{PWD\}", re.I)
 
 
-def expand(text):
-    """Expand ~, %VAR%, $VAR, ${VAR} and PowerShell's $env:VAR."""
+def expand(text, here=None):
+    """Expand ~, %VAR%, $VAR, ${VAR} and PowerShell's $env:VAR. `here` is the folder the command runs in at that
+    point (after any cd), which is what $PWD means there; the hook's own PWD variable is the session's folder."""
+    if here:
+        text = _PWD.sub(lambda m: here, text)
     text = _PS_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
     text = _BRACED_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
     text = ntpath.expandvars(text) if os.name == "nt" else posixpath.expandvars(text)
@@ -231,16 +235,28 @@ def expand(text):
     return text
 
 
+def drive_path(path):
+    """A Git Bash (/c/...) or WSL (/mnt/c/...) drive path as C:/...; any other path as it is."""
+    m = re.match(r"^/mnt/([a-zA-Z])(/|$)(.*)", path) or re.match(r"^/([a-zA-Z])(/|$)(.*)", path)
+    return f"{m.group(1)}:/{m.group(3)}" if m else path
+
+
+def open_path(name, here):
+    """A path from a command as the guard itself can open it: expanded, a Git Bash or WSL drive path turned into
+    C:/... on Windows (elsewhere /mnt/c is a real folder), and joined to `here`, the folder the command runs in."""
+    path = expand(name, here)
+    if os.name == "nt":
+        path = drive_path(path)
+    return path if os.path.isabs(path) or re.match(r"^[A-Za-z]:", path) else os.path.join(here, path)
+
+
 def norm_path(path, cwd=None, resolve=True):
     """Normalize a path for comparison: env vars expanded, Git Bash and WSL drive forms turned into C:,
     made absolute against cwd, links and Windows short (8.3) names resolved in the part of the path that exists
     (unless resolve is False), then '..' folded, forward slashes, lower case."""
-    p = expand(path.strip().strip("'\""))
+    p = drive_path(expand(path.strip().strip("'\""), cwd))
     if not p:
         return ""
-    m = re.match(r"^/mnt/([a-zA-Z])(/|$)(.*)", p) or re.match(r"^/([a-zA-Z])(/|$)(.*)", p)
-    if m:
-        p = f"{m.group(1)}:/{m.group(3)}"
     is_abs = bool(re.match(r"^[a-zA-Z]:[\\/]", p)) or p.startswith(("/", "\\"))
     if not is_abs and cwd:
         p = os.path.join(cwd, p)

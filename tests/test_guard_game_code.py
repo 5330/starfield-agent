@@ -29,6 +29,12 @@ def git(repo, *args):
                    check=True, capture_output=True)
 
 
+def zip_file(path, members):
+    with zipfile.ZipFile(path, "w") as z:
+        for member, text in members.items():
+            z.writestr(member, text)
+
+
 class CodeGuardCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -183,10 +189,7 @@ class AddsAndPushes(CodeGuardCase):
 
 class Releases(CodeGuardCase):
     def make_zip(self, name, members):
-        path = os.path.join(self.repo, name)
-        with zipfile.ZipFile(path, "w") as z:
-            for member, text in members.items():
-                z.writestr(member, text)
+        zip_file(os.path.join(self.repo, name), members)
         return name
 
     def test_release_zip_with_official_archive_refused(self):
@@ -285,6 +288,7 @@ class Release030GuardRule(CodeGuardCase):
         self.write("Starfield.esm", "x")
         self.refused("gh release create v1 Starfield\\.esm")
         self.refused("gh release create v1 Starfield`.esm", tool="PowerShell")
+        zip_file(os.path.join(self.repo, "MyMod.zip"), {"MyMod.esm": "x"})
         self.allowed("gh release create v1 MyMod.zip")
 
     def test_cd_into_escaped_space_repo_checked(self):
@@ -311,6 +315,7 @@ class Release030Leftovers(CodeGuardCase):
         self.refused("gh release new v1 Starfield.esm")
         self.refused("gh -R owner/repo release upload v1 Starfield.esm")
         self.refused("gh --repo owner/repo gist new Starfield.esm")
+        zip_file(os.path.join(self.repo, "MyMod.zip"), {"MyMod.esm": "x"})
         self.allowed("gh -R owner/repo release create v1 MyMod.zip")
 
     def test_add_pathspec_from_file(self):
@@ -357,6 +362,7 @@ class Release030ReviewRound1(CodeGuardCase):
         self.refused("gh release -R owner/repo create v1 Starfield.esm")
         self.refused("gh release --repo owner/repo upload v1 Starfield.esm")
         self.refused("gh gist --repo=owner/repo new Starfield.esm")
+        zip_file(os.path.join(self.repo, "MyMod.zip"), {"MyMod.esm": "x"})
         self.allowed("gh release -R owner/repo create v1 MyMod.zip")
 
     def test_add_pathspec_from_stdin_asks(self):
@@ -396,9 +402,11 @@ class Release030ReviewRound5(CodeGuardCase):
         self.write("Starfield.esm", "x")
         self.refused("gh release create v1 -d Starfield.esm")
         self.refused("gh release create -d v1 Starfield.esm")
+        zip_file(os.path.join(self.repo, "MyMod.zip"), {"MyMod.esm": "x"})
         self.allowed("gh release create v1 -d MyMod.zip")
         # gist's -d is --desc and takes a value
         self.refused('gh gist create -d "my notes" Starfield.esm')
+        self.write("notes.txt", "my notes\n")
         self.allowed('gh gist create -d Starfield.esm notes.txt')
 
 
@@ -648,6 +656,88 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
             self.refused(command, contains="OldMars.esm")
         for command in ("gh repo create MyMod --public --source .", "gh repo create MyMod --public --source . --push=false",
                         "gh repo create MyMod --public --clone", "gh repo view"):
+            self.allowed(command)
+
+
+def git_bash(path):
+    """C:\\x\\y as Git Bash writes it: /c/x/y. A path without a drive (Linux) stays as it is."""
+    path = path.replace("\\", "/")
+    return f"/{path[0].lower()}{path[2:]}" if path[1:2] == ":" else path
+
+
+class Release042Paths(CodeGuardCase):
+    """0.4.2: Git Bash paths, $PWD, the folder commands and upload files the guard can't find."""
+    make_zip = Releases.make_zip
+
+    def setUp(self):
+        super().setUp()
+        self.other = os.path.join(self.tmp.name, "Other Mod")   # a repo with an official plugin staged
+        os.makedirs(self.other)
+        git(self.other, "init", "-q", "-b", "main")
+        with open(os.path.join(self.other, "OldMars.esm"), "w") as f:
+            f.write("x")
+        git(self.other, "add", "OldMars.esm")
+        os.makedirs(os.path.join(self.repo, "dist"))
+        self.make_zip(os.path.join("dist", "Bad.zip"), {"Data/Starfield.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"MyMod.esm": "x"})
+
+    def test_git_bash_path_to_an_upload(self):
+        dist = git_bash(os.path.join(self.repo, "dist"))
+        for command in (f'gh release create v1 "{dist}/Bad.zip"', f'gh release upload v1 "{dist}"/B*.zip',
+                        f'cd "{dist}" && gh release upload v1 Bad.zip', f'gh gist create "{dist}/Bad.zip"'):
+            self.refused(command, contains="Starfield.esm")
+        for command in (f'gh release create v1 "{dist}/MyMod.zip"', f'cd "{dist}" && gh release upload v1 MyMod.zip'):
+            self.allowed(command)
+
+    @unittest.skipUnless(os.name == "nt", "/mnt/c is a real folder elsewhere")
+    def test_wsl_path_to_an_upload(self):
+        self.refused(f'gh release create v1 "/mnt{git_bash(self.repo)}/dist/Bad.zip"', contains="Starfield.esm")
+
+    def test_git_bash_path_to_a_repo(self):
+        other = git_bash(self.other)
+        for command in (f'git -C "{other}" commit -m x', f'cd "{other}" && git commit -m x',
+                        f'git -C "{git_bash(self.tmp.name)}" -C "Other Mod" commit -m x'):
+            self.refused(command, contains="OldMars.esm")
+        git(self.other, "commit", "-q", "-m", "one")
+        self.refused(f'gh repo create MyMod --private --source "{other}" --push', contains="OldMars.esm")
+
+    def test_pwd_is_the_folder_after_cd(self):
+        self.env["PWD"] = git_bash(self.repo)   # the session's folder, as Git Bash hands it to the hook
+        for command in ('cd dist && gh release create v1 "$PWD/Bad.zip"',
+                        'cd dist && gh release create v1 "${PWD}/Bad.zip"',
+                        'gh release create v1 "$PWD/dist/Bad.zip"'):
+            self.refused(command, contains="Starfield.esm")
+        self.refused('Set-Location dist; gh release create v1 "$pwd/Bad.zip"', tool="PowerShell",
+                     contains="Starfield.esm")
+
+    def test_folder_commands_followed_there_and_back(self):
+        o = self.other
+        for command in (f'Push-Location "{o}"; git commit -m x', f'Set-Location "{o}" -PassThru; git commit -m x',
+                        f'pushd "{o}"; git commit -m x',
+                        f'cd "{o}"; cd "{self.repo}"; cd -; git commit -m x',
+                        f'Push-Location "{o}"; Push-Location "{self.repo}"; Pop-Location; git commit -m x'):
+            self.refused(command, tool="PowerShell", contains="OldMars.esm")
+        for command in (f'Push-Location "{o}"; git status; Pop-Location; git commit -m x',
+                        f'pushd "{o}"; popd; git commit -m x', f'cd "{o}"; cd -; git commit -m x'):
+            self.allowed(command, tool="PowerShell")
+
+    def test_missing_upload_file_asks(self):
+        for command in ("gh release create v1 dist/Later.zip", "gh release upload v1 dist/*.7z",
+                        "python build.py && gh release create v1 Later.zip --notes x", 'gh release upload v1 "$ZIP"',
+                        "gh gist create Later.txt", "gh gist edit 0123abcd --add Later.txt"):
+            code, out, err = self.run_guard(command)
+            self.assertIn("can't find this file", out, f"{command}: {code} {err}")
+
+    def test_words_that_are_not_upload_files_do_not_ask(self):
+        self.make_zip(os.path.join("dist", "My Mod.zip"), {"MyMod.esm": "x"})
+        for command in ("gh release create v1 dist/MyMod.zip 2>&1 | tail -3",
+                        "gh release create v1 dist/MyMod.zip > log.txt",
+                        "gh release upload v1 dist/MyMod.zip 2>/dev/null",
+                        "gh release upload v1 dist/MyMod.zip # see notes.md",
+                        "gh release create v1 dist/My\\ Mod.zip", "gh release create v1 --generate-notes",
+                        'gh release create v1 dist/MyMod.zip --notes "Fixes the \\"no such file\\" message."',
+                        'gh release create v1 dist/MyMod.zip --notes "$(cat <<\'EOF\'\nAdds a "very new fast" mode.\n'
+                        'EOF\n)"'):
             self.allowed(command)
 
 
