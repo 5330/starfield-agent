@@ -1385,5 +1385,48 @@ class Release043Settings(CodeGuardCase):
         self.allowed("git add README.md")
 
 
+class Release043Text(CodeGuardCase):
+    """0.4.3: a quote in a here-document or here-string hid the uploads after it."""
+    make_zip = Releases.make_zip
+    question = Release043Uploads.question
+
+    def setUp(self):
+        super().setUp()
+        self.write("OldMars.esm", "x")
+        self.write("notes.txt", "x")
+
+    def test_upload_after_a_here_document_with_a_quote(self):
+        for start, text in (("cat > a.md <<'EOF'", "It's done"), ("cat > a.md <<EOF", 'A 5" pipe'),
+                            ('cat << "EOF" > a.md', "It's a 5\" pipe"), ("cat <<\\EOF | tee a.md", "# The mod's files")):
+            with self.subTest(start + text):
+                self.refused(f"{start}\n{text}\nEOF\ngit add OldMars.esm", contains="OldMars.esm")
+        self.refused("cat > a.md <<-END\n\tIt's done\n\tEND\ngit add OldMars.esm", contains="OldMars.esm")
+        self.refused("cat <<A > a.md; cat <<B > b.md\nIt's\nA\nfine\nB\ngit add OldMars.esm", contains="OldMars.esm")
+
+    def test_other_commands_with_a_here_document(self):
+        for command in ("cat > a.md <<'EOF'\nIt's done\nEOF\ngit add notes.txt", "cat > a.md <<'EOF'\n# The mod's files\nEOF",
+                        "cat > a.md <<'EOF'\nThen run \"make; git push\" again.\nEOF\ngit add notes.txt",
+                        "cat <<< \"it's\" > a.md\ngit add notes.txt", "echo $((1<<3)) && git add notes.txt"):
+            with self.subTest(command):
+                self.allowed(command)
+        self.refused("cat > a.md <<'EOF' && git add OldMars.esm\nIt's done\nEOF", contains="OldMars.esm")
+
+    def test_upload_after_a_here_string_with_a_quote(self):
+        for text in ("@'\nIt's done\n'@", '@"\nA 5" pipe\n"@', "@'\r\nThe mod's 'new' files' names\r\n'@"):
+            with self.subTest(text):
+                self.refused(text + " | Set-Content a.md\ngit add OldMars.esm", tool="PowerShell", contains="OldMars.esm")
+                self.refused(f"gh release create v1 --notes {text} OldMars.esm", tool="PowerShell", contains="OldMars.esm")
+                self.assertIn("every item of that list", self.question(f"gh release create v1 --notes {text} @files",
+                                                                       tool="PowerShell"))
+
+    def test_other_commands_with_a_here_string(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        for text in ("@'\nIt's done, no OldMars.esm\n'@", '@"\nIt says "no OldMars.esm found" now\n"@',
+                     "@'\nIt says 'no OldMars.esm found' now, thanks @sam\n'@", '@"\nA 5`" pipe; git push\n"@', "@'\n'@"):
+            with self.subTest(text):
+                self.allowed(text + " | Set-Content a.md\ngit add notes.txt", tool="PowerShell")
+                self.allowed(f"gh release create v1 MyMod.zip --notes {text}", tool="PowerShell")
+
+
 if __name__ == "__main__":
     unittest.main()

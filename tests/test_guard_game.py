@@ -1323,5 +1323,19 @@ class Release043Folders(GuardCase):
                 self.allowed("Bash", self.bash(command), cwd=self.tmp.name)
 
 
+class Release043Text(GuardCase):
+    """0.4.3: a quote in a here-document or here-string hid the folder changes after it."""
+
+    def test_folder_change_after_a_text_with_a_quote(self):
+        for tool, command in (("Bash", "cat <<'EOF'\nIt's done\nEOF\ncd Tools\nrm -rf ../Data"),
+                              ("PowerShell", "@'\nIt's done\n'@ | Out-Host\ncd Tools\nRemove-Item -Recurse ../Data")):
+            with self.subTest(tool):
+                self.refused(tool, self.bash(command), cwd=GAME_ROOT)
+
+    def test_other_commands_after_a_text_with_a_quote(self):
+        self.allowed("Bash", self.bash("cat > a.md <<'EOF'\nIt's done\nEOF\ncd Tools\nrm -rf Data"))
+        self.allowed("PowerShell", self.bash("@'\nIt's done\n'@ | Set-Content a.md\ncd Tools\nRemove-Item -Recurse Data"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -352,6 +352,11 @@ def in_game_install(folder):
 
 # What stands before a backtick that starts an assignment's value in Bash: out=` or out="`.
 ASSIGNS = re.compile(r"(?:^|[\s;&|(){}])[A-Za-z_]\w*=(\"?)$")
+# The start of a text over several lines, where quotes are plain characters: Bash's here-document (<<EOF, <<-'EOF') and
+# PowerShell's here-string (@' or @", matched from its quote on). Then a quote and the one that ends its text.
+HERE_DOCUMENT = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([^\s;&|<>()'\"\\]+))")
+HERE_STRING = re.compile(r"[\"'][ \t]*\r?\n")
+PAIRED = {"'": re.compile(r"'[^']*'"), '"': re.compile(r"\"(?:\\.|[^\"\\])*\"", re.S)}
 
 
 def shell_view(command, tool):
@@ -359,14 +364,27 @@ def shell_view(command, tool):
     PowerShell: a backtick). Quoted text is left as it is, except an escaped quote in "...", which is written as
     "'"'" because words and split_command don't know the escape. Bash's *> is written as * >: there the * is a wildcard,
     not a part of the redirection, as in PowerShell. Bash's out=`...` is written as out=$(...), so both forms get the
-    same answers; other backticks stay (in a here-document they are Markdown). Never raises."""
+    same answers; other backticks stay (in a here-document they are Markdown). A quote inside a here-document or a
+    here-string (It's) is left out where it would hide the commands after that text: in a here-document one with no
+    second quote to match, in a here-string every one of its own kind. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
     plain = "-._:/\\"   # Bash's \\ is one backslash too (left bare: a quoted one would look like an escaped quote)
     out, i, n, quote, in_backticks = [], 0, len(command), None, False
+    documents, text_end, text_quote = [], 0, None   # here-documents to come; where the text we are in ends; its quote
     while i < n:
         c = command[i]
+        if i < text_end and text_quote and (c == text_quote or c == esc and command[i + 1:i + 2] == text_quote):
+            i += 1 if c == text_quote else 2
+            continue
+        if c == "\n" and documents and not quote:
+            at = i
+            for dash, word in documents:
+                last = re.compile(r"\n" + ("\t*" if dash else "") + re.escape(word) + r"\r?(?=\n|$)").search(command, at)
+                if last:
+                    at, text_end, text_quote = last.end(), last.start(), None
+            documents = []
         if c == "`" and esc == "\\" and quote != "'":
             before = None if in_backticks else ASSIGNS.search("".join(out[-80:]))
             if in_backticks or before and before.group(1) == (quote or ""):
@@ -407,6 +425,11 @@ def shell_view(command, tool):
             i += 1
             continue
         if c in "'\"":
+            if i < text_end and not PAIRED[c].match(command, i, text_end):
+                i += 1
+                continue
+            if esc == "`" and command[i - 1:i] == "@" and HERE_STRING.match(command, i):
+                text_end, text_quote = command.find("\n" + c + "@", i), c
             quote = c
             out.append(c)
         elif c == esc and i + 1 < n:
@@ -425,6 +448,9 @@ def shell_view(command, tool):
         else:
             if c == ">" and esc == "\\" and command[i - 1:i] == "*" and out[-1:] == ["*"]:
                 out.append(" ")
+            document = HERE_DOCUMENT.match(command, i) if c == "<" and esc == "\\" and i >= text_end else None
+            if document and command[i - 1:i] != "<":
+                documents.append((document[1], document[2] or document[3] or document[4]))
             out.append(c)
         i += 1
     return "".join(out)
