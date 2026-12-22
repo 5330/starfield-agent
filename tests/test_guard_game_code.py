@@ -1443,6 +1443,20 @@ class Release043Text(CodeGuardCase):
         self.refused("cat > a.md <<-END\n\tIt's done\n\tEND\ngit add OldMars.esm", contains="OldMars.esm")
         self.refused("cat <<A > a.md; cat <<B > b.md\nIt's\nA\nfine\nB\ngit add OldMars.esm", contains="OldMars.esm")
 
+    def test_two_apostrophes_on_two_lines_after_a_number_sign(self):
+        # in a here-document the text after a # was read as a comment, and an apostrophe in it paired with a later line's
+        for start, text in (("git commit --allow-empty -F -", "Fix #12, the mod's name\n\nIt's done"),
+                            ("cat > a.md", "# The mod's files\n\nIt's done"), ("cat > a.md", "# A 5\" pipe\n\nA 6\" pipe"),
+                            ("cat > a.md", "# The mod's files\nIt's\nBob's")):
+            with self.subTest(text):
+                self.allowed(f"{start} <<'EOF'\n{text}\nEOF\ngit add notes.txt")
+                self.refused(f"{start} <<'EOF'\n{text}\nEOF\ngit add OldMars.esm", contains="OldMars.esm")
+
+    def test_upload_in_a_here_document_for_bash_with_quoted_lines(self):
+        for upload in ("gh release create v1 --notes 'one\ntwo' OldMars.esm", "git commit -m 'one\ntwo'\ngit add OldMars.esm"):
+            with self.subTest(upload):
+                self.refused(f"bash <<'EOF'\n{upload}\nEOF", contains="OldMars.esm")
+
     def test_other_commands_with_a_here_document(self):
         for command in ("cat > a.md <<'EOF'\nIt's done\nEOF\ngit add notes.txt", "cat > a.md <<'EOF'\n# The mod's files\nEOF",
                         "cat > a.md <<'EOF'\nThen run \"make; git push\" again.\nEOF\ngit add notes.txt",

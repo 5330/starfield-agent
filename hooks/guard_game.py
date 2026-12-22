@@ -371,7 +371,8 @@ def shell_view(command, tool):
     not a part of the redirection, as in PowerShell. Bash's out=`...` is written as out=$(...), so both forms get the
     same answers; other backticks stay (in a here-document they are Markdown). A quote inside a here-document or a
     here-string (It's) is left out where it would hide the commands after that text: in a here-document one with no
-    second quote to match, in a here-string every one of its own kind, and so in "$(cat <<EOF" too. Never raises."""
+    second quote to match (after a #, on its own line), in a here-string every one of its own kind, and so in
+    "$(cat <<EOF" too. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
@@ -442,7 +443,7 @@ def shell_view(command, tool):
             i += 1   # a comment ends with its line, also after # C:\Mods\ (Bash) or # `git status` (PowerShell)
             continue
         if c in "'\"":
-            if i < text_end and not PAIRED[c].match(command, i, text_end):
+            if i < text_end and not PAIRED[c].match(command, i, command.find("\n", i) if comment else text_end):
                 i += 1
                 continue
             if esc == "`" and command[i - 1:i] == "@" and HERE_STRING.match(command, i):
