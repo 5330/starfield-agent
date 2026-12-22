@@ -1179,5 +1179,15 @@ class Release042CodeReviewRound3(GuardCase):
                      cwd=GAME_ROOT)
 
 
+class Release042CodeReviewRound4(GuardCase):
+    """0.4.2's fourth code review: a cd after a leading { was followed twice, and an option before the folder."""
+
+    def test_folder_change_right_after_a_brace_counts_once(self):
+        for command in ("{ cd Tools; rm -rf ../Data; }", "{ pushd Tools; ls; popd; rm -rf Data; }",
+                        "{ cd Tools && rm -rf ../Data; } 2>&1 | tail"):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command), cwd=GAME_ROOT)
+
+
 if __name__ == "__main__":
     unittest.main()

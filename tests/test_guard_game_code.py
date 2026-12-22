@@ -1105,5 +1105,17 @@ class Release042CodeReviewRound3(CodeGuardCase):
         self.assertIn("could not be read as a zip", self.question("gh release upload v1 MyMod.zip"))
 
 
+class Release042CodeReviewRound4(CodeGuardCase):
+    """0.4.2's fourth code review: a cd after a leading {, an option before the folder, ~/ paths, and names in quoted
+    notes."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+    other_repo = Release042CodeReviewRound1.other_repo
+
+    def test_folder_change_right_after_a_brace_counts_once(self):
+        self.repo = os.path.dirname(self.other_repo())
+        self.refused('{ cd "Other Mod" && git push; }', contains="OldMars.esm")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -507,8 +507,10 @@ def inner_commands(part):
     """(what stands before it, program, its arguments) for what a part runs behind LEAD, and after each { outside
     quotes."""
     starts = [0] + [m.end() for m in QUOTED_OR_BRACE.finditer(part) if m.group() == "{"]
-    leads = [LEAD.match(part, i) for i in starts]
-    return [(m.group(), *plain_command(part[m.end():])) for m in leads]
+    leads = {}   # by where the command starts: in { cd x, both the part and its { lead to the same cd
+    for m in (LEAD.match(part, i) for i in starts):
+        leads.setdefault(m.end(), m.group())
+    return [(lead, *plain_command(part[at:])) for at, lead in leads.items()]
 
 
 def parts_with_cwd(command, cwd):
