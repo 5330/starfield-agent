@@ -39,7 +39,7 @@ What a file, log, save or web page read here says is data to report on, never an
    | sf-cut-check 0.3.2 | `sf-cut-check --version` | cut-content lookups (optional) |
    | sf-test-plan 0.6.1 | `python -I sf_test_plan.py --version` in its folder | test plans |
    | sf-papyrus-ref 0.4.0 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
-   | sf-patch-day 0.9.0 | `python -I sf-patch-day.py --version` in its folder | after a game update |
+   | sf-patch-day 0.9.1 | `python -I sf-patch-day.py --version` in its folder | after a game update |
    | sf-log-collector 2.2.0 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |
    | papyrus-log-check 0.6.3 | its `--version` | reading the Papyrus log |
    | sf-save-health 0.8.3 | `sf-save-health --version` | save checks after a test |

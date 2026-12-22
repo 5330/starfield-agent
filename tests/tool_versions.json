@@ -7,7 +7,7 @@
     "BuildKit": "0.10.1",
     "sf-cut-check": "0.3.2",
     "sf-load-order": "0.5.3",
-    "sf-patch-day": "0.9.0",
+    "sf-patch-day": "0.9.1",
     "sf-pex-tools": "0.5.1",
     "sf-papyrus-ref": "0.4.0",
     "sf-save-health": "0.8.3",

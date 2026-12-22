@@ -134,7 +134,7 @@ ones are missing and how to get each one. Versions are the ones the skills were 
 - [sf-cut-check](https://github.com/taosecurity/sf-cut-check) 0.3.2: finds cut content (optional).
 - [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.6.1: writes test plans.
 - [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) 0.4.0: Papyrus lookups and the MCP server.
-- [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.9.0: checks mods after a game update.
+- [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.9.1: checks mods after a game update.
 - [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.6.3: gather and read test logs.
 - [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.3 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.7.1: check saves after a test.
 
