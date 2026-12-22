@@ -651,6 +651,10 @@ def alias_text(repo, options, sub):
 
 
 UNLISTED = "the guard could not list the files it would send"
+# What a PowerShell part says outside quotes, here-strings (release notes) and comments, and @name there: every item
+# of the list $name.
+NOT_PLAIN = re.compile(r"@([\"'])[ \t]*\r?\n(?:.*?\n\1@|.*)|\"[^\"]*\"|'[^']*'|(?<!\S)#[^\n]*", re.S)
+SPLAT = re.compile(r"(?<!\S)@[A-Za-z_]\w*(?!\S)")
 
 
 def check_command(command, cwd, settings, findings, tool=""):
@@ -658,7 +662,7 @@ def check_command(command, cwd, settings, findings, tool=""):
     straightened (guard_game.ps_quotes)."""
     _GIT["path"] = cfg.safe_which(["git"], cwd, batch=False)
     names = PapyrusNames(settings, cwd)
-    check_parts(shell_view(ps_quotes(command, tool), tool), cwd, findings, names)
+    check_parts(shell_view(ps_quotes(command, tool), tool), cwd, findings, names, tool)
     names.ask_about_unchecked(findings)
     if names.missing_used:
         findings.notes.append("sf-papyrus-ref was not found, so .psc files were checked by folder only")
@@ -666,7 +670,7 @@ def check_command(command, cwd, settings, findings, tool=""):
         lst[:] = list(dict.fromkeys(lst))
 
 
-def check_parts(command, cwd, findings, names):
+def check_parts(command, cwd, findings, names, tool=""):
     """Check every git and gh upload in the command, each part in the folder it runs in."""
     reads, disk_reads = [0, 0], [0, 0]   # [files read, files left unread] (take_read)
     if "comment-quote" in split_command(command)[1]:
@@ -730,6 +734,10 @@ def check_parts(command, cwd, findings, names):
             if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
+            splat = SPLAT.search(NOT_PLAIN.sub("_", part)) if tool == "PowerShell" else None
+            if splat:
+                findings.add("ask", splat.group(), "PowerShell puts every item of that list here, which the guard "
+                             "can't read; name the files instead")
             for f in dict.fromkeys(gh_files(sub, args) + gh_files(sub, raw_args)):
                 matches = expand_files(f, here)
                 if len(matches) > MAX_MATCHES:

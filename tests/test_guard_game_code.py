@@ -1238,6 +1238,22 @@ class Release043Uploads(CodeGuardCase):
             self.allowed(command)
         self.allowed("git add `\n  notes.txt", tool="PowerShell")   # there it continues the line
 
+    def test_files_from_a_powershell_list_ask(self):
+        for command in ("gh release create v1 @files", "gh release upload v1 @files --clobber", "gh gist create @files",
+                        "gh release create v1 --notes 'Fixes' @files", "$files = 'a.zip', 'b.zip'; gh release create v1 @files",
+                        "gh release create v1 --notes @'\nA \"new\" mode\n'@ @files"):
+            self.assertIn("name the files instead", self.question(command, "PowerShell"), command)
+
+    def test_other_at_signs_in_a_release(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.write("@files", "x")
+        for command in ("gh release create v1 MyMod.zip --notes 'Thanks @sam'", "gh release create v1 MyMod.zip # for @sam",
+                        'gh release create v1 MyMod.zip --notes @"\nThe "fast" mode, thanks @sam and @kim\n"@',
+                        "gh release create v1 MyMod.zip --notes @'\nThanks @sam for 'fast' and @kim\n'@",
+                        "gh release create v1 MyMod.zip --notes sam@example.invalid"):
+            self.allowed(command, tool="PowerShell")
+        self.allowed("gh release create v1 @files")   # in Bash it is a file's name
+
 
 if __name__ == "__main__":
     unittest.main()
