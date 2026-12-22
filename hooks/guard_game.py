@@ -366,25 +366,31 @@ def shell_view(command, tool):
     not a part of the redirection, as in PowerShell. Bash's out=`...` is written as out=$(...), so both forms get the
     same answers; other backticks stay (in a here-document they are Markdown). A quote inside a here-document or a
     here-string (It's) is left out where it would hide the commands after that text: in a here-document one with no
-    second quote to match, in a here-string every one of its own kind. Never raises."""
+    second quote to match, in a here-string every one of its own kind, and so in "$(cat <<EOF" too. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
     plain = "-._:/\\"   # Bash's \\ is one backslash too (left bare: a quoted one would look like an escaped quote)
     out, i, n, quote, in_backticks = [], 0, len(command), None, False
-    documents, text_end, text_quote = [], 0, None   # here-documents to come; where the text we are in ends; its quote
+    # The here-documents to come, where the text we are in ends, and the quote around it; a $( seen in this "..."
+    documents, text_end, text_quote, substitution = [], 0, None, False
     while i < n:
         c = command[i]
         if i < text_end and text_quote and (c == text_quote or c == esc and command[i + 1:i + 2] == text_quote):
             i += 1 if c == text_quote else 2
             continue
-        if c == "\n" and documents and not quote:
+        if c == "\n" and documents and quote == documents[0][0]:
             at = i
-            for dash, word in documents:
+            for _, dash, word in documents:
                 last = re.compile(r"\n" + ("\t*" if dash else "") + re.escape(word) + r"\r?(?=\n|$)").search(command, at)
                 if last:
-                    at, text_end, text_quote = last.end(), last.start(), None
+                    at, text_end, text_quote = last.end(), last.start(), quote
             documents = []
+        # A here-document starts outside quotes, or in "$(cat <<EOF": there its " would end the outer one too early.
+        if c == "<" and esc == "\\" and i >= text_end and command[i - 1:i] != "<" and (not quote or substitution):
+            document = HERE_DOCUMENT.match(command, i)
+            if document:
+                documents.append((quote, document[1], document[2] or document[3] or document[4]))
         if c == "`" and esc == "\\" and quote != "'":
             before = None if in_backticks else ASSIGNS.search("".join(out[-80:]))
             if in_backticks or before and before.group(1) == (quote or ""):
@@ -415,7 +421,9 @@ def shell_view(command, tool):
                 continue
             out.append(c)
             if c == quote:
-                quote = None
+                quote, substitution = None, False
+            elif quote == '"' and command[i:i + 2] == "$(":
+                substitution = True
             elif esc == "`" and quote == '"' and c == "`" and i + 1 < n:   # PowerShell escapes inside "..." too
                 nxt = command[i + 1]
                 if nxt not in "`$":   # kept before a backtick or $
@@ -448,9 +456,6 @@ def shell_view(command, tool):
         else:
             if c == ">" and esc == "\\" and command[i - 1:i] == "*" and out[-1:] == ["*"]:
                 out.append(" ")
-            document = HERE_DOCUMENT.match(command, i) if c == "<" and esc == "\\" and i >= text_end else None
-            if document and command[i - 1:i] != "<":
-                documents.append((document[1], document[2] or document[3] or document[4]))
             out.append(c)
             if c == "\\" and esc == "`" and command[i + 1:i + 2] == "\n":
                 out.append(" ")   # dir C:\ ends here in PowerShell; split_command knows Bash's line continuation

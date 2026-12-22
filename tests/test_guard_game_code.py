@@ -1437,6 +1437,23 @@ class Release043Text(CodeGuardCase):
         self.allowed("dir C:\\\r\ngit add `\n notes.txt", tool="PowerShell")
         self.refused("git add \\\n  OldMars.esm", contains="OldMars.esm")   # Bash's line continuation
 
+    def test_official_name_in_a_quoted_phrase_of_the_notes(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        notes = "\"$(cat <<'EOF'\nIt says \"no OldMars.esm found\" now\nEOF\n)\""
+        self.allowed(f"gh release create v1 MyMod.zip --notes {notes}")
+        self.allowed(f"gh release create v1 --notes {notes} MyMod.zip")
+        for name in ("OldMars.esm", '"$GAME/OldMars.esm"', "../OldMars.esm"):   # a file after the notes, there or not
+            with self.subTest(name):
+                self.refused(f"gh release create v1 --notes {notes} {name}", contains="OldMars.esm")
+
+    def test_upload_after_quoted_text_with_a_here_document(self):
+        for text in ("Fix \"the mod's\" name", 'A 5" pipe', 'A 5\\" pipe', "It's done"):
+            with self.subTest(text):
+                message = f"git commit --allow-empty -m \"$(cat <<'EOF'\n{text}\nEOF\n)\""
+                self.refused(message + " && git add OldMars.esm", contains="OldMars.esm")
+                self.allowed(message + "\ngit add notes.txt")
+        self.refused('echo "use <<EOF"\ngit add OldMars.esm\necho "EOF"', contains="OldMars.esm")
+
 
 if __name__ == "__main__":
     unittest.main()
