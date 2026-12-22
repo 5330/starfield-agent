@@ -81,9 +81,16 @@ def project_config_paths(cwd=None):
 
 
 def _read_json(path, problems):
+    twice = []
+
+    def as_dict(pairs):   # called for each object, the whole file's last; json alone keeps only a key's last value
+        names = [name for name, _ in pairs]
+        twice[:] = [key for key in GUARD_KEYS if names.count(key) > 1]
+        return dict(pairs)
+
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
-            data = json.load(f)
+            data = json.load(f, object_pairs_hook=as_dict)
     except FileNotFoundError:
         return {}
     except (OSError, ValueError, RecursionError) as e:
@@ -97,6 +104,9 @@ def _read_json(path, problems):
     if not isinstance(data, dict):
         problems.append(f"settings file {path} is not a JSON object; ignored")
         return {}
+    for key in twice:
+        problems.append(one_line(f"{key} is in settings file {path} more than once, and only the last one would count; "
+                                 "keep one (extra_guarded can list several folders)"))
     return data
 
 

@@ -183,6 +183,8 @@ still showing a placeholder such as `${user_config.papyrus_ref}`, counts as not 
 If a settings file is damaged (a comma after the last entry is the usual slip), the guard can't tell which folders
 it names. Until the file is fixed, the guard refuses every change and every command that isn't plain reading, and
 names the file and, for a JSON mistake, the line and column. The assistant may still edit that file to fix it.
+A file that has the same folder setting twice counts as damaged too, because JSON keeps only the last one: put all
+extra folders in one `extra_guarded` list.
 
 The settings file looks like this (leave out what you don't need):
 
@@ -278,7 +280,6 @@ shows a note.
 - In PowerShell, the guards still read two things as Git Bash does: `/tmp/...` is the Windows temp folder, and a folder change inside `$( )` or `@( )` ends at the closing bracket. In `Set-Location`, an option with a value before the folder is read as the folder, except `-ErrorAction` and `-StackName`, and `-Path:<folder>` with a colon isn't followed. They don't follow a `cd` or a `pushd` without a folder.
 - The guards follow every folder change as if it worked: after a `cd` that fails, or after `cd A || cd B`, they check the next command in a folder the shell isn't in. A `popd` after a `pushd` in brackets goes back to the wrong folder too.
 - The game-code guard doesn't see `GIT_DIR` set inside brackets, or `GIT_INDEX_FILE`.
-- When a settings file names the same setting twice, only the last one counts, and no message says so. Put all folders in one `extra_guarded` list.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
 - An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.
 - Some newer read-only commands aren't on the shell guard's list yet (`sf-save-reader ships` and `outposts`, `sf-papyrus-ref callers`, `pex_compare.py summary`), so they are refused on a game or saves folder. Copy the file out yourself and run them on the copy.

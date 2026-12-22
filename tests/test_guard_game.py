@@ -1172,6 +1172,21 @@ class DamagedSettings(GuardCase):
         self.refused("Write", {"file_path": self.GUARDED + r"\x.esm"})
         self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
 
+    def test_same_folder_setting_twice_refused(self):
+        for text in ('{"extra_guarded": ["D:/MO2/overwrite"], "extra_guarded": ["D:/B"]}',
+                     '{"game_dir": "D:/A", "mod_manager": {"kind": "none"}, "game_dir": "D:/B"}'):
+            with self.subTest(text):
+                self.write_user(text)
+                err = self.refused("Write", {"file_path": PROJECT + r"\x.txt"})
+                self.assertIn("user.json more than once", err)
+                self.allowed("Bash", self.bash("ls -la"))
+                self.allowed("Edit", {"file_path": self.user_config})
+
+    def test_other_names_twice_change_nothing(self):
+        self.write_user('{"mod_manager": {"path": "D:/A", "path": "D:/B"}, "note": 1, "note": 2, "extra_guarded": ["D:/B"]}')
+        self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
+        self.refused("Write", {"file_path": r"D:\B\x.esm"})
+
     def test_variable_that_is_not_set_is_no_damage(self):
         self.write_user(json.dumps({"extra_guarded": ["${MYM_NOT_SET}/overwrite", self.GUARDED]}))
         self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
