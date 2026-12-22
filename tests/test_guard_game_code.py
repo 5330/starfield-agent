@@ -1364,6 +1364,10 @@ class Release043Folders(CodeGuardCase):
                         "(cd dist && git commit -F - <<'EOF'\n1) First\nEOF\n" + dist + ")",
                         "cat <<A <<B\nx\nA\ncd dist\nB\n" + here,
                         "cat > b.bat <<'EOF'\ncd dist\nset OUT=C:\\Mods\\\nEOF\n" + here,
+                        "# notes go in with <<EOF\ncd dist\ncat > a <<EOF\nx\nEOF\n" + dist,
+                        "cat > a.sh <<'EOF'\nmain() {\nEOF\ncd dist\ncat >> ../a.sh <<'EOF'\n}\nEOF\n" + dist,
+                        "go() {\n  # close }\n  cd other\n}\n" + here,
+                        "pushd other; go() { pushd ../dist; }; popd; " + here,
                         f"send() {{\n  {dist}\n}}\ncd dist\nsend"):
             with self.subTest(command):
                 self.allowed(command)
@@ -1541,6 +1545,7 @@ class Release043Text(CodeGuardCase):
         self.refused("git commit -a -m x", tool="PowerShell", contains="Starfield.esm")
         self.allowed("$opts = '-a','-m','x'; git commit @opts", tool="PowerShell")
         self.allowed("gh release create v1 @script:files", tool="PowerShell")
+        self.allowed("gh release create v1 @('MyMod.zip','OldMars.esm')", tool="PowerShell")
 
     def test_upload_in_a_here_document_for_bash_with_quoted_lines(self):
         for upload in ("gh release create v1 --notes 'one\ntwo' OldMars.esm", "git commit -m 'one\ntwo'\ngit add OldMars.esm"):

@@ -1344,6 +1344,13 @@ class Release043Folders(GuardCase):
                 self.refused("PowerShell", self.bash(command.format("Data")), cwd=GAME_ROOT)
                 self.refused("PowerShell", self.bash(command.format("overwrite")), cwd=self.tmp.name)
 
+    def test_guarded_name_limits_named_in_the_readme(self):
+        """Known limits: the guard doesn't see the guarded folder here."""
+        for command in ('bash -c "rm -r Data"', "dd if=a.esm of=Data/a.esm", "cp a.esm -tData"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command), cwd=GAME_ROOT)
+        self.allowed("PowerShell", self.bash("Remove-Item -Recurse Tools,Dat*"), cwd=GAME_ROOT)
+
     def test_other_names_right_after_a_redirection_or_in_a_list(self):
         for tool, command in (("Bash", "echo x >Tools/a.txt"), ("Bash", "ls Data 2>/dev/null"), ("Bash", "cat <Data/a.txt"),
                               ("Bash", 'git commit -m "Clean up, Data (old), Tools"'), ("PowerShell", "dir Tools,Data"),
