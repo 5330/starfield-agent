@@ -1385,5 +1385,52 @@ class Release043LongText(GuardCase):
                 self.assertEqual([(name, args) for _, name, args in found], [("cd", expected)])
 
 
+class Release043ReadingCommands(GuardCase):
+    """0.4.3: the reading commands of the tools' newer versions were refused on a game or saves folder."""
+
+    CATALOG = r"C:\Users\sam\AppData\Local\Starfield\ContentCatalog.txt"
+    COMMANDS = (
+        f'sf-save-reader ships "{SAVES}\\a.sfs" --data --json',
+        f'sf-save-reader outposts "{SAVES}\\a.sfs"',
+        f'python -I pex_compare.py summary "{STEAM_DATA}\\a.ba2" --against C:\\Mods\\b.ba2 --json',
+        f'python -I sf_papyrus_ref.py callers Debug.Trace --sources "{STEAM_DATA}\\Scripts\\Source"',
+        f'python -I sf_papyrus_ref.py compare "{STEAM_DATA}\\Scripts\\Source\\Made.psc" --all',
+        f'python -I sf_papyrus_ref.py diff --data "{STEAM_DATA}\\names.json"',
+        f'python -I sf-patch-day.py fingerprint Made.esm --data "{STEAM_DATA}"',
+        f'python -I sf-patch-day.py creations --catalog "{CATALOG}"',
+        f'python -I sf_test_plan.py compare-builds C:\\Mods\\a.zip "{STEAM_DATA}\\a.zip"',
+        f'python -I sf_test_plan.py check-build C:\\Mods\\a.testplan.md --built "{STEAM_DATA}\\a.zip"',
+    )
+
+    def test_newer_reading_commands_allowed(self):
+        self.env["SFMOD_SAVES_DIR"] = SAVES
+        for command in self.COMMANDS:
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+                self.allowed("Bash", self.bash(command + " --log C:\\Logs\\l.txt"))
+
+    def test_newer_reading_commands_never_write_there(self):
+        self.env["SFMOD_SAVES_DIR"] = SAVES
+        for command in self.COMMANDS:
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command + f' --log "{STEAM_DATA}\\l.txt"'))
+
+    def test_creations_saved_copy_stays_out(self):
+        """`creations` writes its copy of the catalog on the first run and with --save, to the file --saved names."""
+        command = f'python -I sf-patch-day.py creations --catalog "{self.CATALOG}"'
+        self.allowed("Bash", self.bash(command + " --save"))
+        self.allowed("Bash", self.bash(command + " --saved C:\\Notes\\catalog.txt --save"))
+        self.refused("Bash", self.bash(command + f' --saved "{STEAM_DATA}\\catalog.txt"'))
+        self.refused("Bash", self.bash(f'python -I sf-patch-day.py creations --saved="{STEAM_DATA}\\catalog.txt"'))
+
+    def test_the_tools_writing_commands_stay_refused(self):
+        for command in (f'python -I sf_papyrus_ref.py build-local --sources "{STEAM_DATA}\\Scripts\\Source"',
+                        f'python -I sf_papyrus_ref.py html --out "{STEAM_DATA}\\site"',
+                        f'python -I sf_test_plan.py build "{STEAM_DATA}\\a.testplan.md"',
+                        f'python -I model_render.py meshes\\made.nif "{STEAM_DATA}\\made.png"'):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command))
+
+
 if __name__ == "__main__":
     unittest.main()

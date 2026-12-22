@@ -281,7 +281,7 @@ shows a note.
 - The game-code guard doesn't see `GIT_DIR` set inside brackets, or `GIT_INDEX_FILE`.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
 - An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.
-- Some newer read-only commands aren't on the shell guard's list yet (`sf-save-reader ships` and `outposts`, `sf-papyrus-ref callers`, `pex_compare.py summary`), so they are refused on a game or saves folder. Copy the file out yourself and run them on the copy.
+- A read-only command that a later version of a tool adds is refused on a game or saves folder until an update of this plugin lists it. Copy the file out yourself and run the command on the copy.
 - The game-code guard opens `.zip` files, one level deep. A `.7z` or `.rar` file, or a zip inside a zip, is checked by its own name only.
 - Options a tool reads from its own settings file or environment (such as a `--pre` program in the file named by ripgrep's `RIPGREP_CONFIG_PATH`, or `LESSOPEN` set in a `less` lesskey file) aren't seen by the shell guard.
 - In a session started in your home folder (or above it), the game-code guard and the launcher look for `git` and `sf-papyrus-ref` in every folder on PATH except the home folder itself, so a `bin` folder inside a project under home that you put on PATH can supply them. Start the session in the project's own folder to rule that out.

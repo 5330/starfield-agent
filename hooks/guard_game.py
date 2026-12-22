@@ -49,16 +49,20 @@ READ_ONLY_TOOLS = {
                      "--version", "--help", "-h"},
     "sf-save-health": {"check", "solo", "--version", "--help", "-h"},
     # `sf-save-reader extract <save> <out.bin>` writes its second file, so it is not listed
-    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "size", "--version", "--help", "-h"},
+    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "size", "ships", "outposts",
+                       "--version", "--help", "-h"},
     "sf-cut-check": {"find", "scan", "why", "--version", "--help", "-h"},
     "sf-load-order": None,   # its writing options (rules accept's --rules, keep's --orders, --json) are below
-    "sf-patch-day": {"dlls", "drift", "scan", "--version", "--help", "-h"},
+    # `creations` keeps its own copy of the game's catalog, in its own folder or where --saved says (below)
+    "sf-patch-day": {"dlls", "drift", "scan", "creations", "fingerprint", "--version", "--help", "-h"},
     # sf-pex-tools' own commands (pex_compare.py, ba2_extract.py); `ba2_extract.py extract` writes, so it is not listed
-    "pex-compare": {"compare", "dump", "--version", "--help", "-h"},
+    "pex-compare": {"compare", "dump", "summary", "--version", "--help", "-h"},
     "ba2-extract": {"diff", "list", "where", "--version", "--help", "-h"},
-    "sf-papyrus-ref": {"check", "script", "lookup", "list", "data", "--version", "--help", "-h"},
+    # `build-local` writes its cache and `html` a site, so they are not listed
+    "sf-papyrus-ref": {"check", "script", "lookup", "list", "data", "diff", "compare", "callers",
+                       "--version", "--help", "-h"},
     "papyrus-log-check": None,
-    "sf-test-plan": {"logs", "check", "--version", "--help", "-h"},
+    "sf-test-plan": {"logs", "check", "compare-builds", "check-build", "--version", "--help", "-h"},
     "sf-log-collector": {"zip", "--version", "--help", "-h"},
 }
 # Options whose value is where a command writes. A read-only command may read a guarded path, never write to one.
@@ -70,6 +74,7 @@ TOOL_OUTPUT_OPTIONS = {
     # each rules command writes --json FILE, rules accept writes --rules, keep copies into --orders; elsewhere
     # --json is a flag (from-save, match-saves) and --rules and --orders are read (sort, from-save, match-saves)
     "sf-load-order": {"rules": {"--json"}, "rules accept": {"--rules"}, "keep": {"--orders"}},
+    "sf-patch-day": {"creations": {"--saved"}},
 }
 # Shell words that change files no matter what follows (checked so the message can name them).
 WRITERS_PS = re.compile(r"\b(out-file|set-content|add-content|tee-object|new-item|copy-item|move-item|"

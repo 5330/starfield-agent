@@ -314,3 +314,24 @@ One blocking find, in the docs: README and AGENTS.md said every refusal starts w
 ## 0.4.2 code review, round 7 (2026-12-22)
 
 Three blocking finds, all in code 0.4.2 added. (1) The words of a quoted phrase in a commit message's here-document were read as files, and a path outside the repo among them (`~/x`, `/tmp`) made the guard ask. Such words are now left out: git commits nothing when a path is outside the repo, so they can only be text. (2) The question about a missing upload file came up for a PowerShell expression after `--notes`, its third false alarm in three forms (rounds 3, 5 and 7), so it is gone, as rule C4 asks. A file that exists is still checked. (3) The question about more than 40 scripts gave advice that didn't help on a push. One small one rode along: one-line JSON in a command was read again from each of its braces (48 KB took 23 seconds). Left as they are, with README Known limits lines: files the same command makes, `git stage`, a `cd` in a function's body or a `Start-Job` block, and a setting named twice in a settings file.
+
+## 0.4.3: the data guard's read-only commands (2026-12-22)
+
+Every tool in `READ_ONLY_TOOLS` was looked up on GitHub on 2026-12-22: sf-mod-check 0.35.1, sf-save-health 0.8.3, sf-save-reader 0.7.0, sf-cut-check 0.3.2, sf-load-order 0.5.2, sf-patch-day 0.9.0, sf-pex-tools 0.5.1, sf-papyrus-ref 0.4.0, papyrus-log-check 0.6.2, sf-test-plan 0.6.1 and sf-log-collector 2.2.0. Their `--help` and `AGENTS.md` were read for what each command writes. Each added command also ran on made-up files, and the files in its input folder were the same before and after.
+
+| Command that wasn't listed | Writes | Listed now |
+| --- | --- | --- |
+| `sf-save-reader ships`, `outposts` | nothing (`--log` aside, as in every row) | yes |
+| `pex_compare.py summary` | nothing | yes |
+| `sf-papyrus-ref callers`, `compare`, `diff` | nothing | yes |
+| `sf-patch-day fingerprint` | nothing | yes |
+| `sf-patch-day creations` | its own copy of the game's catalog, in `%LOCALAPPDATA%\sf-patch-day` or where `--saved` says | yes, with `--saved` as an output option |
+| `sf-test-plan compare-builds`, `check-build` | nothing | yes |
+| `sf-papyrus-ref build-local`, `html` | a cache, a site | no |
+| `sf-papyrus-ref mcp` | nothing, but it is a server that Claude Code starts | no |
+| `sf-test-plan build`, `render`, `import`, `rules`, `edit`, `new`, `ngplus` | a page, `--assets` files, a results file, a rule file or a plan | no |
+| `sf-mod-check clean`, `patch`, `edit`, `ba2 extract` | a report, a plugin, files | no |
+| `sf-save-reader extract`, `ba2_extract.py extract`, `model_render.py` | a file, files, a picture | no |
+| `sf-cut-check spike` | nothing by its README, not run: it reads the whole game to test the tool itself | no |
+
+No command already on the list has gained an option that writes and isn't covered. sf-log-collector's program is `Collect-StarfieldTestLogs.ps1`, which isn't listed: it finds the game and the saves itself, and with `-GamePath` or `-SavesDir` on a guarded folder it is refused.
