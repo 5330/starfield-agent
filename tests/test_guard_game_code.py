@@ -1293,6 +1293,21 @@ class Release043Folders(CodeGuardCase):
         for command in (f"Start-Job {{ cd dist; {upload} }}", "if (Test-Path dist) { cd dist }; " + upload):
             self.refused(command, tool="PowerShell", contains="Starfield.esm")
 
+    def test_upload_after_calling_a_function_from_another_folder(self):
+        # the call makes the function's folder changes from the caller's folder, not from where the function was written
+        for folder, inside in ((".", "MyMod.esm"), ("dist", "MyMod.esm"), ("other", "Starfield.esm"),
+                               ("other/dist", "OldMars.esm")):
+            os.makedirs(os.path.join(self.repo, folder), exist_ok=True)
+            self.make_zip(os.path.join(folder, "MyMod.zip"), {inside: "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        for body, official in (("cd dist; make; cd ..", "Starfield.esm"), ("pushd dist; make; popd", "Starfield.esm"),
+                               ("(cd dist; make)", "Starfield.esm"), ("cd dist", "OldMars.esm")):
+            with self.subTest(body):
+                self.refused(f"build() {{ {body}; }}\ncd other\nbuild\n{upload}", contains=official)
+                self.allowed(f"build() {{ {body}; }}\nbuild\n{upload}")
+        self.refused(f"a() {{ cd dist; }}; b() {{ cd other; a; }}; b; {upload}", contains="OldMars.esm")
+        self.allowed(f"a() {{ cd other; }}; a() {{ ls; }}; a; {upload}")   # the later one counts
+
 
 class Release043PapyrusRef(CodeGuardCase):
     """0.4.3: which sf-papyrus-ref the papyrus_ref setting names, and how the guard asks it."""

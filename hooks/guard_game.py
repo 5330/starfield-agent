@@ -604,15 +604,30 @@ def inner_commands(part, names):
 def parts_with_cwd(command, cwd):
     """[(part, working folder for that part)], following cd (and cd -), Set-Location, chdir, and pushd or
     Push-Location with the popd or Pop-Location that goes back. A ) gives back the folder from before its (, and so
-    does the } of a function's body or of a block that runs somewhere else (BLOCKS). Calling the function moves."""
+    does the } of a function's body or of a block that runs somewhere else (BLOCKS). Calling the function makes its
+    folder changes again, from the folder it is called in."""
     parts, _ = split_command(command)
     out, here, before, stack, groups = [], cwd, cwd, [], []
-    blocks, functions, header = [], {}, None   # open braces; where a function ends up; a name whose { comes next
+    blocks, functions, header = [], {}, None   # open braces; each function's moves; a name whose { comes next
+    moved = []   # the folder changes that count here, as (command, folder)
+
+    def move(name, folder):
+        nonlocal here, before
+        if name in ("popd", "pop-location"):
+            if not stack:
+                return
+            here, before = stack.pop(), here
+        else:
+            if name in ("pushd", "push-location"):
+                stack.append(here)
+            here, before = cfg.open_path(folder, here) if folder else before, here
+        moved.append((name, folder))
+
     for part in parts:
         out.append((part, here))
         unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
-        groups += [(here, before)] * opened
+        groups += [(here, before, len(moved))] * opened
         closed, job, own = [], None, header if unquoted.startswith("{") else None
         header = None
         for m in BLOCKS.finditer(unquoted):
@@ -622,30 +637,30 @@ def parts_with_cwd(command, cwd):
             elif m.group() == "}":
                 closed += [blocks.pop()] if blocks else []
             elif m.group().endswith("{"):
-                blocks.append((here, before, own) if own or job == len(blocks) else None)
+                blocks.append((here, before, len(moved), own) if own or job == len(blocks) else None)
                 own = None
             else:
                 header = own
         moves = {*CD_COMMANDS, "popd", "pop-location", *functions}
-        for lead, name, args in inner_commands(part, moves) if functions or MOVES.search(part) else []:
+        for lead, name, args in inner_commands(part, moves) if any(functions.values()) or MOVES.search(part) else []:
             targets = [a for a, earlier in zip(args, ["", *args])
                        if not a.startswith("-") and earlier.lower() not in CD_VALUE_OPTIONS]
             if "(" in lead and opened <= 0:
                 continue   # x=$(cd dist): its brackets close in this part
-            if name in ("popd", "pop-location") and stack:
-                here, before = stack.pop(), here
+            if name in ("popd", "pop-location"):
+                move(name, None)
             elif name in CD_COMMANDS and here and (targets or args == ["-"]):
-                if name in ("pushd", "push-location"):
-                    stack.append(here)
-                here, before = cfg.open_path(targets[0], here) if targets else before, here
+                move(name, targets[0] if targets else None)
             elif name in functions:
-                here, before = functions[name], here
+                for step in functions[name]:
+                    move(*step)
         for _ in range(min(-opened, len(groups))):
-            here, before = groups.pop()
-        for block in filter(None, closed):
-            if block[2] and here != block[0]:
-                functions[program_and_args([block[2]])[0]] = here
-            here, before = block[:2]
+            here, before, kept = groups.pop()
+            del moved[kept:]
+        for here, before, kept, own in filter(None, closed):
+            if own:
+                functions[program_and_args([own])[0]] = moved[kept:]
+            del moved[kept:]
     return out
 
 

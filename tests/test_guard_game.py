@@ -1305,6 +1305,12 @@ class Release043Folders(GuardCase):
             with self.subTest(command):
                 self.allowed("PowerShell", self.bash(command), cwd=GAME_ROOT)
 
+    def test_calling_a_function_from_another_folder(self):
+        for body in ("cd Tools; cd ..", "pushd Tools; popd", "cd Tools; cd -"):
+            with self.subTest(body):   # cd - goes back to the game's folder
+                self.refused("Bash", self.bash(f"cd /c/Mods; f() {{ {body}; }}; cd -; f; rm -rf Data"), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("f() { pushd Tools; popd; }; cd /c/Mods; f; rm -rf Data"), cwd=GAME_ROOT)
+
     def test_guarded_name_right_before_a_bracket_or_redirection(self):
         with open(self.user_config, "w", encoding="utf-8") as f:
             json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
