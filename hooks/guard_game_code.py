@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
@@ -205,7 +206,7 @@ def check_zip(source, findings, names, shown, reads):
                 if wants_content(info.filename) and take_read(reads):
                     with z.open(info) as f:
                         check_head(f.read(HEAD_BYTES), findings, member)
-    except (OSError, zipfile.BadZipFile, RuntimeError, ValueError) as e:
+    except (OSError, EOFError, zipfile.BadZipFile, zlib.error, RuntimeError, ValueError) as e:
         findings.add("ask", shown, f"it could not be read as a zip ({e}), so its contents were not checked")
 
 

@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 ...
 ----------------------------------------------------------------------
-Ran 275 tests in 309.963s
+Ran 281 tests in 309.963s
 
 OK (skipped=2)
-selftest: 275 tests, OK
+selftest: 281 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -197,8 +197,12 @@ The settings file looks like this (leave out what you don't need):
 - `saves_dir`: a saves folder in an unusual place. It is guarded.
 - `extra_guarded`: more folders to guard, such as Vortex's staging folder (`%APPDATA%\Vortex\starfield\mods` unless
   you changed it) or Mod Organizer 2's `overwrite` folder.
-- `papyrus_ref`: the folder holding `sf_papyrus_ref.py`, for the MCP server and the official-script check.
+- `papyrus_ref`: the folder holding `sf_papyrus_ref.py`, for the MCP server and the official-script check. Name the
+  folder, not the file: the official-script check doesn't find the tool through a file's path.
 - `mod_manager`: `{"kind": "mo2" | "vortex" | "none", "path": ...}`, used by the skills.
+
+A path can hold an environment variable (`${VAR}/...` or `%VAR%\...`). The variable must be set when Claude Code
+starts: a folder whose variable isn't set is not guarded, and no message says so.
 
 With Mod Organizer 2, the real `Data` folder stays clean because MO2 shows the game a virtual one; the guard still
 covers the real one. With Vortex, you drop the finished zip onto Vortex yourself.
@@ -256,8 +260,9 @@ shows a note.
 ## Known limits
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
-- The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), one behind `sudo -u`, `env -u` or `wsl` without `--`, or a `git` alias when nothing in the command says add, commit or push (`git ci`).
-- The game-code guard doesn't read Bash here-documents or PowerShell here-strings: a quote or apostrophe inside one can hide a `git push` or `gh release` later in the same command. So can a PowerShell line that ends in a backslash (`dir C:\`). Run the upload as a command of its own.
+- The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), one behind `sudo -u`, `env -u` or `wsl` without `--`, `git subtree push`, `git submodule foreach`, or a `git` alias when nothing in the command says add, commit or push (`git ci`).
+- The game-code guard doesn't read Bash here-documents or PowerShell here-strings: a quote or apostrophe inside one can hide a `git push` or `gh release` later in the same command. So can a PowerShell line that ends in a backslash (`dir C:\`). Run the upload as a command of its own. The other way round, a line of such text that starts like a command (`git push`, `then git push`) is read as one, so the guard can ask about it or refuse it.
+- In PowerShell, the guards still read two things as Git Bash does: `/tmp/...` is the Windows temp folder, and a folder change inside `$( )` or `@( )` ends at the closing bracket. In Bash, they don't follow a `pushd` without a folder.
 - The guards don't know `Documents\My Games\Starfield\Data`, where the game keeps the Creations you download in its Creations menu. Add that folder to `extra_guarded` to guard it.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
 - An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.

@@ -1095,6 +1095,15 @@ class Release042CodeReviewRound3(CodeGuardCase):
         other = self.other_repo()
         self.refused(f'Set-Location "{other}" -ErrorAction Stop; git push', tool="PowerShell", contains="OldMars.esm")
 
+    def test_zip_with_damaged_text_asks(self):
+        path = os.path.join(self.repo, "MyMod.zip")
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("README.txt", "made-up text " * 200)
+        with open(path, "r+b") as f:
+            f.seek(30 + len("README.txt"))
+            f.write(b"\xff" * 8)
+        self.assertIn("could not be read as a zip", self.question("gh release upload v1 MyMod.zip"))
+
 
 if __name__ == "__main__":
     unittest.main()

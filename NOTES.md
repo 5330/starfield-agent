@@ -293,4 +293,8 @@ No guard bug found. 243 made-up commands (commit messages in here-documents, lin
 
 Two findings came from the same place: the game-code guard counted brackets by itself, next to the folder tracker (`parts_with_cwd`), which didn't know brackets at all. The tracker now follows a `cd` in brackets, in a `{ }` block or after a keyword, and a closing bracket gives back the folder from before it. The game-code guard's own counting and its "a cd in brackets" question are gone: it checks the upload in the folder the command goes to. Limits: Bash reads brackets as a subshell, PowerShell doesn't, and the tracker follows Bash; both branches of an `if` are read as if they ran.
 
-A `#` starts a comment only when no quote follows it on its line, because the guards' word splitter doesn't know escaped quotes. A comment with a quote in it therefore still counts as arguments, and git's error about them makes the guard ask.
+A `#` starts a comment only when no quote follows it on its line, because the guards' word splitter doesn't know escaped quotes in the command as written (since round 3 `shell_view` rewrites them, and the splitter reads that view too). A comment with a quote in it therefore still counts as arguments, and git's error about them makes the guard ask.
+
+## 0.4.2 code review, round 3 (2026-12-22)
+
+`shell_view` now writes an escaped quote inside "..." as `"'"'"`, which the word splitter and `split_command` read the way the shell does. On 4,000 random Bash commands the words of the view match what Bash prints, apart from `\\`, which the view keeps as two characters. Left as they are, with a README Known limits line: PowerShell's own reading of `/tmp` and of a folder change in `@( )`, a bare `pushd`, `git subtree push` and `git submodule foreach`.
