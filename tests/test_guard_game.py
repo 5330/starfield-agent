@@ -1188,6 +1188,12 @@ class Release042CodeReviewRound4(GuardCase):
             with self.subTest(command):
                 self.refused("Bash", self.bash(command), cwd=GAME_ROOT)
 
+    def test_set_location_with_an_option_before_the_folder(self):
+        for change in ("Set-Location -ErrorAction Stop Tools/Papyrus", "cd -EA Stop -Path Tools/Papyrus",
+                       "Push-Location -StackName mods Tools/Papyrus"):
+            with self.subTest(change):
+                self.refused("PowerShell", self.bash(change + "; Remove-Item ../../Data -Recurse"), cwd=GAME_ROOT)
+
 
 if __name__ == "__main__":
     unittest.main()

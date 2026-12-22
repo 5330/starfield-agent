@@ -477,6 +477,7 @@ def part_is_read_only(part, cwd, roots):
 
 GLOB_CHARS = re.compile(r"[*?\[]")
 CD_COMMANDS = ("cd", "set-location", "sl", "pushd", "push-location", "chdir")
+CD_VALUE_OPTIONS = ("-erroraction", "-ea", "-stackname")   # PowerShell's: the next word is not the folder
 # Folders that hold a guarded folder: deleting or moving one of them changes the guarded folder too.
 PARENT_TAILS = ("/data", "/starfield/data", "/content/data", "/starfield/content/data", "/saves",
                 "/starfield/saves", "/plugins.txt")
@@ -524,7 +525,8 @@ def parts_with_cwd(command, cwd):
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
         groups += [(here, before)] * opened
         for lead, name, args in inner_commands(part) if MOVES.search(part) else []:
-            targets = [a for a in args if not a.startswith("-")]
+            targets = [a for a, earlier in zip(args, ["", *args])
+                       if not a.startswith("-") and earlier.lower() not in CD_VALUE_OPTIONS]
             if "(" in lead and opened <= 0:
                 continue   # x=$(cd dist): its brackets close in this part
             if name in ("popd", "pop-location") and stack:
@@ -532,7 +534,6 @@ def parts_with_cwd(command, cwd):
             elif name in CD_COMMANDS and here and (targets or args == ["-"]):
                 if name in ("pushd", "push-location"):
                     stack.append(here)
-                # the first word: in Set-Location X -ErrorAction Stop the last one is an option's value
                 here, before = cfg.open_path(targets[0], here) if targets else before, here
         for _ in range(min(-opened, len(groups))):
             here, before = groups.pop()

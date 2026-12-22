@@ -1116,6 +1116,10 @@ class Release042CodeReviewRound4(CodeGuardCase):
         self.repo = os.path.dirname(self.other_repo())
         self.refused('{ cd "Other Mod" && git push; }', contains="OldMars.esm")
 
+    def test_folder_change_with_an_option_before_the_folder(self):
+        other = self.other_repo()
+        self.refused(f'Set-Location -ErrorAction Stop "{other}"; git push', tool="PowerShell", contains="OldMars.esm")
+
 
 if __name__ == "__main__":
     unittest.main()
