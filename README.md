@@ -240,6 +240,11 @@ wildcards, and refuses commands that name a guarded folder and run code inside t
 the game-code guard can't list the files a `git` command would send, it asks you instead of letting it through.
 A hook call the guards can't read (empty, no tool name, no command or path) is refused, never let through.
 
+The game-code guard also asks, and says how many it left out, when a command has more than 40 script names to look up,
+a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer.
+When it lets a command through but checked less than usual (no `sf-papyrus-ref`, or more than 300 text files), it
+shows a note.
+
 ## Known limits
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).

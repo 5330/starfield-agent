@@ -21,6 +21,7 @@ OWN_SCRIPT = "Scriptname MyMod_QuestScript extends Quest\n\nFunction Log(string 
 CHAMPOLLION = ";/ Decompiled by Champollion V1.0.1\nSource   : SomeScript.psc\n/;\nScriptName SomeScript extends Quest\n"
 GHIDRA = ("/* WARNING: Could not recover jumptable at 0x1400 */\n\nundefined8 FUN_14012ab30(longlong param_1)\n"
           "{\n  FUN_1401bc220(DAT_145e3a0b8);\n  return 0;\n}\n")
+NOT_FOUND = "print(sys.argv[2] + ': no script by that name in the official list.'); sys.exit(1)\n"
 NOTES_ABOUT_GHIDRA = "# Notes\n\nI used Ghidra to read the format of the save header; the field list is below.\n"
 
 
@@ -48,11 +49,11 @@ class CodeGuardCase(unittest.TestCase):
                     if not k.startswith(("SFMOD_", "SF_PAPYRUS_REF", "CLAUDE_PLUGIN_OPTION_", "CLAUDE_PROJECT_DIR"))}
         self.env["SFMOD_USER_CONFIG"] = os.path.join(self.tmp.name, "user.json")
         self.env["CLAUDE_PROJECT_DIR"] = self.repo
-        # A stand-in for sf-papyrus-ref: `script <name>` exits 0 for "ObjectReference", else 1.
+        # A stand-in for sf-papyrus-ref: `script <name>` exits 0 for "ObjectReference", else prints NOT_FOUND, exits 1.
         fake = os.path.join(self.tmp.name, "fakeref")
         os.makedirs(fake)
         with open(os.path.join(fake, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
-            f.write("import sys\nsys.exit(0 if sys.argv[1:3] == ['script', 'ObjectReference'] else 1)\n")
+            f.write("import sys\nif sys.argv[1:3] != ['script', 'ObjectReference']:\n    " + NOT_FOUND)
         self.fake_ref = fake
 
     def tearDown(self):
@@ -167,6 +168,7 @@ class AddsAndPushes(CodeGuardCase):
         self.refused("git add Quick.sfs && git commit -m x")
 
     def test_add_own_files_allowed(self):
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.write("Scripts/Source/MyMod_QuestScript.psc", OWN_SCRIPT)
         self.allowed("git add -A")
 
@@ -178,6 +180,7 @@ class AddsAndPushes(CodeGuardCase):
         self.refused("git push -u origin main", contains="in commit")
 
     def test_push_clean_history_allowed(self):
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.stage("Scripts/Source/MyMod_QuestScript.psc", OWN_SCRIPT)
         git(self.repo, "commit", "-q", "-m", "script")
         self.allowed("git push origin main")
@@ -594,7 +597,7 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         # the command as written and as Bash reads it (do\ne is done) share one cache of sf-papyrus-ref answers
         calls = os.path.join(self.tmp.name, "calls.txt")
         with open(os.path.join(self.fake_ref, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
-            f.write(f"import sys\nopen({calls!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nsys.exit(1)\n")
+            f.write(f"import sys\nopen({calls!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n" + NOT_FOUND)
         self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
         self.allowed("git add Scripts/Source/MyMod_Thing.psc; echo do\\ne")
@@ -739,6 +742,94 @@ class Release042Paths(CodeGuardCase):
                         'gh release create v1 dist/MyMod.zip --notes "$(cat <<\'EOF\'\nAdds a "very new fast" mode.\n'
                         'EOF\n)"'):
             self.allowed(command)
+
+
+class Release042Unchecked(CodeGuardCase):
+    """0.4.2: a limit or a failed lookup that leaves something unchecked asks, and notes reach the user."""
+    make_zip = Releases.make_zip
+
+    def question(self, command):
+        code, out, err = self.run_guard(command)
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out, f"`{command}` passed without a word")
+        answer = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(answer["permissionDecision"], "ask")
+        return answer["permissionDecisionReason"]
+
+    def test_scripts_over_the_lookup_limit_ask(self):
+        # an official name that sorts after 45 of the mod's own scripts was never looked up
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
+        for i in range(40):
+            self.write(f"Scripts/Source/MYM_Script{i:02}.psc", OWN_SCRIPT)
+        self.allowed("git add .")
+        for i in range(40, 45):
+            self.write(f"Scripts/Source/MYM_Script{i:02}.psc", OWN_SCRIPT)
+        self.write("Scripts/Source/ObjectReference.psc", OWN_SCRIPT)
+        reason = self.question("git add .")
+        self.assertIn("6 .psc name(s) not checked", reason)
+        self.assertIn("MYM_Script40", reason)
+        git(self.repo, "add", ".")
+        self.assertIn("6 .psc name(s) not checked", self.question("git commit -m scripts"))
+
+    def test_lookup_without_a_clear_answer_asks(self):
+        # a crash exits 1 too, so exit 1 means "not official" only with sf-papyrus-ref's own words
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
+        self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
+        for body in ("raise RuntimeError('damaged data')\n", "import sys\nsys.exit(2)\n"):
+            with open(os.path.join(self.fake_ref, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
+                f.write(body)
+            reason = self.question("git add Scripts")
+            self.assertIn("1 .psc name(s) not checked", reason)
+            self.assertIn("MyMod_Thing", reason)
+
+    def test_zip_over_the_member_limit_asks(self):
+        members = {f"Data/Textures/t{i:04}.dds": "" for i in range(5000)}
+        self.make_zip("Full.zip", members)
+        self.allowed("gh release create v1 Full.zip")
+        self.make_zip("Big.zip", {**members, "Data/Starfield.esm": "x"})
+        self.assertIn("1 of its 5001 were not checked", self.question("gh release create v1 Big.zip"))
+
+    def test_wildcard_over_the_match_limit_asks(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game_code as g
+        for name in ("a.dds", "b.dds", "c.dds"):
+            self.write(name, "x")
+        old = getattr(g, "MAX_MATCHES", None)
+        try:
+            for limit, asked in ((3, []), (2, ["1 of its 3 were not checked"])):
+                g.MAX_MATCHES = limit
+                findings = g.Findings()
+                g.check_command("gh release upload v1 *.dds", self.repo, {}, findings, "Bash")
+                self.assertEqual(len(findings.asked), len(asked), findings.asked)
+                for text in asked:
+                    self.assertIn(text, findings.asked[0])
+        finally:
+            g.MAX_MATCHES = old
+
+    def test_note_shown_when_the_command_is_allowed(self):
+        self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
+        self.env["PATH"] = os.pathsep.join(
+            d for d in self.env["PATH"].split(os.pathsep)
+            if not any(os.path.exists(os.path.join(d, n)) for n in ("sf_papyrus_ref.py", "sf-papyrus-ref")))
+        code, out, err = self.run_guard("git add Scripts")
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(out, "the note was not shown")
+        answer = json.loads(out)
+        self.assertIn("checked by folder only", answer["systemMessage"])
+        self.assertNotIn("hookSpecificOutput", answer)   # no decision: the normal permissions apply
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe runs .cmd and .bat files on Windows only")
+    def test_batch_wrapper_on_path_never_run(self):
+        # cmd.exe would read the & in a script's file name as the start of a second command
+        tools = os.path.join(self.tmp.name, "wrappers")
+        os.makedirs(tools)
+        for name in ("sf-papyrus-ref.cmd", "sf-papyrus-ref.bat"):
+            with open(os.path.join(tools, name), "w") as f:
+                f.write('@echo off\necho ran> "%~dp0RAN"\nexit /b 1\n')
+        self.env["PATH"] = tools + os.pathsep + self.env["PATH"]
+        self.write("Scripts/Source/x&y.psc", OWN_SCRIPT)
+        self.run_guard("git add Scripts")
+        self.assertFalse(os.path.exists(os.path.join(tools, "RAN")), "the batch file was run")
 
 
 if __name__ == "__main__":

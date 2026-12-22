@@ -176,17 +176,20 @@ def load_settings(cwd=None):
     return settings, sources, problems
 
 
-def safe_which(names, cwd=None):
+def safe_which(names, cwd=None, batch=True):
     """Find a program on PATH like shutil.which, but never in the current folder (Windows' shutil.which looks
     there first), in a relative PATH entry or inside the project, so a cloned repo can't plant one. A session started
-    in the home folder (or above it) blocks only that folder itself, so per-user installs under home stay usable."""
+    in the home folder (or above it) blocks only that folder itself, so per-user installs under home stay usable.
+    batch=False skips .cmd and .bat files: cmd.exe runs those, and it reads an & in an argument (a file name from a
+    cloned repo) as the start of a second command."""
     blocked = [p for p in (cwd, os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR")) if p]
     blocked = [os.path.normcase(os.path.abspath(p)).rstrip("\\/") for p in blocked]
     home = os.path.normcase(os.path.abspath(os.path.expanduser("~"))).rstrip("\\/")
     whole = [b for b in blocked if not (home == b or home.startswith(b + os.sep))]
     exts = [""]
     if os.name == "nt":
-        exts = [""] + [e for e in (os.environ.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";") if e]
+        exts = [""] + [e for e in (os.environ.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";")
+                       if e and (batch or e.lower() not in (".bat", ".cmd"))]
     for folder in (os.environ.get("PATH") or "").split(os.pathsep):
         folder = folder.strip().strip('"')
         if not folder or not os.path.isabs(folder):

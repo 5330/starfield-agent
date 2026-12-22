@@ -14,7 +14,8 @@ and then:
 - lets everything else through (exit 0).
 
 Zips are opened and their members checked, whether they are on disk (git add, gh) or in git (commit, push). When the
-files can't be listed or a zip can't be read, it asks instead of letting the command through.
+files can't be listed, a zip can't be read, or a limit leaves something unchecked (MAX_LOOKUPS, MAX_ZIP_MEMBERS,
+MAX_MATCHES), it asks instead of letting the command through. Notes on an allowed command are shown to the user.
 
 It only reads: `git diff`, `git log`, `git ls-files`, `git for-each-ref`, `git cat-file` and `git add --dry-run`
 (push revisions go after --end-of-options, so a refspec can't become a git option). It never runs the command
@@ -59,6 +60,8 @@ GHIDRA_TYPES = re.compile(r"\bundefined[1248]?\b")
 HEAD_BYTES = 4096
 MAX_CONTENT_READS = 300
 MAX_LOOKUPS = 40
+MAX_ZIP_MEMBERS = 5000
+MAX_MATCHES = 5000
 
 
 class Findings:
@@ -72,7 +75,10 @@ class Findings:
 # --------------------------------------------------------------------------------------------- the checks
 
 class PapyrusNames:
-    """Asks sf-papyrus-ref whether a script name is official (`script <name>`: exit 0 found, 1 not found)."""
+    """Asks sf-papyrus-ref whether a script name is official (`script <name>`: exit 0 found, 1 not found). Names it
+    was not asked about (over MAX_LOOKUPS) or gave no clear answer for are kept, so check_command can ask."""
+
+    NOT_FOUND = b"no script by that name"   # what it prints for an unknown name; a crash also exits 1
 
     def __init__(self, settings, cwd=None):
         self.cmd = None
@@ -86,10 +92,11 @@ class PapyrusNames:
             if found:
                 self.cmd = [sys.executable, "-I", found]
             else:
-                found = cfg.safe_which(["sf-papyrus-ref"], cwd)
+                found = cfg.safe_which(["sf-papyrus-ref"], cwd, batch=False)
                 if found:
                     self.cmd = [found]
-        self.cache, self.lookups, self.missing_used = {}, 0, False
+        self.cache, self.missing_used = {}, False
+        self.over_limit, self.unanswered = {}, {}   # lower-case name: the name as written
 
     def is_official(self, name):
         if not self.cmd:
@@ -98,16 +105,31 @@ class PapyrusNames:
         key = name.lower()
         if key in self.cache:
             return self.cache[key]
-        if self.lookups >= MAX_LOOKUPS:
+        if len(self.cache) >= MAX_LOOKUPS:
+            self.over_limit[key] = name
             return None
-        self.lookups += 1
+        result = None
         try:
             proc = subprocess.run(self.cmd + ["script", name], capture_output=True, timeout=20)
-            result = True if proc.returncode == 0 else False if proc.returncode == 1 else None
+            if proc.returncode == 0:
+                result = True
+            elif proc.returncode == 1 and self.NOT_FOUND in proc.stdout:
+                result = False
         except (OSError, subprocess.SubprocessError):
-            result = None
+            pass
+        if result is None:
+            self.unanswered[key] = name
         self.cache[key] = result
         return result
+
+    def ask_about_unchecked(self, findings):
+        for names, why in ((self.over_limit, f"the guard looks up at most {MAX_LOOKUPS} script names per command; "
+                                             "adding and committing the scripts in smaller groups checks them all"),
+                           (self.unanswered, "sf-papyrus-ref gave no clear answer; run its script command with that "
+                                             "name to see why")):
+            if names:
+                findings.add("ask", f"{len(names)} .psc name(s) not checked against the official scripts "
+                             f"(the first is {next(iter(names.values()))})", why)
 
 
 def check_name(path, findings, names, shown=None):
@@ -169,7 +191,11 @@ def check_zip(source, findings, names, shown, reads):
     A zip that can't be read is asked about, because its members went unchecked."""
     try:
         with zipfile.ZipFile(source) as z:
-            for info in z.infolist()[:5000]:
+            members = z.infolist()
+            if len(members) > MAX_ZIP_MEMBERS:
+                findings.add("ask", shown, f"the guard checks at most {MAX_ZIP_MEMBERS} files in a zip, so "
+                             f"{len(members) - MAX_ZIP_MEMBERS} of its {len(members)} were not checked")
+            for info in members[:MAX_ZIP_MEMBERS]:
                 member = f"{shown} -> {info.filename}"
                 if check_name(info.filename, findings, names, member) or info.is_dir():
                     continue
@@ -537,7 +563,7 @@ def expand_files(name, here):
     nothing matches, as Bash does)."""
     import glob
     path = cfg.open_path(name, here)
-    found = sorted(glob.glob(path))[:5000] if GLOB_CHARS.search(name) else []
+    found = sorted(glob.glob(path)) if GLOB_CHARS.search(name) else []
     top = os.path.join(here, "")
     return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(path, name)]
 
@@ -582,7 +608,7 @@ def check_command(command, cwd, settings, findings, tool=""):
     """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings.
     PowerShell's curly quotes are straightened for both (guard_game.ps_quotes)."""
     command = ps_quotes(command, tool)
-    _GIT["path"] = cfg.safe_which(["git"], cwd)
+    _GIT["path"] = cfg.safe_which(["git"], cwd, batch=False)
     names = PapyrusNames(settings, cwd)   # one lookup cache for both passes
     _check_command_once(command, cwd, findings, names)
     view = shell_view(command, tool)
@@ -596,8 +622,9 @@ def check_command(command, cwd, settings, findings, tool=""):
             if not any(why in a for a in later):
                 earlier = [a for a in earlier if why not in a]
         findings.asked[:] = earlier + later
+    names.ask_about_unchecked(findings)
     if names.missing_used:
-        findings.notes.append("sf-papyrus-ref is not installed, so .psc files were checked by folder only")
+        findings.notes.append("sf-papyrus-ref was not found, so .psc files were checked by folder only")
     for lst in (findings.refused, findings.asked, findings.notes):
         lst[:] = list(dict.fromkeys(lst))
 
@@ -654,7 +681,11 @@ def _check_command_once(command, cwd, findings, names):
                              "name the file instead")
             must_exist = upload_names(sub, part)
             for f in gh_files(sub, args):
-                for path, shown in expand_files(f, here):
+                matches = expand_files(f, here)
+                if len(matches) > MAX_MATCHES:
+                    findings.add("ask", f, f"the guard checks at most {MAX_MATCHES} files per wildcard, so "
+                                 f"{len(matches) - MAX_MATCHES} of its {len(matches)} were not checked")
+                for path, shown in matches[:MAX_MATCHES]:
                     check_local_file(path, findings, names, shown, reads)
                     if f in must_exist and not os.path.isfile(path):
                         findings.add("ask", shown, f"{MISSING}, so it was not checked; if this same command makes "
@@ -701,7 +732,8 @@ def main():
         sys.exit(2)
 
     # File names and notes come from the project: print each on one line, controls escaped.
-    notes = ("\nNotes: " + "; ".join(cfg.one_line(n) for n in findings.notes)) if findings.notes else ""
+    note_text = "; ".join(cfg.one_line(n) for n in findings.notes)
+    notes = "\nNotes: " + note_text if note_text else ""
     findings.refused = [cfg.one_line(r) for r in findings.refused]
     findings.asked = [cfg.one_line(r) for r in findings.asked]
     if findings.refused:
@@ -714,10 +746,12 @@ def main():
     if findings.asked:
         reason = ("starfield-agent game-code guard: please confirm. These files may hold decompiled game code or "
                   "could not be checked, and game code must never be shared:\n- " + "\n- ".join(findings.asked[:20])
-                  + "\nAllow only if you wrote them yourself." + notes)
+                  + ("\n- ..." if len(findings.asked) > 20 else "") + "\nAllow only if you wrote them yourself." + notes)
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
                                                  "permissionDecisionReason": reason}}))
         sys.exit(0)
+    if note_text:   # no decision: the command goes through the normal permissions, and the user sees the notes
+        print(json.dumps({"systemMessage": "starfield-agent game-code guard: " + note_text}))
     sys.exit(0)
 
 
