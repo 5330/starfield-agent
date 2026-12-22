@@ -260,10 +260,13 @@ def drive_path(path):
 
 def open_path(name, here):
     """A path from a command as the guard itself can open it: expanded, a Git Bash or WSL drive path turned into
-    C:/... on Windows (elsewhere /mnt/c is a real folder), and joined to `here`, the folder the command runs in."""
+    C:/... on Windows (elsewhere /mnt/c is a real folder), Git Bash's /tmp into the Windows temp folder, and joined to
+    `here`, the folder the command runs in."""
     path = expand(name, here)
     if os.name == "nt":
         path = drive_path(path)
+        if re.match(r"^/tmp(/|$)", path) and os.environ.get("TEMP"):
+            path = os.environ["TEMP"] + path[4:]
     return path if os.path.isabs(path) or re.match(r"^[A-Za-z]:", path) else os.path.join(here, path)
 
 

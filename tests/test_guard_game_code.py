@@ -1016,6 +1016,15 @@ class Release042CodeReviewRound2(CodeGuardCase):
                         "cat Actor.psc | gh gist create 2>&1 | tail -1", "gh gist create < Actor.psc"):
             self.assertIn("standard input", self.question(command), command)
 
+    def test_git_bash_tmp(self):
+        self.env["TEMP"] = self.tmp.name
+        zip_file(os.path.join(self.tmp.name, "MyMod.zip"), {"MyMod.esm": "x"})
+        zip_file(os.path.join(self.tmp.name, "Bad.zip"), {"Starfield.esm": "x"})
+        self.allowed("gh release upload v1 /tmp/MyMod.zip")
+        self.refused("gh release upload v1 /tmp/Bad.zip", contains="Starfield.esm")
+        self.other_repo()
+        self.refused('cd "/tmp/Other Mod" && git push', contains="OldMars.esm")
+
 
 if __name__ == "__main__":
     unittest.main()
