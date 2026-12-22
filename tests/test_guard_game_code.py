@@ -1342,6 +1342,14 @@ class Release043Folders(CodeGuardCase):
         self.allowed(f"cat > a.sh <<EOF && cd dist\ncd ..\nEOF\n{upload}")   # and one on the line that starts it
         self.allowed(f"bash <<EOF\ncd dist\n{upload}\nEOF")
 
+    def test_upload_after_a_script_with_a_function_of_the_same_name(self):
+        self.make_zip("MyMod.zip", {"Starfield.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"MyMod.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        script = "cat > build.sh <<'EOF'\ntest() {\n  cd dist\n}\ntest\nEOF\n"
+        self.refused(f"{script}test -f build.sh && {upload}", contains="Starfield.esm")
+        self.allowed(f"test() {{ cd dist; }}\n{script}test\n{upload}")   # the shell's own function still counts
+
     def test_folder_limits_named_in_the_readme(self):
         """Known limits: the guard checks the wrong folder here, so it doesn't see the official file."""
         for folder in (".", "dist", "other"):

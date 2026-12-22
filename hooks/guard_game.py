@@ -653,9 +653,9 @@ def parts_with_cwd(command, cwd):
 
     for number, part in enumerate(parts):
         if number in after_text:
-            here, before, stack, groups, blocks, moved = after_text[number]
+            here, before, stack, groups, blocks, moved, functions = after_text[number]
         if number in texts:
-            after_text[texts[number]] = here, before, stack[:], groups[:], blocks[:], moved[:]
+            after_text[texts[number]] = here, before, stack[:], groups[:], blocks[:], moved[:], functions.copy()
         out.append((part, here))
         unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "_", part)   # not "": if ("$x") { is no function named if
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
