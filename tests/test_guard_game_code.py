@@ -1427,6 +1427,16 @@ class Release043Text(CodeGuardCase):
                 self.allowed(text + " | Set-Content a.md\ngit add notes.txt", tool="PowerShell")
                 self.allowed(f"gh release create v1 MyMod.zip --notes {text}", tool="PowerShell")
 
+    def test_upload_after_a_powershell_line_that_ends_in_a_backslash(self):
+        for line in ("dir C:\\", "cd .\\", "dir C:\\ | sort # C:\\"):
+            with self.subTest(line):
+                self.refused(line + "\ngit add OldMars.esm", tool="PowerShell", contains="OldMars.esm")
+
+    def test_other_lines_that_end_in_a_backslash(self):
+        self.allowed("dir C:\\\ngit add notes.txt", tool="PowerShell")
+        self.allowed("dir C:\\\r\ngit add `\n notes.txt", tool="PowerShell")
+        self.refused("git add \\\n  OldMars.esm", contains="OldMars.esm")   # Bash's line continuation
+
 
 if __name__ == "__main__":
     unittest.main()

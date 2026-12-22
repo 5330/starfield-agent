@@ -1336,6 +1336,10 @@ class Release043Text(GuardCase):
         self.allowed("Bash", self.bash("cat > a.md <<'EOF'\nIt's done\nEOF\ncd Tools\nrm -rf Data"))
         self.allowed("PowerShell", self.bash("@'\nIt's done\n'@ | Set-Content a.md\ncd Tools\nRemove-Item -Recurse Data"))
 
+    def test_folder_change_after_a_powershell_line_that_ends_in_a_backslash(self):
+        self.refused("PowerShell", self.bash("dir C:\\\ncd Tools\nRemove-Item -Recurse ../Data"), cwd=GAME_ROOT)
+        self.allowed("PowerShell", self.bash("dir C:\\\ndir Data\\\ndir Tools"), cwd=GAME_ROOT)
+
 
 if __name__ == "__main__":
     unittest.main()

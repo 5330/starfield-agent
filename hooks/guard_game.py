@@ -452,6 +452,8 @@ def shell_view(command, tool):
             if document and command[i - 1:i] != "<":
                 documents.append((document[1], document[2] or document[3] or document[4]))
             out.append(c)
+            if c == "\\" and esc == "`" and command[i + 1:i + 2] == "\n":
+                out.append(" ")   # dir C:\ ends here in PowerShell; split_command knows Bash's line continuation
         i += 1
     return "".join(out)
 
