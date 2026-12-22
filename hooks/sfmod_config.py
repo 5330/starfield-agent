@@ -50,6 +50,7 @@ GUARDED_SHAPES = [
     ("the game's Data folder (Steam)", re.compile(r"/steamapps/common/starfield/data" + _END)),
     ("the game's Data folder (Game Pass)", re.compile(r"/xboxgames/starfield/content/data" + _END)),
     ("the Starfield saves folder", re.compile(r"/my games/starfield/saves" + _END)),
+    ("the Data folder in Documents (downloaded Creations)", re.compile(r"/my games/starfield/data" + _END)),
     ("the Game Pass save container", re.compile(r"/packages/bethesdasoftworks\.projectgold_")),
     ("the game's Plugins.txt", re.compile(r"/appdata/local/starfield/plugins\.txt" + _END)),
     ("the game's ContentCatalog.txt", re.compile(r"/appdata/local/starfield/contentcatalog\.txt" + _END)),

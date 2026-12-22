@@ -90,8 +90,9 @@ matching skill by itself.
 
 Two hooks run before every file edit and shell command:
 
-- **The Data and saves guard** refuses any change to the game's `Data` folder, the saves folder, `Plugins.txt` and
-  `ContentCatalog.txt`. Plain reading commands and the read-only modes of the modding tools still work there.
+- **The Data and saves guard** refuses any change to the game's `Data` folder, the `Data` folder in Documents (where
+  the game keeps downloaded Creations), the saves folder, `Plugins.txt` and `ContentCatalog.txt`. Plain reading
+  commands and the read-only modes of the modding tools still work there.
 - **The game-code guard** refuses `git add`, `git commit`, `git push`, `gh release`, `gh gist` and
   `gh repo create --push` when they would carry
   official plugins or archives, the game or Creation Kit executables, official script sources, saves, sf-mod-check
@@ -155,7 +156,8 @@ ones are missing and how to get each one. Versions are the ones the skills were 
 
 The guard knows the usual folders by their shape, wherever they are: any Steam library's
 `steamapps\common\Starfield\Data`, Game Pass `XboxGames\Starfield\Content\Data` on any drive,
-`Documents\My Games\Starfield\Saves` (also under OneDrive and in a Proton prefix), the Game Pass save container
+`Documents\My Games\Starfield\Saves` and `Documents\My Games\Starfield\Data`, where the game keeps the Creations you
+download in its Creations menu (both also under OneDrive and in a Proton prefix), the Game Pass save container
 `%LOCALAPPDATA%\Packages\BethesdaSoftworks.ProjectGold_*`, and `%LOCALAPPDATA%\Starfield\Plugins.txt`. Settings are
 only needed for a moved install, for extra folders, and to name the sf-papyrus-ref folder.
 
@@ -277,7 +279,6 @@ shows a note.
 - The guards follow every folder change as if it worked: after a `cd` that fails, or after `cd A || cd B`, they check the next command in a folder the shell isn't in. So they do after a `cd` in a function's body or in a block for another program (`Start-Job { cd C:\Mods }`). A `popd` after a `pushd` in brackets goes back to the wrong folder too.
 - With a closing bracket right after its name, as in `(ls && rm -r overwrite)`, the shell guard can miss a folder from `extra_guarded` or a wildcard.
 - The game-code guard doesn't see `GIT_DIR` set inside brackets, or `GIT_INDEX_FILE`.
-- The guards don't know `Documents\My Games\Starfield\Data`, where the game keeps the Creations you download in its Creations menu. Add that folder to `extra_guarded` to guard it.
 - When a settings file names the same setting twice, only the last one counts, and no message says so. Put all folders in one `extra_guarded` list.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
 - An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.

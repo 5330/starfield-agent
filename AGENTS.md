@@ -6,7 +6,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 
 1. starfield-agent is a Claude Code plugin (and its own plugin marketplace) for Starfield mod authors.
 2. It adds fourteen skills: `setup`, `new-mod`, `build-mod`, `rebuild-mod`, `evaluate-mod`, `test-plan`, `log-review`, `release-check`, `patch-day`, `load-order`, `conflict-patch`, `logging-rules`, `game-code-rules` and `wrap-up`. They are called as `/starfield-agent:<skill>`, and Claude Code also loads them when a task matches.
-3. It adds two PreToolUse hooks (`claude plugin details` counts hook events, so it shows them as `Hooks (1)  PreToolUse`): `guard_game.py` (refuses changes to the game's `Data` folder, the saves folder, `Plugins.txt` and `ContentCatalog.txt`) and `guard_game_code.py` (refuses `git add|commit|push`, `gh release create|upload`, `gh gist create|edit` and `gh repo create --push` that would carry Bethesda's files or code).
+3. It adds two PreToolUse hooks (`claude plugin details` counts hook events, so it shows them as `Hooks (1)  PreToolUse`): `guard_game.py` (refuses changes to the game's `Data` folder, `Documents\My Games\Starfield\Data`, the saves folder, `Plugins.txt` and `ContentCatalog.txt`) and `guard_game_code.py` (refuses `git add|commit|push`, `gh release create|upload`, `gh gist create|edit` and `gh repo create --push` that would carry Bethesda's files or code).
 4. It registers one MCP server, `papyrus-ref`, which runs sf-papyrus-ref when it is installed and a help-only stub when it is not.
 5. Use it when the user makes, rebuilds, evaluates, tests or releases Starfield mods with Claude Code. Don't use it for other games.
 

@@ -20,6 +20,10 @@ OTHER_LIBRARY_DATA = r"E:\SteamLibrary\steamapps\common\Starfield\Data"
 GAMEPASS_DATA = r"D:\XboxGames\Starfield\Content\Data"
 SAVES = r"C:\Users\Someone\Documents\My Games\Starfield\Saves"
 ONEDRIVE_SAVES = r"C:\Users\Someone\OneDrive\Documents\My Games\Starfield\Saves"
+DOCUMENTS_DATA = ("C:/Users/Someone/Documents/My Games/Starfield/Data",
+                  "C:/Users/Someone/OneDrive/Documents/My Games/Starfield/Data",
+                  "/home/someone/.steam/steam/steamapps/compatdata/1716740/pfx/drive_c/users/steamuser/Documents/"
+                  "My Games/Starfield/Data")   # usual, OneDrive, Proton
 GAMEPASS_SAVES = r"C:\Users\Someone\AppData\Local\Packages\BethesdaSoftworks.ProjectGold_3275kfvn8vcwc\SystemAppData\wgs"
 PLUGINS_TXT = r"C:\Users\Someone\AppData\Local\Starfield\Plugins.txt"
 PROJECT = r"C:\Users\Someone\Mods\MyMod"
@@ -76,6 +80,26 @@ class FileTools(GuardCase):
 
     def test_write_into_gamepass_saves_refused(self):
         self.refused("Write", {"file_path": GAMEPASS_SAVES + r"\container.1", "content": "x"})
+
+    def test_documents_data_refused(self):
+        # 0.4.3: the Data folder beside the saves, where the game keeps downloaded Creations
+        for folder in DOCUMENTS_DATA:
+            err = self.refused("Write", {"file_path": folder + "/MyMod.esm", "content": "x"})
+            self.assertIn("downloaded Creations", err)
+        folder = DOCUMENTS_DATA[0]
+        self.refused("Bash", self.bash(f'rm "{folder}/MyMod.esm"'))
+        self.refused("Bash", self.bash(f'cd "{folder}/.." && rm -rf Data'))
+        self.refused("PowerShell", self.bash(f'Copy-Item MyMod.esm "{folder}"'))
+
+    def test_beside_documents_data_allowed(self):
+        # reading that folder, and the game's settings and log files next to it, as before
+        folder = DOCUMENTS_DATA[0]
+        self.allowed("Bash", self.bash(f'ls "{folder}"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check check "{folder}/MyMod.esm"'))
+        beside = folder.rsplit("/", 1)[0]
+        self.allowed("Write", {"file_path": beside + "/StarfieldCustom.ini", "content": "x"})
+        self.allowed("Write", {"file_path": beside + "/DataNotes.txt", "content": "x"})
+        self.allowed("Bash", self.bash(f'rm "{beside}/Logs/Script/Papyrus.0.log"'))
 
     def test_edit_plugins_txt_refused(self):
         self.refused("Edit", {"file_path": PLUGINS_TXT, "old_string": "a", "new_string": "b"})

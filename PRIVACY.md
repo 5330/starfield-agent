@@ -29,8 +29,8 @@ read before you ask, and keep your own private notes and saves out of the projec
   called starfield-modding: the project's `.claude\starfield-modding.json` and your own `starfield-modding.json`
   next to the new file. The variable `SFMOD_USER_CONFIG`, when set, names one file that replaces both of your own.
 - For each command or file edit the assistant is about to make, the hooks read the command text and the file paths.
-  They check whether it touches a guarded folder: the game's `Data` folder, the saves folder, `Plugins.txt`,
-  `ContentCatalog.txt` and any folder you add.
+  They check whether it touches a guarded folder: the game's `Data` folder, the `Data` folder in Documents, the
+  saves folder, `Plugins.txt`, `ContentCatalog.txt` and any folder you add.
 - Before a `git add`, `git commit`, `git push`, `gh release create` or `upload`, `gh gist create` or `edit`, or
   `gh repo create --push`, the game-code guard lists the files that command would carry, including those inside a
   `.zip`. It reads the first 4,096 bytes of the text files, to see whether they hold decompiled game code.
