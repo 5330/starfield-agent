@@ -1250,6 +1250,16 @@ class Release043Uploads(CodeGuardCase):
             self.allowed(command)
         self.allowed("git add `\n  notes.txt", tool="PowerShell")   # there it continues the line
 
+    def test_upload_after_a_here_document_with_a_code_span_that_ends_in_an_equals_sign(self):
+        text = "cat > notes.md <<'EOF'\nSet `export FOO=` first.\nEOF\n"
+        os.makedirs(os.path.join(self.repo, "dist"))
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"Starfield.esm": "x"})
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        self.refused(text + "cd dist\necho `date`\n" + upload, contains="Starfield.esm")
+        self.assertIn("inside another command", self.question(text + "out=`git push`"))
+        self.allowed(text + "echo `date`\n" + upload)
+
     def test_files_from_a_powershell_list_ask(self):
         for command in ("gh release create v1 @files", "gh release upload v1 @files --clobber", "gh gist create @files",
                         "gh release create v1 --notes 'Fixes' @files", "$files = 'a.zip', 'b.zip'; gh release create v1 @files",
@@ -1334,10 +1344,14 @@ class Release043Folders(CodeGuardCase):
         self.refused("cd dist; " + dist, contains="Starfield.esm")
         for command in ("pushd other; back() { popd; }; popd; " + here, "back() { popd; }; pushd other; back; " + here,
                         "build() { cd dist; }; build | tee log.txt; " + here, "build() { cd dist; }; build & " + here,
+                        "(cd dist && git commit -F - <<'EOF'\n1) First\nEOF\n" + dist + ")",
+                        "cat <<A <<B\nx\nA\ncd dist\nB\n" + here,
+                        "cat > b.bat <<'EOF'\ncd dist\nset OUT=C:\\Mods\\\nEOF\n" + here,
                         f"send() {{\n  {dist}\n}}\ncd dist\nsend"):
             with self.subTest(command):
                 self.allowed(command)
         for command in ("function global:Go { cd dist }; Go; " + dist, "1..3 | % -Parallel { cd dist }; " + here,
+                        "Invoke-Command -ScriptBlock { cd dist; ls } -ComputerName pc; " + here,
                         "Invoke-Command pc { cd dist }; " + here, "$b = { cd dist }; " + here):
             with self.subTest(command):
                 self.allowed(command, tool="PowerShell")
@@ -1499,6 +1513,7 @@ class Release043Text(CodeGuardCase):
         """Known limits: the guard says nothing about these uploads."""
         for command in ("export out=$(git add OldMars.esm)", "f() { local out=$(git add OldMars.esm); }; f",
                         "out+=$(git add OldMars.esm)",
+                        "echo \"$(sed \"s/a/b/\" <<'EOF'\nSay \"it's\nEOF\n)\"\ngit add OldMars.esm",
                         "n=\"$((1<<20))\"; cat > a.md <<EOF\nIt's\nEOF\ngit add OldMars.esm"):
             with self.subTest(command):
                 self.allowed(command)
@@ -1508,6 +1523,7 @@ class Release043Text(CodeGuardCase):
         self.make_zip("MyMod.zip", {"Starfield.esm": "x"})
         self.refused("git commit -a -m x", tool="PowerShell", contains="Starfield.esm")
         self.allowed("$opts = '-a','-m','x'; git commit @opts", tool="PowerShell")
+        self.allowed("gh release create v1 @script:files", tool="PowerShell")
 
     def test_upload_in_a_here_document_for_bash_with_quoted_lines(self):
         for upload in ("gh release create v1 --notes 'one\ntwo' OldMars.esm", "git commit -m 'one\ntwo'\ngit add OldMars.esm"):

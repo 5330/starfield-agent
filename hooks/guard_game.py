@@ -399,7 +399,7 @@ def shell_view(command, tool):
             document = HERE_DOCUMENT.match(command, i)
             if document:
                 documents.append((quote, document[1], document[2] or document[3] or document[4]))
-        if c == "`" and esc == "\\" and quote != "'":
+        if c == "`" and esc == "\\" and quote != "'" and i >= text_end:
             before = None if in_backticks else ASSIGNS.search("".join(out[-80:]))
             if in_backticks or before and before.group(1) == (quote or ""):
                 out.append(")" if in_backticks else "$(")

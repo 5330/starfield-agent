@@ -1433,6 +1433,14 @@ class Release043ReadingCommands(GuardCase):
             with self.subTest(command):
                 self.refused("Bash", self.bash(command + f' --log "{STEAM_DATA}\\l.txt"'))
 
+    def test_reading_commands_refused_as_the_readme_says(self):
+        """Known limits: these only read, and the guard refuses them."""
+        command = "python -I sf-patch-day.py creations"
+        self.allowed("Bash", self.bash(f'{command} --catalog="{self.CATALOG}" --save'))
+        self.refused("Bash", self.bash(f'{command} --save --catalog="{self.CATALOG}"'))
+        self.allowed("PowerShell", self.bash(f'dir "{STEAM_DATA}" # list it'))
+        self.refused("PowerShell", self.bash(f'dir "{STEAM_DATA}" <# list it #>'))
+
     def test_creations_saved_copy_stays_out(self):
         """`creations` writes its copy of the catalog on the first run and with --save, to the file --saved names."""
         command = f'python -I sf-patch-day.py creations --catalog "{self.CATALOG}"'
