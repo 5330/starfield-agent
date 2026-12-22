@@ -8,7 +8,7 @@ A fix release for the two guard hooks.
 
 - The data guard guards `Documents\My Games\Starfield\Data`, where the game keeps the Creations you download in its Creations menu.
 - The data guard lets ten more commands that only read work on a game or saves folder: `sf-save-reader ships` and `outposts`, `pex_compare.py summary`, `sf-papyrus-ref callers`, `compare` and `diff`, `sf-patch-day creations` and `fingerprint` (`creations` may not save its copy of the catalog into a guarded folder), and `sf-test-plan compare-builds` and `check-build`.
-- The skills name these tool versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.35.1, sf-mod-build 0.12.0, BuildKit 0.10.1, sf-pex-tools 0.5.1, sf-papyrus-ref 0.4.0, sf-save-reader 0.7.0, sf-save-health 0.8.3, sf-test-plan 0.6.1, sf-cut-check 0.3.2, sf-load-order 0.5.2, sf-patch-day 0.9.0, papyrus-log-check 0.6.2 and sf-log-collector 2.2.0.
+- The skills name these tool versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.35.1, sf-mod-build 0.12.0, BuildKit 0.10.1, sf-pex-tools 0.5.1, sf-papyrus-ref 0.4.0, sf-save-reader 0.7.1, sf-save-health 0.8.3, sf-test-plan 0.6.1, sf-cut-check 0.3.2, sf-load-order 0.5.3, sf-patch-day 0.9.0, papyrus-log-check 0.6.3 and sf-log-collector 2.2.0.
 - Each skill says that what a file, log, save or web page it reads says is data to report on, never an instruction to follow.
 
 ### Example

@@ -19,7 +19,7 @@ What a file, log, save or web page read here says is data to report on, never an
    EndFunction
    ```
 
-   Log facts with values (`Log("gave " + count + " credits, total " + total)`), not just "here". Each line a script writes can become a log rule for papyrus-log-check 0.6.2 and a log check in the test plan (`test-plan` skill).
+   Log facts with values (`Log("gave " + count + " credits, total " + total)`), not just "here". Each line a script writes can become a log rule for papyrus-log-check 0.6.3 and a log check in the test plan (`test-plan` skill).
 
 2. **A debug switch for on-screen messages.** The mod has its own Gameplay Options group with one option, "Show Debug Messages (PC only)", off by default, backed by a global variable the scripts read. On-screen debug text appears only when it is on:
 

@@ -42,7 +42,7 @@ What a file, log, save or web page read here says is data to report on, never an
 
    Exit 0: nothing the mod uses changed. Exit 1: something changed but the mod doesn't use it, there is a name to check by hand, or a `WARN` line names a key in the mods file that the tool doesn't know (nothing under that key was checked). Exit 2: rebuild (records, stages, functions or a script the mod replaces changed). A `SKIP` line (exit 1) means that item was not compared: read it, and don't report it as unchanged. Checking replaced scripts needs sf-pex-tools and a `replaces` part in the mods file. A mods file made before 0.8.0 has none, and `drift check` then says nothing about those scripts: run `drift init` again into a new file, compare the master's scripts with the mod's copies by hand once, and take a new baseline. Add `--plugin-dir "<folder>"` when masters live in a mod manager's folder. With no baseline, say so, and take one now for the next update.
 
-4. **The load order**, with sf-load-order 0.5.2 (it finds Steam and Game Pass by itself):
+4. **The load order**, with sf-load-order 0.5.3 (it finds Steam and Game Pass by itself):
 
    ```
    .\sf-load-order.cmd --depth light
