@@ -1129,5 +1129,19 @@ class DamagedSettings(GuardCase):
         self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
 
 
+class Release042CodeReviewRound1(GuardCase):
+    """0.4.2's first code review: a wildcard on a Git Bash path could name the Data folder unseen."""
+
+    def test_wildcard_that_matches_data_refused_in_every_path_form(self):
+        game = os.path.join(self.tmp.name, "[Games]", "steamapps", "common", "Starfield")
+        os.makedirs(os.path.join(game, "Data"))
+        fwd = game.replace("\\", "/")
+        forms = [f"/{fwd[0].lower()}{fwd[2:]}", f"/mnt/{fwd[0].lower()}{fwd[2:]}"] if os.name == "nt" else []
+        for command in [f"rm -rf \"{form.replace('[Games]', '?Games?')}/\"D*" for form in [fwd] + forms]:
+            self.refused("Bash", self.bash(command))
+        self.refused("Bash", self.bash("rm -rf D*"), cwd=game)
+        self.refused("Bash", self.bash('rm -rf "$PWD"/D*'), cwd=game)
+
+
 if __name__ == "__main__":
     unittest.main()

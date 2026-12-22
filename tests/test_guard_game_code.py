@@ -983,6 +983,14 @@ class Release042CodeReviewRound1(CodeGuardCase):
         for command in commands[:3]:
             self.assertIn("notes.txt: its first lines", self.question(command), command)
 
+    def test_wildcard_in_a_folder_with_square_brackets(self):
+        self.repo = os.path.join(self.tmp.name, "[SF] My Mod")
+        os.makedirs(self.repo)
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.allowed("gh release upload v1 *.zip")
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.refused("gh release upload v1 *.zip", contains="Bad.zip -> Starfield.esm")
+
     def test_shortened_execution_policy_does_not_hide_a_push(self):
         self.assertIn("inside another command", self.question('powershell -NoProfile -Exec Bypass -Command "git push"'))
 

@@ -515,9 +515,7 @@ def word_reasons(word, here, roots):
     candidates = cfg.norm_forms(word, here)
     if GLOB_CHARS.search(word):
         import glob
-        raw = cfg.expand(word.strip().strip("'\""))
-        if here and not os.path.isabs(raw):
-            raw = os.path.join(here, raw)
+        raw = cfg.open_path(word.strip().strip("'\""), glob.escape(here or ""))   # only the word is a pattern
         try:
             candidates += [n for m in glob.glob(raw)[:5000] for n in cfg.norm_forms(m)]
         except (OSError, ValueError, re.error):

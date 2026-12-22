@@ -564,10 +564,10 @@ def expand_files(name, here):
     """A file argument as the shell would expand it: a path, or every match of a wildcard (the name itself when
     nothing matches, as Bash does)."""
     import glob
-    path = cfg.open_path(name, here)
-    found = sorted(glob.glob(path)) if GLOB_CHARS.search(name) else []
+    # here is escaped, so a [ ] in the folder's own name isn't read as a wildcard
+    found = sorted(glob.glob(cfg.open_path(name, glob.escape(here)))) if GLOB_CHARS.search(name) else []
     top = os.path.join(here, "")
-    return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(path, name)]
+    return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(cfg.open_path(name, here), name)]
 
 
 # What a name must have for the "can't find this file" question: an extension, a folder, a variable or a wildcard. A
