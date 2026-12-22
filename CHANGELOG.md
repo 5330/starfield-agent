@@ -18,7 +18,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 ### Fixed
 
 - Both guards read Git Bash and WSL paths (`/c/...`, `/mnt/c/...`), also after `git -C` and `gh repo create --source`, in the files of `git add` and `git commit` (there also `~/...`) and with a wildcard, and follow `$PWD` after a `cd`, `Push-Location`, `popd`, `Pop-Location` and `cd -`.
-- The game-code guard asks about an upload file it can't find, also when the same command makes the file. It doesn't ask about a file named after release notes that have quotes inside quotes, such as a here-document.
+- The game-code guard no longer asks when a quoted phrase in a commit message's here-document names a path outside the repo, such as `"cd /tmp fails"`.
 - The game-code guard asks, and says how many it left out, when a command has more than 40 script names to look up, a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer. Before, the rest passed without a word.
 - A note on a command the guard allows is now shown.
 - The game-code guard never runs a `.cmd` or `.bat` file found on PATH.
