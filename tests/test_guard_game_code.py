@@ -847,12 +847,13 @@ class Release042Unread(CodeGuardCase):
             self.assertIn("inside another command", self.question(command), command)
 
     def test_powershell_commands_inside_other_commands_ask(self):
-        for command in ("<# save it #> git push", "$r = git push 2>&1", "if ($ok) { git commit -m x }",
+        for command in ("$r = git push 2>&1", "if ($ok) { git commit -m x }",
                         "Get-ChildItem *.psc | ForEach-Object { git add $_ }", "& { git push }",
                         'pwsh -NoProfile -ExecutionPolicy Bypass -Command "git commit -m x"',
                         "try { gh release upload v1 a.zip } catch { }"):
             code, out, err = self.run_guard(command, "PowerShell")
             self.assertIn("inside another command", out, f"{command}: {code} {err}")
+        self.refused("<# save it #> git commit -m x", tool="PowerShell", contains="OldMars.esm")   # read since 0.4.3
 
     def test_text_that_mentions_git_does_not_ask(self):
         for command in ("echo 'then run git push'", "echo git push", 'echo "(git push)"', "grep -rn 'git push' README.md",
