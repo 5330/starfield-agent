@@ -16,7 +16,7 @@ A game update can stop SFSE plugins from loading and can change records, quest s
    python -I sf-patch-day.py drift snapshot --mods mods.json -o baseline.json
    ```
 
-   `init` finds the master records the plugin overrides. Add the quest stages and script functions the mod relies on by hand (the README's "The mods file"). Keep both files in the mod's project folder and commit them. Never rerun `snapshot --force` after the update: that throws away the baseline the check needs.
+   `init` finds the master records the plugin overrides. With sf-pex-tools (in a folder named `sf-pex-tools` next to the `sf-patch-day` folder, or named with `--pex-tools <folder>`), it also reads the mod's compiled scripts and lists the quest stages they set, the master script functions they call and the master scripts the mod replaces (`replaces`). Without it, `init` says so: add those by hand (the README's "The mods file"). Read the file and add anything else the mod relies on. `snapshot` needs sf-pex-tools too for the script checks. Keep both files in the mod's project folder and commit them. Never rerun `snapshot --force` after the update: that throws away the baseline the check needs.
 
 ## After an update
 

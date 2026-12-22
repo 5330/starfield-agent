@@ -19,7 +19,8 @@ MAX_MATCHES), it asks instead of letting the command through. It also asks about
 doesn't check: one behind a bracket, a keyword or another program (LEAD, SHELLS), an alias, or one whose repo is named
 by --git-dir or GIT_DIR. Notes on an allowed command are shown to the user.
 
-It only reads: `git diff`, `git log`, `git ls-files`, `git for-each-ref`, `git cat-file` and `git add --dry-run`
+It only reads: `git diff`, `git log`, `git ls-files`, `git for-each-ref`, `git cat-file`, `git rev-parse`,
+`git config --get` (for an alias) and `git add --dry-run`
 (push revisions go after --end-of-options, so a refspec can't become a git option). It never runs the command
 itself and never changes the repo. Standard library only.
 """

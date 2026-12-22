@@ -36,7 +36,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The game-code guard checks a command with `&`, `;` or `|` in a quoted word before the upload, such as `git -C "Food & Drink" push`. Before, it passed without a word.
 - A zip with a damaged text file gets a question that names the zip, instead of an internal error.
 - The data guard lets `Push-Location` and `Pop-Location` through with plain reading commands, as it did `pushd` and `popd`.
-- Corrected skills: `release-check` (on-screen `Debug` calls are warnings, so a passing console check doesn't rule them out), `patch-day` (an old mods file hides replaced scripts), `load-order` (record-conflict moves are held back), `build-mod` (keep the BuildKit version the project pins; `movedRefs` needs sf-mod-check 0.31.0) and `evaluate-mod` (the two report sections came with sf-mod-check 0.32.0).
+- Corrected skills: `release-check` (on-screen `Debug` calls are warnings, so a passing console check doesn't rule them out), `patch-day` (an old mods file hides replaced scripts; what `drift init` reads with sf-pex-tools), `game-code-rules` (what to do when the hook asks because it could not check a file), `load-order` (record-conflict moves are held back), `build-mod` (keep the BuildKit version the project pins; `movedRefs` needs sf-mod-check 0.31.0) and `evaluate-mod` (the two report sections came with sf-mod-check 0.32.0).
 - README "Known limits" names more cases the guards don't see.
 - README and AGENTS.md give the words each guard's refusal starts with. Before, they gave only the Data and saves guard's.
 - Square brackets in the name of the folder a command runs in, such as `[SF] My Mod`, are no longer read as a wildcard.

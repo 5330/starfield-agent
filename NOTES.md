@@ -306,3 +306,7 @@ The game-code guard no longer checks a command twice. The first pass, on the com
 ## 0.4.2 code review, round 5 (2026-12-22)
 
 The question about a missing upload file took pieces of release notes for files when the notes had quotes inside quotes (a here-document, a here-string, `"$(cat "x y")"`), because the word splitter can't follow those. It now covers only the files named before such text. Files named after it are still checked when they exist. Left as they are, with README Known limits lines: uploads in a `case` branch, after `NAME=$(a command)`, behind `env` or `xargs` with a quoted value, and in `bash -ce`; `<(...)` and `<<<`; an official file's name in the middle of a quoted phrase in a here-document, or in a comment after the command; and other `Set-Location` options before the folder.
+
+## 0.4.2 code review, round 6 (2026-12-22)
+
+One blocking find, in the docs: README and AGENTS.md said every refusal starts with `starfield-agent guard:`, but the game-code guard's starts with `starfield-agent game-code guard:`. A test now takes the words from the hooks and looks for them in both files. The `game-code-rules` and `patch-day` skills gained what 0.4.2 and sf-patch-day 0.8.1 added. Left as they are, with README Known limits lines: a splatted array of upload files (`@files`), `Start-Process`, `Set-Location -Path:<folder>` with a colon, and a `cd` without a folder.
