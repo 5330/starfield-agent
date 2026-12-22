@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 GUARD = ROOT / "hooks" / "guard_game.py"
@@ -1339,6 +1340,24 @@ class Release043Text(GuardCase):
     def test_folder_change_after_a_powershell_line_that_ends_in_a_backslash(self):
         self.refused("PowerShell", self.bash("dir C:\\\ncd Tools\nRemove-Item -Recurse ../Data"), cwd=GAME_ROOT)
         self.allowed("PowerShell", self.bash("dir C:\\\ndir Data\\\ndir Tools"), cwd=GAME_ROOT)
+
+
+class Release043LongText(GuardCase):
+    """0.4.3: a long text took the data guard longer than its time limit, so the command was refused. The tests count
+    the work instead of measuring time, because a busy PC is slow."""
+
+    def test_repeated_words_are_looked_up_once_per_folder(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        text = "cat > notes.md <<'EOF'\n" + "Some words of text on a line, about a mod.\n" * 200 + "EOF"
+        with mock.patch.object(guard_game.cfg, "norm_path", wraps=guard_game.cfg.norm_path) as norm_path:
+            guard_game.check_shell(text, self.tmp.name, [], "Bash", [])
+        self.assertLess(norm_path.call_count, 100)   # 14 different words, each in two forms; 4,000 calls before
+
+    def test_a_repeated_word_counts_in_each_folder(self):
+        self.refused("Bash", self.bash("ls Data; cd Tools; ls Data; cd ..; rm -rf Data"), cwd=GAME_ROOT)
+        self.refused("Bash", self.bash("rm -rf Data; cd Starfield; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
+        self.allowed("Bash", self.bash("rm -rf Data; cd Mods; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
 
 
 if __name__ == "__main__":

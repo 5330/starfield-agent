@@ -658,7 +658,7 @@ def named_guarded_paths(command, cwd, roots):
     """Every guarded place the command names, found two ways: each word normalized against the part's working
     folder (folds '..', env vars, Git Bash drives, wildcards), as written and without a redirection or closing
     bracket right after it, and the whole command scanned for the guarded shapes."""
-    found = []
+    found, checked = [], set()   # a long text repeats its words: each is looked up on disk once per folder
     for part, here in parts_with_cwd(command, cwd):
         plain = argument_words(part)
         for i, w in enumerate(plain):
@@ -671,7 +671,9 @@ def named_guarded_paths(command, cwd, roots):
             if not w.startswith("-"):
                 pieces.append(w)
             for piece in pieces:
-                found.extend(word_reasons(piece, here, roots))
+                if (piece, here) not in checked:
+                    checked.add((piece, here))
+                    found.extend(word_reasons(piece, here, roots))
     flat = cfg.expand(command).replace("\\ ", " ").replace("\\", "/").replace("\"", "").replace("'", "")
     flat = re.sub(r"/+", "/", flat).lower()
     for label, rx in cfg.GUARDED_SHAPES:
@@ -714,8 +716,9 @@ def _check_shell_once(command, cwd, roots, damaged):
     if not command.strip():
         return
     named = named_guarded_paths(command, cwd, roots)
-    walked = [(part, here, cfg.path_reason(here, None, roots) if here else None)
-              for part, here in parts_with_cwd(command, cwd)]
+    followed = parts_with_cwd(command, cwd)
+    folders = {here: cfg.path_reason(here, None, roots) if here else None for here in {here for _, here in followed}}
+    walked = [(part, here, folders[here]) for part, here in followed]
     cwd_reason = next((r for _, _, r in walked if r), None)
     cfg.log("data guard", f"cwd={cwd} command={command!r} named={named} working-folder={cwd_reason}")
     if named or cwd_reason:
