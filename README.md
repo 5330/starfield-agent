@@ -50,12 +50,12 @@ The plugin's own self-test, run from the plugin folder:
 
 ```
 > python -I selftest.py
-.........................................................................s.......s.......s....................
+...
 ----------------------------------------------------------------------
-Ran 226 tests in 46.320s
+Ran 258 tests in 359.256s
 
 OK (skipped=3)
-selftest: 226 tests, OK
+selftest: 258 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -102,7 +102,7 @@ The **papyrus-ref MCP server** lets the assistant look up Papyrus functions and 
 
 ## Install
 
-You need [Claude Code](https://code.claude.com) (written against 2.1.330) and Python 3.9 or newer, because the hooks
+You need [Claude Code](https://code.claude.com) (written against 2.1.330) and Python 3.11 or newer, because the hooks
 are small Python scripts.
 
 If you don't have it, install the current Python 3 from [python.org](https://www.python.org/downloads/). On the first screen of the
@@ -125,16 +125,16 @@ cover, on purpose, so install Python first.
 The skills call these free tools. None of them is needed to install the plugin; the `setup` skill tells you which
 ones are missing and how to get each one. Versions are the ones the skills were written against.
 
-- [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.35.0: checks plugins, conflicts and release zips, and looks up records, text, cells and scenes.
-- [sf-mod-build](https://github.com/taosecurity/sf-mod-build) 0.9.0 and [BuildKit](https://github.com/taosecurity/BuildKit) 0.8.1: build a mod.
-- [sf-pex-tools](https://github.com/taosecurity/sf-pex-tools) 0.2.0: compares compiled scripts and reads archives.
-- [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.4.3: checks a load order.
-- [sf-cut-check](https://github.com/taosecurity/sf-cut-check) 0.3.0: finds cut content (optional).
-- [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.5.2: writes test plans.
-- [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) 0.2.6: Papyrus lookups and the MCP server.
-- [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.6.0: checks mods after a game update.
-- [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.5.2: gather and read test logs.
-- [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.0 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.4.0: check saves after a test.
+- [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.35.1: checks plugins, conflicts and release zips, and looks up records, text, cells and scenes.
+- [sf-mod-build](https://github.com/taosecurity/sf-mod-build) 0.11.0 and [BuildKit](https://github.com/taosecurity/BuildKit) 0.10.0: build a mod.
+- [sf-pex-tools](https://github.com/taosecurity/sf-pex-tools) 0.4.0: compares compiled scripts and reads archives.
+- [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.5.0: checks a load order.
+- [sf-cut-check](https://github.com/taosecurity/sf-cut-check) 0.3.1: finds cut content (optional).
+- [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.6.0: writes test plans.
+- [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) 0.3.0: Papyrus lookups and the MCP server.
+- [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.8.1: checks mods after a game update.
+- [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.6.1: gather and read test logs.
+- [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.1 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.6.0: check saves after a test.
 
 ## Words used here
 
@@ -207,7 +207,7 @@ covers the real one. With Vortex, you drop the finished zip onto Vortex yourself
 
 Download [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref/releases), unzip it, and put its folder in your own
 settings file (`papyrus_ref`; a project's settings file can't set it), the plugin option or in the `SF_PAPYRUS_REF` environment variable. Restart Claude Code; `/mcp` then lists
-`papyrus-ref` with four tools such as `papyrus_lookup`.
+`papyrus-ref` with five tools such as `papyrus_lookup`.
 
 Without sf-papyrus-ref, the server still starts but offers one tool, `papyrus_setup_help`, which tells the assistant
 where to get it. Check what the launcher finds with:
@@ -257,6 +257,10 @@ shows a note.
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
 - The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), or a `git` alias when nothing in the command says add, commit or push (`git ci`).
+- The game-code guard doesn't read Bash here-documents or PowerShell here-strings: a quote or apostrophe inside one can hide a `git push` or `gh release` later in the same command. So can a PowerShell line that ends in a backslash (`dir C:\`). Run the upload as a command of its own.
+- The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
+- An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.
+- Some newer read-only commands aren't on the shell guard's list yet (`sf-save-reader ships` and `outposts`, `sf-papyrus-ref callers`, `pex_compare.py summary`), so they are refused on a game or saves folder. Copy the file out yourself and run them on the copy.
 - The game-code guard opens `.zip` files, one level deep. A `.7z` or `.rar` file, or a zip inside a zip, is checked by its own name only.
 - Options a tool reads from its own settings file or environment (such as a `--pre` program in the file named by ripgrep's `RIPGREP_CONFIG_PATH`, or `LESSOPEN` set in a `less` lesskey file) aren't seen by the shell guard.
 - In a session started in your home folder (or above it), the game-code guard and the launcher look for `git` and `sf-papyrus-ref` in every folder on PATH except the home folder itself, so a `bin` folder inside a project under home that you put on PATH can supply them. Start the session in the project's own folder to rule that out.

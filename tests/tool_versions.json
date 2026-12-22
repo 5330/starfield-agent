@@ -1,19 +1,19 @@
 {
-  "_comment": "Current GitHub release of each public tool the skills name. tests/test_skills.py fails when a skill names a tool with any other version. Every version checked against its GitHub release on 2026-12-17.",
+  "_comment": "Current GitHub release of each public tool the skills name. tests/test_skills.py fails when a skill names a tool with any other version. Every version checked against its GitHub release on 2026-12-22.",
   "claude_code": "2.1.330",
   "tools": {
-    "sf-mod-check": "0.35.0",
-    "sf-mod-build": "0.9.0",
-    "BuildKit": "0.8.1",
-    "sf-cut-check": "0.3.0",
-    "sf-load-order": "0.4.3",
-    "sf-patch-day": "0.6.0",
-    "sf-pex-tools": "0.2.0",
-    "sf-papyrus-ref": "0.2.6",
-    "sf-save-health": "0.8.0",
-    "sf-save-reader": "0.4.0",
-    "sf-test-plan": "0.5.2",
+    "sf-mod-check": "0.35.1",
+    "sf-mod-build": "0.11.0",
+    "BuildKit": "0.10.0",
+    "sf-cut-check": "0.3.1",
+    "sf-load-order": "0.5.0",
+    "sf-patch-day": "0.8.1",
+    "sf-pex-tools": "0.4.0",
+    "sf-papyrus-ref": "0.3.0",
+    "sf-save-health": "0.8.1",
+    "sf-save-reader": "0.6.0",
+    "sf-test-plan": "0.6.0",
     "sf-log-collector": "2.2.0",
-    "papyrus-log-check": "0.5.2"
+    "papyrus-log-check": "0.6.1"
   }
 }

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.2 (unreleased)
+
+### What's new
+
+- The plugin now needs Python 3.11 or newer (0.4.1 ran on 3.9).
+- The skills now name the tool versions that were the latest releases on 2026-12-22: sf-mod-check 0.35.1, BuildKit 0.10.0, sf-mod-build 0.11.0 (new `bump` command), sf-test-plan 0.6.0 (new `edit` commands), sf-save-reader 0.6.0, sf-save-health 0.8.1, sf-cut-check 0.3.1, sf-load-order 0.5.0, sf-patch-day 0.8.1, sf-pex-tools 0.4.0, sf-papyrus-ref 0.3.0 and papyrus-log-check 0.6.1. sf-log-collector stays at 2.2.0.
+
+### Example
+
+Git Bash writes `C:\` as `/c/`. A guard now checks a zip named that way (a made-up path):
+
+    gh release create v1 /c/Work/MyMod/MyMod.zip
+
+If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 the guard did not open it.
+
+### Fixed
+
+- Both guards read Git Bash and WSL paths (`/c/...`, `/mnt/c/...`), also after `git -C` and `gh repo create --source`, and follow `$PWD` after a `cd`, `Push-Location`, `popd`, `Pop-Location` and `cd -`.
+- The game-code guard asks about an upload file it can't find, also when the same command makes the file.
+- The game-code guard asks, and says how many it left out, when a command has more than 40 script names to look up, a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer. Before, the rest passed without a word.
+- A note on a command the guard allows is now shown.
+- The game-code guard never runs a `.cmd` or `.bat` file found on PATH.
+- The game-code guard asks about an upload inside another command, a git alias, `--git-dir`, `--work-tree`, `GIT_DIR` or a `cd` in brackets. It reads `--config-env` and `--attr-source` with a separate value, and checks a gist file with `#` in its name under its full name.
+- While a settings file is damaged, or holds a folder setting of the wrong kind, the data guard refuses changes and names the file. Before, its folders were dropped without a word.
+- `${VAR}/...` works in a settings value.
+- README "Known limits" names more cases the guards don't see.
+
 ## 0.4.1 (2026-12-17)
 
 ### What's new

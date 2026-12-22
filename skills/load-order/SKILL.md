@@ -5,7 +5,7 @@ description: Check, sort or improve a Starfield load order and say what to fix f
 
 # Check and improve a load order
 
-This skill runs sf-load-order 0.4.3 and explains what it found in plain words. The tool never changes the load order: it writes only its report folder (`--out`), and `rules accept` also writes the user's rules file. The user applies any change themselves.
+This skill runs sf-load-order 0.5.0 and explains what it found in plain words. The tool never changes the load order: it writes only its report folder (`--out`), and `rules accept` also writes the user's rules file. The user applies any change themselves.
 
 1. **Ask which setup the user has**: Mod Organizer 2, Vortex, or no manager (Creations and Plugins.txt only). For Vortex, ask them to deploy first. Say which `--depth` you will use: `light` is quick (names and masters), `medium` is the default (adds record conflicts through sf-mod-check), `heavy` takes minutes.
 

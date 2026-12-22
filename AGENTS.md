@@ -1,4 +1,4 @@
-# AGENTS.md: starfield-agent 0.4.1
+# AGENTS.md: starfield-agent 0.4.2
 
 Instructions for an AI assistant that installs or uses this plugin. Plain numbered steps; every command here has been run once.
 
@@ -13,9 +13,9 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 2. Prerequisites
 
 1. Claude Code 2.1.330 or newer (`claude --version`). The hooks use `"onFailure": "block"`, which needs 2.1.295 or newer.
-2. Python 3.9 or newer on PATH as `python` (`python --version`). Standard library only; nothing to `pip install`.
+2. Python 3.11 or newer on PATH as `python` (`python --version`). Standard library only; nothing to `pip install`.
 3. git, for the game-code guard and the skills that commit.
-4. Optional, for the skills: the public tools listed in the README ("The modding tools"), at the versions given there, and the .NET 10 SDK for sf-mod-build and BuildKit. The tools' own requirements (.NET 10 runtime, Python 3.11) are listed by the `setup` skill. The `setup` skill checks all of them.
+4. Optional, for the skills: the public tools listed in the README ("The modding tools"), at the versions given there, and the .NET 10 SDK for sf-mod-build and BuildKit. The tools' own requirements (.NET 10 runtime, Python 3.11, and numpy and Pillow for sf-pex-tools' `model_render.py`) are listed by the `setup` skill. The `setup` skill checks all of them.
 
 ## 3. Install
 

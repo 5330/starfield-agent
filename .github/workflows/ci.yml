@@ -20,9 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Ubuntu 24.04, not ubuntu-latest: setup-python has no Python 3.9 build for Ubuntu 26.04.
+        # A named Ubuntu image, not ubuntu-latest, so the test machine doesn't change on its own.
         os: [ubuntu-24.04, windows-latest]
-        python: ["3.9", "3.13"]
+        python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -12,7 +12,7 @@
       "name": "starfield-agent",
       "source": "./",
       "description": "Skills and guard hooks for Starfield mod authors: set up, start, build, rebuild, evaluate and test mods with free public tools, and keep the agent out of the game's Data and saves folders.",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "license": "MIT",
       "keywords": ["starfield", "modding", "papyrus"]
     }

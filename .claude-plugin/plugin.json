@@ -1,6 +1,6 @@
 {
   "name": "starfield-agent",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Skills and guard hooks for Starfield mod authors: set up, start, build, rebuild, evaluate and test mods with free public tools, and keep the agent out of the game's Data and saves folders.",
   "author": {
     "name": "Richard Bejtlich",
