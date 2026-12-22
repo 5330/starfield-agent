@@ -1251,5 +1251,36 @@ class Release042CodeReviewRound7(GuardCase):
         self.assertIn(("cd", ["Tools"]), [(name, args) for _, name, args in found])
 
 
+class Release043Folders(GuardCase):
+    """0.4.3: a cd in a function's body or in another process's block moved the commands after it."""
+
+    def test_folder_change_in_a_function_ends_with_its_body(self):
+        for command in ("f() { cd /c/Mods; }; rm -rf Data", "f()\n{\n  cd /c/Mods\n  ls ${x}\n}\nrm -rf Data",
+                        "function f { cd /c/Mods; }; rm -rf Data", "f() { if ls; then { cd /c/Mods; }; fi; }; rm -rf Data",
+                        "f() { cd /c/Mods; }; (f; ls); rm -rf Data"):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command), cwd=GAME_ROOT)
+        self.refused("PowerShell", self.bash("function Go($to) { Set-Location C:/Mods }; Remove-Item -Recurse Data"),
+                     cwd=GAME_ROOT)
+
+    def test_folder_change_in_another_process_ends_with_its_block(self):
+        for start in ("Start-Job {", "$job = Start-Job -Name build -ScriptBlock {", "Start-ThreadJob {",
+                      "if ($x) { ls }; Start-Job {", "Invoke-Command -ComputerName pc {", "1..3 | ForEach-Object -Parallel {"):
+            for block in (" Set-Location C:/Mods }; ", "\n  Set-Location C:/Mods\n  if ($x) { ls }\n}\n"):
+                with self.subTest(start + block):
+                    self.refused("PowerShell", self.bash(start + block + "Remove-Item -Recurse Data"), cwd=GAME_ROOT)
+
+    def test_folder_changes_that_stay(self):
+        for command in ("f() { cd /c/Mods; rm -rf Data; }", "f() { cd /c/Mods; }; f; rm -rf Data",
+                        "f() { ls; }; cd /c/Mods; rm -rf Data", "{ cd /c/Mods; }; rm -rf Data"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command), cwd=GAME_ROOT)
+        for command in ("Start-Job { if ($x) { cd C:/Mods }; Remove-Item -Recurse Data }", "& { cd C:/Mods }; Remove-Item Data",
+                        "if ($x) { cd C:/Mods }; Remove-Item Data", "Invoke-Command { cd C:/Mods }; Remove-Item Data",
+                        "function Go { Set-Location C:/Mods }; Go; Remove-Item Data"):
+            with self.subTest(command):
+                self.allowed("PowerShell", self.bash(command), cwd=GAME_ROOT)
+
+
 if __name__ == "__main__":
     unittest.main()

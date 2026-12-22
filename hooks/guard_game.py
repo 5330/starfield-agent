@@ -508,6 +508,13 @@ LEAD = re.compile(r"(?:\s+|[({})!&@]|<#.*?#>|\[[\w.]+\](?=\()|\$[\w:]+\s*\+?=|(?
                   r"(?:\s+(?:-\S+|\d+\w*|\w+=\S*))*)*", re.S)
 # A { with a quote after it is data (one-line JSON can hold thousands), not a block.
 QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{(?!\s*[\"'])")
+# The braces of a part, and what gives the block after it a folder of its own: a function's name (its body runs only
+# when it is called; the { may start the next line), or a PowerShell command that runs its block somewhere else. A
+# plain Invoke-Command isn't one: it runs the block here, and a folder change in it stays.
+BLOCKS = re.compile(r"(?P<job>(?<![\w-])(?:start-job|sajb|start-threadjob|(?:invoke-command|icm|foreach-object)"
+                    r"(?=.{0,300}?\s-(?:computername|cn|session|hostname|vmname|parallel)\b))(?![\w-]))|"
+                    r"(?<![\w:.-])(?:function\s+(?P<ps>[\w:.-]+)(?:\s*\([^{}]{0,300}\))?|(?P<sh>[\w:.-]+)\s*\(\))"
+                    r"\s*(?:\{|$)|[{}]", re.I | re.S)
 
 
 def plain_command(part):
@@ -532,15 +539,30 @@ def inner_commands(part):
 
 def parts_with_cwd(command, cwd):
     """[(part, working folder for that part)], following cd (and cd -), Set-Location, chdir, and pushd or
-    Push-Location with the popd or Pop-Location that goes back. A ) gives back the folder from before its (."""
+    Push-Location with the popd or Pop-Location that goes back. A ) gives back the folder from before its (, and so
+    does the } of a function's body or of a block that runs somewhere else (BLOCKS). Calling the function moves."""
     parts, _ = split_command(command)
     out, here, before, stack, groups = [], cwd, cwd, [], []
+    blocks, functions, header = [], {}, None   # open braces; where a function ends up; a name whose { comes next
     for part in parts:
         out.append((part, here))
         unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
         groups += [(here, before)] * opened
-        for lead, name, args in inner_commands(part) if MOVES.search(part) else []:
+        closed, job, own = [], None, header if unquoted.startswith("{") else None
+        header = None
+        for m in BLOCKS.finditer(unquoted):
+            own = m["ps"] or m["sh"] or own
+            if m["job"]:
+                job = len(blocks)   # each block at this depth is the job's
+            elif m.group() == "}":
+                closed += [blocks.pop()] if blocks else []
+            elif m.group().endswith("{"):
+                blocks.append((here, before, own) if own or job == len(blocks) else None)
+                own = None
+            else:
+                header = own
+        for lead, name, args in inner_commands(part) if functions or MOVES.search(part) else []:
             targets = [a for a, earlier in zip(args, ["", *args])
                        if not a.startswith("-") and earlier.lower() not in CD_VALUE_OPTIONS]
             if "(" in lead and opened <= 0:
@@ -551,8 +573,14 @@ def parts_with_cwd(command, cwd):
                 if name in ("pushd", "push-location"):
                     stack.append(here)
                 here, before = cfg.open_path(targets[0], here) if targets else before, here
+            elif name in functions:
+                here, before = functions[name], here
         for _ in range(min(-opened, len(groups))):
             here, before = groups.pop()
+        for block in filter(None, closed):
+            if block[2] and here != block[0]:
+                functions[program_and_args([block[2]])[0]] = here
+            here, before = block[:2]
     return out
 
 

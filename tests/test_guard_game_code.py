@@ -1255,5 +1255,32 @@ class Release043Uploads(CodeGuardCase):
         self.allowed("gh release create v1 @files")   # in Bash it is a file's name
 
 
+class Release043Folders(CodeGuardCase):
+    """0.4.3: a cd in a function's body or in another process's block moved the uploads after it."""
+    make_zip = Releases.make_zip
+
+    def setUp(self):
+        super().setUp()
+        os.makedirs(os.path.join(self.repo, "dist"))
+
+    def test_upload_after_a_block_with_a_folder_of_its_own(self):
+        self.make_zip("MyMod.zip", {"Starfield.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"MyMod.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        for command in ("build() { cd dist; make; }; ", "build()\n{\n  cd dist\n}\n"):
+            self.refused(command + upload, contains="Starfield.esm")
+            self.allowed(command + "build && " + upload)   # calling it does change the folder
+        self.refused("Start-Job { cd dist; ls }; " + upload, tool="PowerShell", contains="Starfield.esm")
+
+    def test_upload_inside_such_a_block_or_after_a_plain_one(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"Starfield.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        self.refused(f"send() {{ cd dist; {upload}; }}", contains="Starfield.esm")
+        self.refused("send() { cd dist; }; send; " + upload, contains="Starfield.esm")
+        for command in (f"Start-Job {{ cd dist; {upload} }}", "if (Test-Path dist) { cd dist }; " + upload):
+            self.refused(command, tool="PowerShell", contains="Starfield.esm")
+
+
 if __name__ == "__main__":
     unittest.main()
