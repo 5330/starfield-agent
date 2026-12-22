@@ -885,9 +885,10 @@ class Release042Unread(CodeGuardCase):
         bad, self.repo = self.repo, self.clean
         for command in (f'git --git-dir="{bad}/.git" --work-tree="{bad}" commit -m x', f'git --git-dir "{bad}/.git" push',
                         f'GIT_DIR="{bad}/.git" git commit -m x', f'A=1 GIT_WORK_TREE="{bad}" git add .',
-                        f'export GIT_DIR="{bad}/.git"; git commit -m x', f'(cd "{bad}" && git commit -m x)',
-                        f'if cd "{bad}"; then git status; git commit -m x; fi'):
+                        f'export GIT_DIR="{bad}/.git"; git commit -m x'):
             self.assertIn("git -C <folder>", self.question(command), command)
+        for command in (f'(cd "{bad}" && git commit -m x)', f'if cd "{bad}"; then git status; git commit -m x; fi'):
+            self.refused(command, contains="OldMars.esm")
         code, out, _ = self.run_guard(f"$env:GIT_DIR = '{bad}/.git'; git commit -m x", "PowerShell")
         self.assertIn("git -C <folder>", out)
         for command in ("git rev-parse --git-dir && git commit -m x", 'git commit -m "Explain --git-dir and GIT_DIR=x"',
@@ -944,17 +945,17 @@ class Release042CodeReviewRound1(CodeGuardCase):
         git(other, "add", "ShatteredSpace.esm")
         return other
 
-    def test_upload_after_a_cd_in_brackets_asks(self):
+    def test_upload_after_a_cd_in_brackets_is_checked_there(self):
         other = self.other_repo()
         self.make_zip("MyMod.zip", {"MyMod.esm": "x"})   # not the one in the folder the command goes to
         for command in (f'(cd "{other}" && git push)', f'(cd "{other}" && git push 2>&1) | tail -3',
                         f'(cd "{other}" && v=$(git describe) && git commit -m "$v")',
-                        f'(cd "{other}" && (cd sub && ls) && git push)'):
-            self.assertIn("git -C <folder>", self.question(command), command)
-        for command in (f'(cd "{other}" && gh repo create M --private --source . --push)',
-                        f'(cd "{other}" && gh repo create M --private --source . --push) 2>&1 | tail -3',
-                        "(cd build && gh release create v1 MyMod.zip --draft)", "(cd build && gh gist create MyMod.zip)"):
-            self.assertIn("cd in brackets", self.question(command), command)
+                        f'(cd "{other}" && (cd sub && ls) && git push)',
+                        f'(cd "{other}" && gh repo create M --private --source . --push)',
+                        f'(cd "{other}" && gh repo create M --private --source . --push) 2>&1 | tail -3'):
+            self.refused(command, contains="ShatteredSpace.esm" if "commit" in command else "OldMars.esm")
+        for command in ("(cd build && gh release create v1 MyMod.zip --draft)", "(cd build && gh gist create MyMod.zip)"):
+            self.assertIn("can't find this file", self.question(command), command)
         for command in ("(cd dist && npm test) && git push", 'here="$(cd .. && pwd)"; git push',
                         "v=$(cd dist && ls) && gh release upload v1 MyMod.zip"):
             self.allowed(command)
@@ -1001,6 +1002,21 @@ class Release042CodeReviewRound2(CodeGuardCase):
     question = Release042Unchecked.question
     other_repo = Release042CodeReviewRound1.other_repo
 
+    def test_cd_in_brackets_to_a_folder_whose_name_ends_in_one(self):
+        other = self.other_repo() + " (old)"
+        os.rename(other[:-len(" (old)")], other)
+        for command in (f'(cd "{other}" && git push)', f'(ls; cd "{other}"; git push)', f'{{ cd "{other}"; git push; }}'):
+            self.refused(command, contains="OldMars.esm")
+        self.refused(f"if (Test-Path '{other}') {{ cd '{other}'; git push }}", tool="PowerShell", contains="OldMars.esm")
+        # a folder the guard can't work out still asks
+        self.asked('(cd "$(git rev-parse --show-toplevel)" && git commit -m x)')
+
+    def test_brackets_give_the_folder_back(self):
+        clean, self.repo = self.repo, self.other_repo()
+        for command in (f'(ls; cd "{clean}"; ls); git push', f'(ls && (pwd; cd "{clean}")) && git push',
+                        f'x=$(cd "{clean}" && pwd); git push', f'x="$(cd "{clean}" && pwd)"; git push'):
+            self.refused(command, contains="OldMars.esm")
+
     def test_words_after_a_message_with_escaped_quotes(self):
         self.write("notes.txt", "x")
         git(self.repo, "add", "notes.txt")
@@ -1016,6 +1032,17 @@ class Release042CodeReviewRound2(CodeGuardCase):
                         "cat Actor.psc | gh gist create 2>&1 | tail -1", "gh gist create < Actor.psc"):
             self.assertIn("standard input", self.question(command), command)
 
+    def test_uploads_in_a_powershell_array_or_cast_ask(self):
+        for command in ("$out = @(git push 2>&1)", "[void](git commit -m x)"):
+            code, out, _ = self.run_guard(command, "PowerShell")
+            self.assertEqual(code, 0)
+            self.assertIn("inside another command", out, command)
+
+    def test_a_variable_named_git_dir_does_not_ask(self):
+        self.write("notes.txt", "x")
+        self.allowed('git_dir=$(git rev-parse --git-dir); ls "$git_dir"; git add notes.txt')
+
+    @unittest.skipUnless(os.name == "nt", "Git Bash's /tmp is the Windows temp folder")
     def test_git_bash_tmp(self):
         self.env["TEMP"] = self.tmp.name
         zip_file(os.path.join(self.tmp.name, "MyMod.zip"), {"MyMod.esm": "x"})

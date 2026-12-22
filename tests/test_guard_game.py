@@ -1146,6 +1146,21 @@ class Release042CodeReviewRound1(GuardCase):
 class Release042CodeReviewRound2(GuardCase):
     """0.4.2's second code review: brackets, cd - after popd, and PowerShell's own names for pushd and popd."""
 
+    def test_folder_after_brackets_is_the_one_before_them(self):
+        for command in ("(ls; cd /tmp); rm -rf Data", "(ls && (pwd; cd /c/Mods)) && rm -rf Data",
+                        "(cd /c/Mods; ls); rm -rf Data", "x=$(cd /c/Mods && pwd); rm -rf Data",
+                        'x="$(cd /c/Mods && pwd)"; rm -rf Data', "(cd Tools && rm -rf ../Data)",
+                        "if cd Tools; then rm -rf ../Data; fi"):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("(cd /c/Mods && rm -rf Data)"), cwd=GAME_ROOT)
+        self.refused("PowerShell", self.bash("if (Test-Path Tools) { cd Tools; Remove-Item ../Data -Recurse }"),
+                     cwd=GAME_ROOT)
+
+    def test_going_back_after_popd(self):
+        self.refused("Bash", self.bash("pushd /c/Mods; popd; cd -; cd -; rm -rf Data"), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("pushd /c/Mods; popd; cd -; rm -rf Data"), cwd=GAME_ROOT)
+
     def test_push_location_reads_a_guarded_folder(self):
         command = f'Push-Location "{STEAM_DATA}"; Get-ChildItem; Pop-Location'
         self.allowed("PowerShell", self.bash(command))

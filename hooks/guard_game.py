@@ -477,21 +477,57 @@ PARENT_TAILS = ("/data", "/starfield/data", "/content/data", "/starfield/content
                 "/starfield/saves", "/plugins.txt")
 
 
+MOVES = re.compile(r"\b(?:cd|sl|chdir|pushd|popd|(?:set|push|pop)-location)\b", re.I)
+# What may stand before a command in its part: brackets, a block comment, a cast, an assignment ($x = or x=$( ), a
+# keyword, or a program that runs the rest, with its options. Lower case only, so a here-document's "If git push fails"
+# is text.
+LEAD = re.compile(r"(?:\s+|[({})!&@]|<#.*?#>|\[[\w.]+\](?=\()|\$[\w:]+\s*\+?=|(?:[A-Za-z_]\w*=)?\"?\$\(|"
+                  r"(?:if|then|else|elif|do|while|until)(?=[\s(])|"
+                  r"(?:env|time|command|exec|nohup|sudo|xargs|timeout|nice|winpty)(?=\s)"
+                  r"(?:\s+(?:-\S+|\d+\w*|\w+=\S*))*)*", re.S)
+QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{")
+
+
+def plain_command(part):
+    """(program, its arguments) without redirections, comments and the brackets at the end that close a group
+    opened earlier: `git push)` in (npm test && git push)."""
+    ws = argument_words(part)
+    while ws and (ws[-1] == '"' or any(ws[-1].endswith(c) and ws[-1].count(c) > ws[-1].count(o)
+                                       for o, c in ("()", "{}"))):
+        ws[-1:] = [ws[-1][:-1]] if len(ws[-1]) > 1 else []
+    return program_and_args(ws)
+
+
+def inner_commands(part):
+    """(what stands before it, program, its arguments) for what a part runs behind LEAD, and after each { outside
+    quotes."""
+    starts = [0] + [m.end() for m in QUOTED_OR_BRACE.finditer(part) if m.group() == "{"]
+    leads = [LEAD.match(part, i) for i in starts]
+    return [(m.group(), *plain_command(part[m.end():])) for m in leads]
+
+
 def parts_with_cwd(command, cwd):
     """[(part, working folder for that part)], following cd (and cd -), Set-Location, chdir, and pushd or
-    Push-Location with the popd or Pop-Location that goes back."""
+    Push-Location with the popd or Pop-Location that goes back. A ) gives back the folder from before its (."""
     parts, _ = split_command(command)
-    out, here, before, stack = [], cwd, cwd, []
+    out, here, before, stack, groups = [], cwd, cwd, [], []
     for part in parts:
         out.append((part, here))
-        name, args = program_and_args(argument_words(part))
-        targets = [a for a in args if not a.startswith("-")]
-        if name in ("popd", "pop-location") and stack:
-            here = stack.pop()
-        elif name in CD_COMMANDS and here and (targets or args == ["-"]):
-            if name in ("pushd", "push-location"):
-                stack.append(here)
-            here, before = cfg.open_path(targets[-1], here) if targets else before, here
+        unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
+        opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
+        groups += [(here, before)] * opened
+        for lead, name, args in inner_commands(part) if MOVES.search(part) else []:
+            targets = [a for a in args if not a.startswith("-")]
+            if "(" in lead and opened <= 0:
+                continue   # x=$(cd dist): its brackets close in this part
+            if name in ("popd", "pop-location") and stack:
+                here, before = stack.pop(), here
+            elif name in CD_COMMANDS and here and (targets or args == ["-"]):
+                if name in ("pushd", "push-location"):
+                    stack.append(here)
+                here, before = cfg.open_path(targets[-1], here) if targets else before, here
+        for _ in range(min(-opened, len(groups))):
+            here, before = groups.pop()
     return out
 
 
