@@ -141,6 +141,17 @@ Settled in step 3 (`hooks/guard_game_code.py`, 24 tests in `tests/test_guard_gam
 - Without sf-papyrus-ref, `.psc` files are checked by the `Scripts/Source/Base` folder only, and the message says the check was weaker.
 - Changed after the 0.1.0 reviews (NOTES.md, "Reviews"): when the files can't be listed (a git error) it now asks instead of passing; a first commit with pathspecs is listed with `git ls-files`; `git push <remote> tag <name>` is read as the tag; push revisions go after `--end-of-options` and remote tips are excluded as `^<sha>`, so a refspec such as `+--output=<file>` can't turn into a `git log` option that writes a file; zips are opened on commit (staged and working copy) and on push (from the commit), not only on `git add` and `gh`; `gh release` and `gh gist` file arguments with wildcards are expanded, and the tag is no longer taken for a file; and sf-papyrus-ref is found with `safe_which` and never from the project's settings file.
 
+### 4.3 Which of Claude Code's tools the guards see
+
+Read from the tools reference, the hooks reference and the Code Mode page at code.claude.com on 2026-12-22 (Claude Code 2.1.355), for 0.4.3. Only the hook inputs were tried here, not a live session with each tool:
+
+- Matched by name: `Edit`, `Write`, `NotebookEdit`, `Bash` and `PowerShell` (`MultiEdit` too, for older versions). Hooks also run for the calls a subagent makes, and for the calls that Code Mode's JavaScript makes, under the same names.
+- `Monitor` runs a shell command in the background. Since Claude Code 2.1.314 a hook whose matcher names `Bash` runs for it and gets the command as a Bash call, so it needs no matcher of its own. The plugin asks for 2.1.330 or newer. Naming `Monitor` in the matcher would send its own input instead, which has no command when it watches a WebSocket, and the guards refuse a call they can't read.
+- Not seen, commands that a skill runs while it loads: they fire `PreSkillShellCommand` (Claude Code 2.1.332 and later), not `PreToolUse`. They come from the skill's file, not from the assistant.
+- Not seen, tools of other MCP servers: each has its own input, so the guards can't know which field is a path or a command.
+- Not seen, `Artifact`: it publishes a page to claude.ai, and the game-code guard covers git and gh only.
+- No other tool in the reference takes a shell command or a path to write to, apart from `EnterWorktree` and `ExitWorktree`, which make and remove git worktrees.
+
 ## 5. MCP: sf-papyrus-ref
 
 `sf-papyrus-ref` is a separate download (a folder holding `sf_papyrus_ref.py`), so the plugin can't name its path. `.mcp.json` registers a small launcher:
