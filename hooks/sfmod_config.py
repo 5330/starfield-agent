@@ -197,7 +197,7 @@ def load_settings(cwd=None):
             for where, v in found:
                 for path in as_list(key, v):
                     guard_paths.append((key, path))
-                    unfilled = _UNFILLED.search(expand(path))
+                    unfilled = _UNFILLED.search(expand(path, cwd))
                     if unfilled:   # a note, not damage: the file was read, and it says which folder it means
                         problems.append(one_line(f"{key} in {where} holds a variable that isn't filled in "
                                                  f"({unfilled.group(0)}), so that folder isn't guarded"))

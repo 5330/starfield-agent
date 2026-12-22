@@ -1457,6 +1457,9 @@ class Release043Settings(CodeGuardCase):
         self.set_user(json.dumps({"extra_guarded": ["${MYM_BASE}/overwrite", "C:/$Recycle.Bin", "D:/100% mine"],
                                   "game_dir": "${user_config.game_dir}", "saves_dir": ""}))
         self.allowed("git add README.md")
+        self.env.pop("PWD", None)   # $PWD is the session's folder, also when the hook has no such variable
+        self.set_user(json.dumps({"extra_guarded": ["$PWD/overwrite"]}))
+        self.allowed("git add README.md")
 
 
 class Release043Text(CodeGuardCase):
