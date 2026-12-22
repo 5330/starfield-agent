@@ -28,12 +28,13 @@ Both guards:
 - A `cd` in the text of a here-document (a script written with `cat > build.sh <<'EOF'`) ends with that text. Before, the guards checked the commands after it in the wrong folder.
 - A here-document or PowerShell here-string with one apostrophe or quote in it no longer hides the commands after it. Nor does an apostrophe after a `#` in a here-document (`Fix #12, the mod's name`, `C# tool's fix`) bring up a question about a comment.
 - A PowerShell line that ends in a backslash (`dir C:\`) no longer takes the next line as a part of it. Nor does a comment that ends in one in Bash (`# Clean C:\Mods\`) or in a backtick in PowerShell, or a Bash line that ends in `C:\\Mods\\`.
-- A line with many braces is read once. A line of 30 KB of braces took up to a minute, and the command was then refused.
+- A line with many braces is checked faster. A line of 30 KB of braces took up to a minute, and the command was then refused. Some minified code is still slow (README, "Known limits").
 - Text in `"$(cat <<'EOF' ...)"` stays one word, quotes and all. A quoted phrase in such release notes (`"no Starfield.esm found"`) no longer gets the release refused, and one such as `"the mod's"` no longer hides an upload after it.
 
 The data guard:
 
 - A wildcard or a folder from `extra_guarded` right before a closing bracket or a redirection (`(ls && rm -r overwrite)`, `rm -r overwrite>/dev/null`) is seen.
+- A guarded folder named without its full path is seen right after a redirection (`echo x >Data/a.txt` in the game's folder) and in a PowerShell list (`Remove-Item Tools,Data`).
 - A long command, such as an 84 KB here-document, is checked in time: each word is looked up once.
 - A settings file that has the same folder setting twice counts as damaged, so the guard refuses changes and names the file. Before, the first list's folders were dropped without a word.
 

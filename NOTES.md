@@ -367,6 +367,10 @@ No command already on the list has gained an option that writes and isn't covere
 | apostrophes after a `#` inside a word (review round 2) | 4c11cc5 | `Release043Text.test_two_apostrophes_on_two_lines_after_a_number_sign_inside_a_word` |
 | no note about `$PWD` (review round 2) | dbada2c | `Release043Settings.test_folder_settings_that_need_no_note` |
 | a code span that ends in `=` in a here-document (review round 3) | faeba4a | `Release043Uploads.test_upload_after_a_here_document_with_a_code_span_that_ends_in_an_equals_sign` |
+| a folder change after `if ("$x") {` (review round 4) | 5c703a9 | `Release043Folders.test_upload_after_a_block_with_a_quoted_condition` |
+| a function in a here-document's text (review round 4) | 090b43a | `Release043Folders.test_upload_after_a_script_with_a_function_of_the_same_name` |
+| guarded name after `>` or in a list (review round 4) | 0ca6c6f | `Release043Folders.test_guarded_name_right_after_a_redirection_or_in_a_list` |
+| no launcher note about `$PWD` (review round 4) | bfb9b9f | `SettingsNoteTests.test_only_an_unfilled_variable_gets_a_note` |
 | ten reading commands | 4a32e47 | `Release043ReadingCommands.test_newer_reading_commands_allowed` |
 
 ## 0.4.3: versions and skill examples (2026-12-22)
