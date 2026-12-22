@@ -1120,6 +1120,17 @@ class Release042CodeReviewRound4(CodeGuardCase):
         other = self.other_repo()
         self.refused(f'Set-Location -ErrorAction Stop "{other}"; git push', tool="PowerShell", contains="OldMars.esm")
 
+    def test_home_paths_to_git_add_and_commit(self):
+        self.env["HOME"] = self.env["USERPROFILE"] = self.tmp.name
+        self.allowed("git add ~/MyMod/README.md")
+        self.write("README.md", GHIDRA)
+        self.write("notes.txt", "x")
+        git(self.repo, "add", "notes.txt")
+        git(self.repo, "commit", "-q", "-m", "two")
+        self.write("notes.txt", GHIDRA)
+        for command in ("git add ~/MyMod/notes.txt", "git commit -m x ~/MyMod/notes.txt"):
+            self.assertIn("its first lines", self.question(command), command)
+
 
 if __name__ == "__main__":
     unittest.main()

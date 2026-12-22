@@ -695,8 +695,8 @@ def _check_command_once(command, cwd, findings, names):
                     findings.add("ask", f"git {sub}", "an alias for a command that adds, commits or pushes, which the "
                                  "guard doesn't check; write the command out")
                 if sub in ("add", "commit"):
-                    # The guard starts git itself, so /c/... and $PWD/... need the change the shell would make.
-                    rest = [cfg.open_path(a, here) if a.startswith(("/", "$")) else a for a in rest]
+                    # The guard starts git itself, so /c/..., $PWD/... and ~/... need the change the shell would make.
+                    rest = [cfg.open_path(a, here) if a.startswith(("/", "$", "~/")) else a for a in rest]
                     # Git lists files relative to the top folder, wherever in the repo the command runs.
                     top = git(repo, "rev-parse", "--show-toplevel").decode("utf-8", errors="replace").strip()
                     top = top or repo
