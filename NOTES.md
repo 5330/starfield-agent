@@ -335,3 +335,35 @@ Every tool in `READ_ONLY_TOOLS` was looked up on GitHub on 2026-12-22: sf-mod-ch
 | `sf-cut-check spike` | nothing by its README, not run: it reads the whole game to test the tool itself | no |
 
 No command already on the list has gained an option that writes and isn't covered. sf-log-collector's program is `Collect-StarfieldTestLogs.ps1`, which isn't listed: it finds the game and the saves itself, and with `-GamePath` or `-SavesDir` on a guarded folder it is refused.
+
+## 0.4.3: fixes, commits and tests
+
+| Fix | Commit | Test |
+| --- | --- | --- |
+| Documents' `Data` folder is guarded | 4492491 | `FileTools.test_documents_data_refused` |
+| `*>` right after a Bash wildcard | cf3160b | `Release043Uploads.test_bash_wildcard_right_before_a_redirection` |
+| `git stage` | 521bda6 | `Release043Uploads.test_git_stage_is_git_add` |
+| ``NAME=`...` `` uploads | 3a01007 | `Release043Uploads.test_upload_whose_output_is_saved_with_backticks` |
+| release files from `@files` | 5bfaf17 | `Release043Uploads.test_files_from_a_powershell_list_ask` |
+| `cd` in a function body or job | d5cad60 | `Release043Folders` in both test files |
+| guarded name before a bracket | ac54640 | `Release043Folders.test_guarded_name_right_before_a_bracket_or_redirection` |
+| relative `papyrus_ref` | 48649f9 | `Release043PapyrusRef.test_setting_that_is_not_a_full_path_is_ignored` |
+| script name with a leading dash | 6b6016e | `Release043PapyrusRef.test_script_name_that_starts_with_a_dash_is_looked_up` |
+| `papyrus_ref` naming the file | ef82d40 | `Release043PapyrusRef.test_setting_may_name_the_file_itself` |
+| unfilled variable in a folder setting | f471775 | `Release043Settings.test_folder_with_a_variable_that_is_not_set_gets_a_note` |
+| folder setting named twice | 4a26239 | `DamagedSettings.test_same_folder_setting_twice_refused` |
+| quote in a here-document or here-string | 5efa493 | `Release043Text.test_upload_after_a_here_document_with_a_quote`, `..._here_string_...` |
+| PowerShell line ending in a backslash | 33fb2bb | `Release043Text.test_upload_after_a_powershell_line_that_ends_in_a_backslash` |
+| quotes in `"$(cat <<'EOF' ...)"` | a526715 | `Release043Text.test_official_name_in_a_quoted_phrase_of_the_notes` |
+| comment after a release command | 99b6052 | `Release043Text.test_comment_after_a_release_that_names_an_official_file` |
+| own script refused: the message says why | 03825c6 | `Release043PapyrusRef.test_refused_script_says_what_a_cache_of_your_own_scripts_does` |
+| repeated words looked up once | 974975c | `Release043LongText.test_repeated_words_are_looked_up_once_per_folder` |
+| many braces read once | 3f43a7e | `Release043LongText.test_a_line_with_many_braces_is_read_once` |
+| ten reading commands | 4a32e47 | `Release043ReadingCommands.test_newer_reading_commands_allowed` |
+
+## 0.4.3: versions and skill examples (2026-12-22)
+
+Each tool's newest release was looked up on GitHub on 2026-12-22 (about 3:15 PM ET); the versions are in `tests/tool_versions.json`, and they are looked up again before the release. No tool had a new release since the data guard's lists were checked, except BuildKit, which has no command. The skills' command examples ran once on made-up input.
+
+- Not run: `sf-mod-build build`, `compile` and `repack` of a real build (they need the Creation Kit's compiler and Archive2 on the game's own files; only `--help` for `build` and `compile`, and `repack` on a made-up zip), `sf-mod-check voice-lines`, `text` and `cell` on records that hold lines or cells (the made-up plugins have none), `sf-save-health solo` on a real before-and-after pair, and `gh`/`git` uploads.
+- Three skill sentences were corrected: `log-review` (`--scripts` can't go with `--rules`), `test-plan` (`compare-builds` leaves out documents and pictures) and `patch-day` (`drift check` also exits 1 on an unknown key in the mods file, since sf-patch-day 0.9.0).

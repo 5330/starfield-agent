@@ -1,4 +1,4 @@
-# AGENTS.md: starfield-agent 0.4.2
+# AGENTS.md: starfield-agent 0.4.3
 
 Instructions for an AI assistant that installs or uses this plugin. Plain numbered steps; every command here has been run once.
 

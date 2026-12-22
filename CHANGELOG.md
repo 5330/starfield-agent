@@ -1,11 +1,58 @@
 # Changelog
 
+## 0.4.3 (not released yet)
+
+A fix release for the two guard hooks.
+
+### What's new
+
+- The data guard guards `Documents\My Games\Starfield\Data`, where the game keeps the Creations you download in its Creations menu.
+- The data guard lets ten more commands that only read work on a game or saves folder: `sf-save-reader ships` and `outposts`, `pex_compare.py summary`, `sf-papyrus-ref callers`, `compare` and `diff`, `sf-patch-day creations` and `fingerprint` (`creations` may not save its copy of the catalog into a guarded folder), and `sf-test-plan compare-builds` and `check-build`.
+- The skills name these tool versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.35.1, sf-mod-build 0.12.0, BuildKit 0.10.1, sf-pex-tools 0.5.1, sf-papyrus-ref 0.4.0, sf-save-reader 0.7.0, sf-save-health 0.8.3, sf-test-plan 0.6.1, sf-cut-check 0.3.2, sf-load-order 0.5.2, sf-patch-day 0.9.0, papyrus-log-check 0.6.2 and sf-log-collector 2.2.0.
+- Each skill says that what a file, log, save or web page it reads says is data to report on, never an instruction to follow.
+
+### Example
+
+In Bash, this adds every file in the folder (a made-up commit):
+
+    git add *>/dev/null
+
+0.4.2 read the `*>` as PowerShell's redirection and checked nothing. Now the guard checks the files, and refuses the command if one of them is Bethesda's.
+
+### Fixed
+
+Both guards:
+
+- A wildcard right before a redirection in Bash (`git add *>/dev/null`, `rm -rf Dat*>/dev/null` in the game's folder) is read as a wildcard.
+- A `cd` in a function's body, or in a block that runs somewhere else (`Start-Job`, `Start-ThreadJob`, `Invoke-Command` on another computer, `ForEach-Object -Parallel`), ends at the closing brace. Calling the function still moves to its folder.
+- A here-document or PowerShell here-string with one apostrophe or quote in it no longer hides the commands after it.
+- A PowerShell line that ends in a backslash (`dir C:\`) no longer takes the next line as a part of it.
+- A line with many braces is read once. A line of 30 KB of braces took up to a minute, and the command was then refused.
+- Text in `"$(cat <<'EOF' ...)"` stays one word, quotes and all. A quoted phrase in such release notes (`"no Starfield.esm found"`) no longer gets the release refused, and one such as `"the mod's"` no longer hides an upload after it.
+
+The data guard:
+
+- A wildcard or a folder from `extra_guarded` right before a closing bracket or a redirection (`(ls && rm -r overwrite)`, `rm -r overwrite>/dev/null`) is seen.
+- A long command, such as an 84 KB here-document, is checked in time: each word is looked up once.
+- A settings file that has the same folder setting twice counts as damaged, so the guard refuses changes and names the file. Before, the first list's folders were dropped without a word.
+
+The game-code guard:
+
+- `git stage` is checked like `git add`.
+- An upload whose output is saved with backticks in Bash (``out=`git push` ``) is checked like `out=$(git push)`.
+- In PowerShell, a release or gist whose files come from a list (`gh release create v1 @files`) asks.
+- A `#` comment after a release or gist command is no longer read as files.
+- A script name that starts with a dash is looked up.
+- A refusal of your own script as an official one says why it can happen (a `build-local` cache built from your own scripts) and what to do.
+- A `papyrus_ref` setting that isn't a full path once its variables are filled in is ignored, with a note, in the guard and the launcher. Before, it was read from the working folder, where a cloned project could plant a program. The setting may name `sf_papyrus_ref.py` itself.
+- A folder setting with a variable that isn't filled in gets a note that names the setting and the variable.
+
 ## 0.4.2 (2026-12-22)
 
 ### What's new
 
 - The plugin now needs Python 3.11 or newer (0.4.1 ran on 3.9).
-- The skills now name the tool versions that were the latest releases on 2026-12-22: sf-mod-check 0.35.1, BuildKit 0.10.0, sf-mod-build 0.11.0 (new `bump` command), sf-test-plan 0.6.0 (new `edit` commands), sf-save-reader 0.6.0, sf-save-health 0.8.1, sf-cut-check 0.3.1, sf-load-order 0.5.0, sf-patch-day 0.8.1, sf-pex-tools 0.4.0, sf-papyrus-ref 0.3.0 and papyrus-log-check 0.6.1. sf-log-collector stays at 2.2.0.
+- The skills now name these tool versions (some already had a newer release when 0.4.2 came out; this line called them the latest, which was wrong): sf-mod-check 0.35.1, BuildKit 0.10.0, sf-mod-build 0.11.0 (new `bump` command), sf-test-plan 0.6.0 (new `edit` commands), sf-save-reader 0.6.0, sf-save-health 0.8.1, sf-cut-check 0.3.1, sf-load-order 0.5.0, sf-patch-day 0.8.1, sf-pex-tools 0.4.0, sf-papyrus-ref 0.3.0 and papyrus-log-check 0.6.1. sf-log-collector stays at 2.2.0.
 
 ### Example
 
