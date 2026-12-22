@@ -580,9 +580,11 @@ def expand_files(name, here):
     return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(cfg.open_path(name, here), name)]
 
 
-# What a name must have for the "can't find this file" question: an extension, a folder, a variable or a wildcard. A
-# loose word of a --notes text with quotes in it has none.
+# What a name must have for the "can't find this file" question: an extension, a folder, a variable or a wildcard.
 LOOKS_LIKE_A_FILE = re.compile(r"\.\w|[/$*?\[]")
+# Where text with quotes of its own starts: a here-document, a here-string, or "$(cat "x y")". words() can't follow
+# those quotes, so a word after this may be a piece of the notes, and a missing file is not asked about.
+QUOTES_INSIDE = re.compile(r"<<|@[\"']|\"\$\([^)\"]*\"")
 
 
 # --------------------------------------------------------------------------------------------- main
@@ -723,9 +725,9 @@ def check_parts(command, cwd, findings, names):
             if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
-            files = gh_files(sub, args)
-            must_exist = {f for f in files if LOOKS_LIKE_A_FILE.search(f) and "\n" not in f}
-            for f in dict.fromkeys(files + gh_files(sub, raw_args)):
+            _, sure_args = plain_command(QUOTES_INSIDE.split(part, maxsplit=1)[0])
+            must_exist = {f for f in gh_files(sub, sure_args) if LOOKS_LIKE_A_FILE.search(f)}
+            for f in dict.fromkeys(gh_files(sub, args) + gh_files(sub, raw_args)):
                 matches = expand_files(f, here)
                 if len(matches) > MAX_MATCHES:
                     findings.add("ask", f, f"the guard checks at most {MAX_MATCHES} files per wildcard, so "

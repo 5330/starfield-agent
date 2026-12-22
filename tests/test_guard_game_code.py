@@ -1142,5 +1142,24 @@ class Release042CodeReviewRound4(CodeGuardCase):
         self.allowed('git commit -m "Fix \\"bug #12\\" now\n\nIt\'s \\"done\\""')
 
 
+class Release042CodeReviewRound5(CodeGuardCase):
+    """0.4.2's fifth code review: quoted text inside the quoted notes of a release."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+
+    def test_quotes_inside_quoted_notes_name_no_missing_file(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        text = 'It\'s a fix for the "broken 1.0.2 upgrade" and "my a/b mode" bugs.'
+        here_document = f"--notes \"$(cat <<'EOF'\n{text}\nEOF\n)\""
+        for notes in (here_document, '-F - <<< "Fixes 1.2"', '--notes "$(cat "My Notes/new notes.md")"'):
+            self.allowed(f"gh release create v1 MyMod.zip {notes}")
+            self.assertIn("Later.zip", self.question(f"gh release create v1 Later.zip {notes}"))
+        for quote in "\"'":
+            self.allowed(f"gh release create v1 MyMod.zip --notes @{quote}\n{text}\n{quote}@", tool="PowerShell")
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.refused(f"gh release create v1 {here_document} Bad.zip", contains="Starfield.esm")
+        self.assertIn("Later.zip", self.question('gh release create v1 "$(pwd)/Later.zip" --notes x'))
+
+
 if __name__ == "__main__":
     unittest.main()
