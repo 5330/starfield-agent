@@ -353,7 +353,8 @@ def in_game_install(folder):
 def shell_view(command, tool):
     """The command as the shell will read it: unquoted escapes applied to plain text (Bash: a backslash;
     PowerShell: a backtick). Quoted text is left as it is, except an escaped quote in "...", which is written as
-    "'"'" because words and split_command don't know the escape. Never raises."""
+    "'"'" because words and split_command don't know the escape. Bash's *> is written as * >: there the * is a wildcard,
+    not a part of the redirection, as in PowerShell. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
@@ -410,6 +411,8 @@ def shell_view(command, tool):
                 out.append("\"'\"" if nxt == "'" else "'" + nxt + "'")
             i += 1
         else:
+            if c == ">" and esc == "\\" and command[i - 1:i] == "*" and out[-1:] == ["*"]:
+                out.append(" ")
             out.append(c)
         i += 1
     return "".join(out)

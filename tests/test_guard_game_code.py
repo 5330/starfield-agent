@@ -1181,5 +1181,31 @@ class Release042CodeReviewRound7(CodeGuardCase):
         self.allowed("git push -u origin main")
 
 
+class Release043Uploads(CodeGuardCase):
+    """0.4.3: upload forms the guard didn't see."""
+    make_zip = Releases.make_zip
+
+    def question(self, command, tool="Bash"):
+        """The guard's question about a command, or a failure when it doesn't ask."""
+        code, out, err = self.run_guard(command, tool)
+        self.assertEqual(code, 0, f"{command}: {err}")
+        self.assertTrue(out.strip(), f"expected a question about `{command}`")
+        return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_bash_wildcard_right_before_a_redirection(self):
+        self.write("OldMars.esm", "x")
+        for command in ("git add *>/dev/null", "git add *>>log.txt", "git add *>/dev/null 2>&1", "git add -- *>&2"):
+            self.refused(command, contains="OldMars.esm")
+
+    def test_star_redirection_in_powershell_and_quoted(self):
+        # PowerShell's *> redirects every stream, so it names no file; a quoted or escaped * is not a wildcard
+        self.write("OldMars.esm", "x")
+        self.write("notes.txt", "x")
+        self.allowed("git add notes.txt *>$null", tool="PowerShell")
+        self.allowed("git add notes.txt *> log.txt", tool="PowerShell")
+        for command in ("git add notes.txt >/dev/null", "git add notes.txt 2>/dev/null", "echo '*>' && git add notes.txt"):
+            self.allowed(command)
+
+
 if __name__ == "__main__":
     unittest.main()

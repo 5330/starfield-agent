@@ -763,6 +763,15 @@ class Release030ReviewRound6(GuardCase):
         self.refused("Bash", self.bash(f'cp mod.esm "{self.STARFIELD}/Da\\\r\nta/"'))
         self.allowed("Bash", self.bash(f'ls "{self.STARFIELD}/Da\\\nta/"'))
 
+    def test_shell_view_of_a_wildcard_before_a_redirection(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        # 0.4.3: in Bash the * is a wildcard; PowerShell's *> redirects every stream
+        self.assertEqual(guard_game.shell_view("rm Dat*>/dev/null", "Bash"), "rm Dat* >/dev/null")
+        for same in ('echo "*>"', "echo '*>'", "ls > a.txt"):
+            self.assertEqual(guard_game.shell_view(same, "Bash"), same)
+        self.assertEqual(guard_game.shell_view("rm x *> $null", "PowerShell"), "rm x *> $null")
+
     def test_shell_view_of_backslash_newline_inside_double_quotes(self):
         sys.path.insert(0, str(ROOT / "hooks"))
         import guard_game
