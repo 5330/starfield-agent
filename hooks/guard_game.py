@@ -350,18 +350,30 @@ def in_game_install(folder):
     return False
 
 
+# What stands before a backtick that starts an assignment's value in Bash: out=` or out="`.
+ASSIGNS = re.compile(r"(?:^|[\s;&|(){}])[A-Za-z_]\w*=(\"?)$")
+
+
 def shell_view(command, tool):
     """The command as the shell will read it: unquoted escapes applied to plain text (Bash: a backslash;
     PowerShell: a backtick). Quoted text is left as it is, except an escaped quote in "...", which is written as
     "'"'" because words and split_command don't know the escape. Bash's *> is written as * >: there the * is a wildcard,
-    not a part of the redirection, as in PowerShell. Never raises."""
+    not a part of the redirection, as in PowerShell. Bash's out=`...` is written as out=$(...), so both forms get the
+    same answers; other backticks stay (in a here-document they are Markdown). Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
     plain = "-._:/\\"   # Bash's \\ is one backslash too (left bare: a quoted one would look like an escaped quote)
-    out, i, n, quote = [], 0, len(command), None
+    out, i, n, quote, in_backticks = [], 0, len(command), None, False
     while i < n:
         c = command[i]
+        if c == "`" and esc == "\\" and quote != "'":
+            before = None if in_backticks else ASSIGNS.search("".join(out[-80:]))
+            if in_backticks or before and before.group(1) == (quote or ""):
+                out.append(")" if in_backticks else "$(")
+                in_backticks = not in_backticks
+                i += 1
+                continue
         # PowerShell turns `u{44} into "D", bare or inside "..." (not inside '...').
         uni = PS_UNICODE_ESCAPE.match(command, i) if esc == "`" and c == "`" and quote != "'" else None
         if uni and int(uni.group(1), 16) <= 0x10FFFF and not 0xD800 <= int(uni.group(1), 16) <= 0xDFFF:

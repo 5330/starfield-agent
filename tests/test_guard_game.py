@@ -772,6 +772,17 @@ class Release030ReviewRound6(GuardCase):
             self.assertEqual(guard_game.shell_view(same, "Bash"), same)
         self.assertEqual(guard_game.shell_view("rm x *> $null", "PowerShell"), "rm x *> $null")
 
+    def test_shell_view_of_backticks_that_give_a_value(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        for command, view in (("x=`ls a`; ls", "x=$(ls a); ls"), ('x="`ls a`"', 'x="$(ls a)"')):   # 0.4.3
+            self.assertEqual(guard_game.shell_view(command, "Bash"), view)
+        for same in ("Run `ls a`.", "x='`ls a`'", 'echo "x=`ls a`"', "ls --x=`ls a`"):
+            self.assertEqual(guard_game.shell_view(same, "Bash"), same)
+        # the folder change inside the backticks ends with them
+        self.refused("Bash", self.bash('x=`cd /tmp && ls`; rm -rf Data'), cwd=self.STARFIELD)
+        self.allowed("Bash", self.bash('x=`cd /tmp && ls`; rm -rf build'), cwd="/c/Mods")
+
     def test_shell_view_of_backslash_newline_inside_double_quotes(self):
         sys.path.insert(0, str(ROOT / "hooks"))
         import guard_game

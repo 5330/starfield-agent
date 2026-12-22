@@ -1221,6 +1221,23 @@ class Release043Uploads(CodeGuardCase):
                         "git commit --allow-empty -m 'stage the files'"):
             self.allowed(command)
 
+    def test_upload_whose_output_is_saved_with_backticks(self):
+        for command in ("out=`git push origin HEAD`", 'out="`git push`"', "cd . && out=`git push 2>&1`; echo $out"):
+            self.assertIn("inside another command", self.question(command), command)
+        os.makedirs(os.path.join(self.repo, "dist"))
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"Starfield.esm": "x"})
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.refused("out=`cd dist && gh release upload v1 MyMod.zip`", contains="Starfield.esm")
+        self.allowed("here=`cd dist && pwd`; gh release upload v1 MyMod.zip")   # the folder change ends with it
+
+    def test_other_backticks(self):
+        self.write("notes.txt", "x")
+        for command in ("out=`git status`", "v=`git describe` && git add notes.txt", "echo 'out=`git push`'",
+                        "cat > notes.md <<'EOF'\n`git push` sends it.\nRun it with `mode=fast`.\nEOF",
+                        "gh release view v1 --json body --jq=`cat filter.txt`"):
+            self.allowed(command)
+        self.allowed("git add `\n  notes.txt", tool="PowerShell")   # there it continues the line
+
 
 if __name__ == "__main__":
     unittest.main()
