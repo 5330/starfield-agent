@@ -24,8 +24,8 @@ In Bash, this adds every file in the folder (a made-up commit):
 Both guards:
 
 - A wildcard right before a redirection in Bash (`git add *>/dev/null`, `rm -rf Dat*>/dev/null` in the game's folder) is read as a wildcard.
-- A `cd` in a function's body, or in a block that runs somewhere else (`Start-Job`, `Start-ThreadJob`, `Invoke-Command` on another computer, `ForEach-Object -Parallel`), ends at the closing brace. Calling the function still moves to its folder.
-- A here-document or PowerShell here-string with one apostrophe or quote in it no longer hides the commands after it.
+- A `cd` in a function's body, or in a block that runs somewhere else (`Start-Job`, `Start-ThreadJob`, `Invoke-Command` on another computer, `ForEach-Object -Parallel`), ends at the closing brace. Calling the function makes its folder changes from the folder it is called in.
+- A here-document or PowerShell here-string with one apostrophe or quote in it no longer hides the commands after it. Nor does an apostrophe after a `#` in a here-document (`Fix #12, the mod's name`) bring up a question about a comment.
 - A PowerShell line that ends in a backslash (`dir C:\`) no longer takes the next line as a part of it. Nor does a comment that ends in one in Bash (`# Clean C:\Mods\`) or in a backtick in PowerShell, or a Bash line that ends in `C:\\Mods\\`.
 - A line with many braces is read once. A line of 30 KB of braces took up to a minute, and the command was then refused.
 - Text in `"$(cat <<'EOF' ...)"` stays one word, quotes and all. A quoted phrase in such release notes (`"no Starfield.esm found"`) no longer gets the release refused, and one such as `"the mod's"` no longer hides an upload after it.
@@ -41,7 +41,7 @@ The game-code guard:
 - `git stage` is checked like `git add`.
 - An upload whose output is saved with backticks in Bash (``out=`git push` ``) is checked like `out=$(git push)`.
 - In PowerShell, a release or gist whose files come from a list (`gh release create v1 @files`) asks.
-- A `#` comment after a release or gist command is no longer read as files.
+- A `#` comment after a release or gist command, or a PowerShell `<# block comment #>` in one, is no longer read as files. A block comment with an apostrophe in it no longer brings up a question.
 - A script name that starts with a dash is looked up.
 - A refusal of your own script as an official one says why it can happen (a `build-local` cache built from your own scripts) and what to do.
 - A `papyrus_ref` setting that isn't a full path once its variables are filled in is ignored, with a note, in the guard and the launcher. Before, it was read from the working folder, where a cloned project could plant a program. The setting may name `sf_papyrus_ref.py` itself.

@@ -360,6 +360,9 @@ No command already on the list has gained an option that writes and isn't covere
 | own script refused: the message says why | 03825c6 | `Release043PapyrusRef.test_refused_script_says_what_a_cache_of_your_own_scripts_does` |
 | repeated words looked up once | 974975c | `Release043LongText.test_repeated_words_are_looked_up_once_per_folder` |
 | many braces read once | 3f43a7e | `Release043LongText.test_a_line_with_many_braces_is_read_once` |
+| a function called from another folder (review round 1) | 87178fc | `Release043Folders.test_upload_after_calling_a_function_from_another_folder` |
+| apostrophes on two lines after a `#` in a here-document (review round 1) | 5cde08f | `Release043Text.test_two_apostrophes_on_two_lines_after_a_number_sign` |
+| PowerShell block comments (review round 1) | c7e432d | `Release043Text.test_upload_beside_a_powershell_block_comment` |
 | ten reading commands | 4a32e47 | `Release043ReadingCommands.test_newer_reading_commands_allowed` |
 
 ## 0.4.3: versions and skill examples (2026-12-22)
