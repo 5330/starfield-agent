@@ -354,6 +354,7 @@ No command already on the list has gained an option that writes and isn't covere
 | folder setting named twice | 4a26239 | `DamagedSettings.test_same_folder_setting_twice_refused` |
 | quote in a here-document or here-string | 5efa493 | `Release043Text.test_upload_after_a_here_document_with_a_quote`, `..._here_string_...` |
 | PowerShell line ending in a backslash | 33fb2bb | `Release043Text.test_upload_after_a_powershell_line_that_ends_in_a_backslash` |
+| comment or folder ending in the escape character | 87bc86c | `Release043Text.test_upload_after_a_comment_or_folder_that_ends_in_the_escape_character` |
 | quotes in `"$(cat <<'EOF' ...)"` | a526715 | `Release043Text.test_official_name_in_a_quoted_phrase_of_the_notes` |
 | comment after a release command | 99b6052 | `Release043Text.test_comment_after_a_release_that_names_an_official_file` |
 | own script refused: the message says why | 03825c6 | `Release043PapyrusRef.test_refused_script_says_what_a_cache_of_your_own_scripts_does` |
