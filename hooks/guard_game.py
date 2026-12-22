@@ -657,7 +657,7 @@ def parts_with_cwd(command, cwd):
         if number in texts:
             after_text[texts[number]] = here, before, stack[:], groups[:], blocks[:], moved[:]
         out.append((part, here))
-        unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
+        unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "_", part)   # not "": if ("$x") { is no function named if
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)
         groups += [(here, before, len(moved))] * opened
         closed, job, own = [], None, header if unquoted.startswith("{") else None

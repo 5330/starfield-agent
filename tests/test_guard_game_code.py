@@ -1303,6 +1303,15 @@ class Release043Folders(CodeGuardCase):
         for command in (f"Start-Job {{ cd dist; {upload} }}", "if (Test-Path dist) { cd dist }; " + upload):
             self.refused(command, tool="PowerShell", contains="Starfield.esm")
 
+    def test_upload_after_a_block_with_a_quoted_condition(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"Starfield.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        for start, end in (('if ("$env:CI") {', "}"), ("if ($env:CI) {", "}"), ('switch ("$mode") { a {', "} }")):
+            with self.subTest(start):
+                self.refused(f"{start} Set-Location dist {end}\n{upload}", tool="PowerShell", contains="Starfield.esm")
+                self.allowed(f"{start} Get-ChildItem dist {end}\n{upload}", tool="PowerShell")
+
     def test_upload_after_calling_a_function_from_another_folder(self):
         # the call makes the function's folder changes from the caller's folder, not from where the function was written
         for folder, inside in ((".", "MyMod.esm"), ("dist", "MyMod.esm"), ("other", "Starfield.esm"),
