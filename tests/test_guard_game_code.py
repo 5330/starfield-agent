@@ -1453,7 +1453,7 @@ class Release043Text(CodeGuardCase):
                 self.allowed(f"gh release create v1 MyMod.zip --notes {text}", tool="PowerShell")
 
     def test_upload_after_a_powershell_line_that_ends_in_a_backslash(self):
-        for line in ("dir C:\\", "cd .\\", "dir C:\\ | sort # C:\\"):
+        for line in ("dir C:\\", "dir .\\", "dir C:\\ | sort # C:\\"):
             with self.subTest(line):
                 self.refused(line + "\ngit add OldMars.esm", tool="PowerShell", contains="OldMars.esm")
 
