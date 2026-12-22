@@ -363,7 +363,7 @@ No command already on the list has gained an option that writes and isn't covere
 
 ## 0.4.3: versions and skill examples (2026-12-22)
 
-Each tool's newest release was looked up on GitHub on 2026-12-22 (about 3:15 PM ET); the versions are in `tests/tool_versions.json`, and they are looked up again before the release. No tool had a new release since the data guard's lists were checked, except BuildKit, which has no command. The skills' command examples ran once on made-up input.
+Each tool's newest release was looked up on GitHub on 2026-12-22 (about 3:15 PM ET); the versions are in `tests/tool_versions.json`, and they are looked up again before the release. No tool on the data guard's lists had a newer release than the one checked for them. The skills' command examples ran once on made-up input.
 
 - Not run: `sf-mod-build build`, `compile` and `repack` of a real build (they need the Creation Kit's compiler and Archive2 on the game's own files; only `--help` for `build` and `compile`, and `repack` on a made-up zip), `sf-mod-check voice-lines`, `text` and `cell` on records that hold lines or cells (the made-up plugins have none), `sf-save-health solo` on a real before-and-after pair, and `gh`/`git` uploads.
 - Three skill sentences were corrected: `log-review` (`--scripts` can't go with `--rules`), `test-plan` (`compare-builds` leaves out documents and pictures) and `patch-day` (`drift check` also exits 1 on an unknown key in the mods file, since sf-patch-day 0.9.0).
