@@ -164,6 +164,12 @@ class PassThroughTests(LauncherCase):
         self.check_echo(self.env(SFMOD_USER_CONFIG=str(user),
                                  CLAUDE_PLUGIN_OPTION_PAPYRUS_REF="${user_config.papyrus_ref}"))
 
+    def test_variable_in_braces_in_the_user_settings_file(self):
+        self.fake_tool()
+        user = self.base / "user.json"
+        user.write_text(json.dumps({"papyrus_ref": "${MYM_BASE}/tool"}), encoding="utf-8")
+        self.check_echo(self.env(SFMOD_USER_CONFIG=str(user), MYM_BASE=str(self.base)))
+
     def test_program_in_project_not_taken_from_path(self):
         (self.project / "sf_papyrus_ref.py").write_text(FAKE_TOOL, encoding="utf-8")
         env = self.env()

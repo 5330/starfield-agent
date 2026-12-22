@@ -162,7 +162,7 @@ Settled in step 3 (`hooks/guard_game_code.py`, 24 tests in `tests/test_guard_gam
 
 As built (step 5 of the relay, 2026-11-20):
 
-- The launcher reads the `papyrus_ref` setting through `hooks/sfmod_config.py`'s `load_settings`, so it uses the same order as the hooks: `SF_PAPYRUS_REF`, the plugin option `CLAUDE_PLUGIN_OPTION_PAPYRUS_REF`, then the user file (the project file is not trusted for this key; section 6). A `--papyrus-ref <folder>` argument comes first, and PATH (`sf_papyrus_ref.py`, then the `sf-papyrus-ref` command) comes last. Empty values and unsubstituted `${...}` placeholders are ignored.
+- The launcher reads the `papyrus_ref` setting through `hooks/sfmod_config.py`'s `load_settings`, so it uses the same order as the hooks: `SF_PAPYRUS_REF`, the plugin option `CLAUDE_PLUGIN_OPTION_PAPYRUS_REF`, then the user file (the project file is not trusted for this key; section 6). A `--papyrus-ref <folder>` argument comes first, and PATH (`sf_papyrus_ref.py`, then the `sf-papyrus-ref` command) comes last. Empty values and unsubstituted `${user_config...}` placeholders are ignored.
 - The clean install test (relay step 7, 2026-11-20, Claude Code 2.1.330) showed that Claude Code does not export `CLAUDE_PLUGIN_OPTION_PAPYRUS_REF` to MCP server processes on its own: with the option set, the launcher still served the help-only stub. So `.mcp.json` passes it explicitly, as `"env": {"CLAUDE_PLUGIN_OPTION_PAPYRUS_REF": "${user_config.papyrus_ref}"}`. Tested both ways: with the option set, the real server's four tools appear; with it unset, the server is not skipped and the stub still appears (the launcher ignores the empty or unsubstituted value). Details in `NOTES.md`.
 - `--find` prints what the launcher would start and exits (0 found, 1 not found); `--log <file>` copies its messages, which otherwise go to stderr, to a file.
 - `tests/test_launcher.py` (16 tests): the stub's replies, bad lines and unknown methods, each way of finding the tool with a fake echoing `sf_papyrus_ref.py`, the exit code passed back, and one real run against an installed sf-papyrus-ref (set `SFMOD_TEST_PAPYRUS_REF` or `SF_PAPYRUS_REF`; skipped otherwise).
@@ -192,7 +192,8 @@ Changed after the 0.1.0 reviews (see NOTES.md, "Reviews"):
 
 - The project file is never read for `papyrus_ref`: that key names a program the hooks and the MCP server run, and a downloaded project could ship its own settings file and script. The guard notes that it ignored it.
 - The folder keys (`game_dir`, `saves_dir`, `extra_guarded`) are no longer "first found wins": every folder named in any layer is guarded, so a project file can add folders but never remove one the user guards.
-- Unfilled `${...}` placeholders count as unset in every layer, so an unset plugin option doesn't hide the files below it.
+- Unfilled `${user_config...}` placeholders count as unset in every layer, so an unset plugin option doesn't hide the files below it. Any other `${VAR}` is an environment variable (0.4.2).
+- A damaged settings file (0.4.2) no longer drops its guarded folders without a word. `load_settings` lists it in `settings["damaged"]`, and the data guard then lets only the plain read-only commands and an edit of that file through. An ignored `papyrus_ref` in a project file isn't damage.
 - PATH lookups (`sfmod_config.safe_which`) skip the current folder, relative PATH entries and the project folder (with its subfolders), because Windows' `shutil.which` looks in the current folder first. When the session starts in the home folder or above it, only that folder itself is skipped, so programs installed per user under home (Scoop, a per-user Git for Windows) are still found.
 - `SFMOD_HOOK_LOG` names a troubleshooting log both guards append to.
 

@@ -79,8 +79,8 @@ def log_path_problem(path):
 
 
 def _usable(value):
-    """A folder value counts only when it is non-empty and not an unsubstituted ${...} placeholder."""
-    return isinstance(value, str) and value.strip() and not value.strip().startswith("${")
+    """A folder value counts only when it is non-empty and not an unfilled ${user_config...} placeholder."""
+    return isinstance(value, str) and not cfg.is_unset(value)
 
 
 def find_tool(cli_folder=None, cwd=None):

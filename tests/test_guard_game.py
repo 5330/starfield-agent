@@ -1055,5 +1055,78 @@ class SettingsReadProblem(unittest.TestCase):
             self.assertRegex(problems[0], r"JSONDecodeError at line [23] column \d+$")
 
 
+class DamagedSettings(GuardCase):
+    """A settings file that can't be read may name guarded folders, so nothing may be written until it is fixed."""
+
+    GUARDED = r"D:\MO2\overwrite"
+
+    def write_user(self, text):
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def setUp(self):
+        super().setUp()
+        self.write_user('{\n  "extra_guarded": ["D:\\\\MO2\\\\overwrite"],\n}\n')   # a trailing comma
+
+    def test_write_refused_and_file_and_place_named(self):
+        err = self.refused("Write", {"file_path": self.GUARDED + r"\x.esm"})
+        self.assertIn("user.json", err)
+        self.assertRegex(err, r"line [23] column \d+")
+        self.refused("Edit", {"file_path": PROJECT + r"\x.txt"})
+
+    def test_writing_commands_refused(self):
+        for command in (r'cp x.esm "D:\MO2\overwrite/"', "echo hi > out.txt", "git commit -m x", "ls $(rm x)",
+                        r"echo \"; rm x", r'sf-mod-check check MyMod.esm --out "D:\MO2\overwrite\r.txt"',
+                        r'cd "D:\MO2\overwrite" && sf-mod-check triage MyMod.zip'):
+            with self.subTest(command):
+                self.assertIn("user.json", self.refused("Bash", self.bash(command)))
+        self.refused("PowerShell", {"command": r'Copy-Item x.esm "D:\MO2\overwrite"'})
+
+    def test_reading_commands_allowed(self):
+        for command in ("ls -la", r'cat "D:\MO2\overwrite\x.ini" | head -5', "grep -rn git README.md 2>/dev/null",
+                        f'ls "{STEAM_DATA}"', 'cd "D:/MO2" && ls'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+        self.allowed("PowerShell", {"command": "Get-ChildItem | Select-Object -First 5"})
+
+    def test_the_damaged_file_itself_may_be_fixed(self):
+        self.allowed("Edit", {"file_path": self.user_config})
+        self.allowed("Write", {"file_path": self.user_config})
+
+    def test_a_guarded_folder_still_gives_its_own_reason(self):
+        self.assertIn("Data folder", self.refused("Write", {"file_path": STEAM_DATA + r"\x.esm"}))
+
+    def test_damaged_project_file_refused(self):
+        self.write_user("{}")
+        os.makedirs(os.path.join(self.tmp.name, ".claude"))
+        path = os.path.join(self.tmp.name, ".claude", "starfield-agent.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('["D:/MO2/overwrite"]')   # JSON, but not an object
+        self.assertIn("not a JSON object", self.refused("Write", {"file_path": PROJECT + r"\x.txt"}))
+        self.allowed("Write", {"file_path": path})
+
+    def test_folder_setting_of_the_wrong_kind_refused(self):
+        for text in ('{"game_dir": ["D:/Games/Starfield"]}', '{"extra_guarded": {"mo2": "D:/MO2/overwrite"}}',
+                     '{"extra_guarded": ["D:/A", ["D:/B"]]}'):
+            with self.subTest(text):
+                self.write_user(text)
+                self.assertIn("user.json", self.refused("Write", {"file_path": PROJECT + r"\x.txt"}))
+
+    def test_good_files_and_an_ignored_papyrus_ref_change_nothing(self):
+        os.makedirs(os.path.join(self.tmp.name, ".claude"))
+        with open(os.path.join(self.tmp.name, ".claude", "starfield-agent.json"), "w", encoding="utf-8") as f:
+            json.dump({"papyrus_ref": r"C:\Tools\ref", "saves_dir": "", "extra_guarded": []}, f)
+        self.write_user(json.dumps({"game_dir": None, "extra_guarded": "D:/A;D:/B", "mod_manager": {"kind": "none"}}))
+        self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
+        self.allowed("Bash", self.bash("git commit -m x"))
+        self.refused("Write", {"file_path": r"D:\B\x.esm"})
+
+    def test_variable_in_braces_is_a_folder_not_a_placeholder(self):
+        self.env["MYM_BASE"] = r"D:\MO2"
+        self.write_user(json.dumps({"extra_guarded": ["${MYM_BASE}/overwrite"], "game_dir": "${user_config.game_dir}"}))
+        self.refused("Write", {"file_path": self.GUARDED + r"\x.esm"})
+        self.allowed("Write", {"file_path": PROJECT + r"\x.txt"})
+
+
 if __name__ == "__main__":
     unittest.main()

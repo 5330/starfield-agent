@@ -7,6 +7,8 @@ reason on stderr to refuse it, or 0 to let the normal permission rules decide.
 - Bash and PowerShell: a command that names a guarded path (or runs with its working folder inside one) is let
   through only when every part of it is a read-only command from the table below and nothing is redirected
   into a file. Everything else that names a guarded path is refused.
+- While a settings file is damaged, the guard can't know every guarded folder, so only the plain read-only
+  commands and an edit of that file pass.
 
 What is guarded and how to add folders: hooks/sfmod_config.py and the README's "Settings" section.
 It never changes anything itself. Standard library only.
@@ -83,13 +85,16 @@ SHELL_TOOLS = {"Bash", "PowerShell"}
 
 ADVICE = ("Copy the file in yourself or install it with your mod manager; the agent only reads these folders. "
           "To guard more folders or point at a moved install, see the starfield-agent README, \"Settings\".")
+FIX_SETTINGS = ("A damaged settings file may name folders to guard, so until it is fixed only plain reading commands "
+                "and an Edit or Write of that file pass. Fix it with the user's OK: it is JSON saved as UTF-8, with no "
+                "comma after the last entry and each \\ in a path written as \\\\.")
 
 
-def refuse(message):
+def refuse(message, advice=ADVICE):
     # The message quotes names and commands the agent wrote: print them on one line, controls escaped.
     message = cfg.one_line(message, 1500)
     cfg.log("data guard", "refused: " + message)
-    sys.stderr.write("starfield-agent guard: " + message + "\n" + ADVICE + "\n")
+    sys.stderr.write("starfield-agent guard: " + message + "\n" + advice + "\n")
     sys.exit(2)
 
 
@@ -540,26 +545,32 @@ def named_guarded_paths(command, cwd, roots):
 
 # --------------------------------------------------------------------------------------------- checks
 
-def check_file_tool(tool_input, cwd, roots):
+def damage_text(damaged):
+    return "while a settings file is damaged (" + "; ".join(problem for _, problem in damaged) + ")"
+
+
+def check_file_tool(tool_input, cwd, roots, damaged):
     path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not path:
         return
     reason = cfg.path_reason(path, cwd, roots)
     if reason:
         refuse(f"refused to change {path}, because it is in {reason}.")
+    if damaged and not any(set(cfg.norm_forms(path, cwd)) & set(cfg.norm_forms(p, cwd)) for p, _ in damaged):
+        refuse(f"refused to change {path} {damage_text(damaged)}.", FIX_SETTINGS)
 
 
-def check_shell(command, cwd, roots, tool=""):
+def check_shell(command, cwd, roots, tool, damaged):
     """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
     PowerShell's curly quotes are straightened for both: they are quotes there, never plain text."""
     command = ps_quotes(command, tool)
-    _check_shell_once(command, cwd, roots)
+    _check_shell_once(command, cwd, roots, damaged)
     view = shell_view(command, tool)
     if view != command:
-        _check_shell_once(view, cwd, roots)
+        _check_shell_once(view, cwd, roots, damaged)
 
 
-def _check_shell_once(command, cwd, roots):
+def _check_shell_once(command, cwd, roots, damaged):
     if not command.strip():
         return
     named = named_guarded_paths(command, cwd, roots)
@@ -567,32 +578,35 @@ def _check_shell_once(command, cwd, roots):
               for part, here in parts_with_cwd(command, cwd)]
     cwd_reason = next((r for _, _, r in walked if r), None)
     cfg.log("data guard", f"cwd={cwd} command={command!r} named={named} working-folder={cwd_reason}")
-    if not named and not cwd_reason:
+    if named or cwd_reason:
+        what = "names " + (", ".join(named) if named else f"{cwd_reason} (the working folder)")
+        advice = "Commands that name these folders may only read them. " + ADVICE
+    elif damaged:
+        what, advice = "runs " + damage_text(damaged), FIX_SETTINGS
+    else:
         return
-    where = ", ".join(named) if named else f"{cwd_reason} (the working folder)"
     # A backslash before a quote is an escaped quote in Bash but a plain backslash and a quote in PowerShell, so
     # the guard can't tell where quoted text starts and ends; refuse rather than guess.
     if re.search(r"\\[\"']", command):
-        refuse(f"refused a command that names {where} and has a backslash before a quote, which the guard can't "
+        refuse(f"refused a command that {what} and has a backslash before a quote, which the guard can't "
                "read the same way in every shell. Drop the backslash (a folder path needs no trailing \\ before "
-               "its closing quote).")
+               "its closing quote).", advice)
     # PowerShell's backtick before a quote is an escaped quote; the guard's parsers would end the quoted text there.
     if re.search(r"`[\"']", command):
-        refuse(f"refused a command that names {where} and has a backtick before a quote, which the guard can't "
-               "read the same way as PowerShell. Use the other kind of quote around that text instead.")
+        refuse(f"refused a command that {what} and has a backtick before a quote, which the guard can't "
+               "read the same way as PowerShell. Use the other kind of quote around that text instead.", advice)
     parts, flags = split_command(command)
     if "comment-quote" in flags:
-        refuse(f"refused a command that names {where} and has a # comment with an unpaired quote (an apostrophe "
+        refuse(f"refused a command that {what} and has a # comment with an unpaired quote (an apostrophe "
                "such as mod's), so the guard can't tell where the next line starts. Take the quote out of the "
-               "comment, or drop the comment.")
+               "comment, or drop the comment.", advice)
     if "subst" in flags:
-        refuse(f"refused a command that names {where} and runs a command inside it ($(...), backticks or <(...)), "
-               "which the guard can't check.")
+        refuse(f"refused a command that {what} and runs a command inside it ($(...), backticks or <(...)), "
+               "which the guard can't check.", advice)
     for part, here, _ in walked:
         why = part_is_read_only(part, here, roots)
         if why:
-            refuse(f"refused a command that names {where}: in the part `{cfg.one_line(part, 300)}`, {why}. "
-                   "Commands that name these folders may only read them.")
+            refuse(f"refused a command that {what}: in the part `{cfg.one_line(part, 300)}`, {why}.", advice)
     # Inside a guarded folder, a tool's default output lands there too, so only the plain commands pass,
     # whether or not the command also names a guarded path.
     for part, _, reason in walked:
@@ -600,6 +614,9 @@ def _check_shell_once(command, cwd, roots):
         if reason and name not in READ_ONLY_PLAIN and name not in CD_COMMANDS:
             refuse(f"refused `{cfg.one_line(part, 300)}`: the working folder is in {reason}, and the tool's default output "
                    "would land there. Run it from your project folder instead.")
+        if damaged and name not in READ_ONLY_PLAIN:
+            refuse(f"refused `{cfg.one_line(part, 300)}` {damage_text(damaged)}: the tool can write its output into a "
+                   "folder that file names.", FIX_SETTINGS)
 
 
 def main():
@@ -610,9 +627,9 @@ def main():
         settings, _, _ = cfg.load_settings(cwd)
         roots = cfg.guarded_roots(settings, cwd)
         if tool in FILE_TOOLS:
-            check_file_tool(tool_input, cwd, roots)
+            check_file_tool(tool_input, cwd, roots, settings["damaged"])
         else:
-            check_shell(text, cwd, roots, tool)
+            check_shell(text, cwd, roots, tool, settings["damaged"])
     except SystemExit:
         raise
     except Exception as e:  # fail closed: a guard that can't read the call refuses it

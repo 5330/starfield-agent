@@ -18,7 +18,9 @@ Each key is read from the first place that has it:
 
 Keys: game_dir, saves_dir, extra_guarded (list), papyrus_ref, mod_manager ({"kind", "path"}).
 The folder keys (game_dir, saves_dir, extra_guarded) are guarded from every layer together, so no layer can take a
-folder away that another guards. Empty values and unfilled ${...} placeholders count as not set.
+folder away that another guards. Empty values and unfilled ${user_config...} placeholders count as not set.
+A damaged settings file may name such folders too, so the Data guard lets only reading through until it is fixed
+(settings["damaged"]).
 SFMOD_HOOK_LOG names a file that both guards append their reads and decisions to (troubleshooting; off by default).
 Standard library only.
 """
@@ -115,14 +117,15 @@ def is_unset(value):
         return True
     if isinstance(value, str):
         v = value.strip()
-        return not v or v.startswith("${")
+        return not v or v.startswith("${user_config.")
     return value in ([], {})
 
 
 def load_settings(cwd=None):
     """Return (settings, sources, problems). sources maps each key to where its value came from.
-    settings["guard_paths"] lists (key, path) from every layer, for guarded_roots."""
-    problems = []
+    settings["guard_paths"] lists (key, path) from every layer, for guarded_roots. settings["damaged"] lists
+    (path, problem) for each settings file whose guarded folders could not all be read."""
+    problems, damaged = [], []
     # Order: the project's new file, the user's new file, then the 0.1.0 files (project, user). Every file is read,
     # so the old files' guarded folders still add up, and an old file's other values count only where neither new
     # file sets them.
@@ -136,7 +139,17 @@ def load_settings(cwd=None):
         label = kind + path
         if kind == "project file ":
             project_labels.add(label)
-        layers.append((label, _read_json(path, problems)))
+        known = len(problems)
+        data = _read_json(path, problems)
+        for key in GUARD_KEYS:
+            value = data.get(key)
+            many = key == "extra_guarded"
+            items = value if many and isinstance(value, list) else [value]
+            if not all(isinstance(v, str) or is_unset(v) for v in items):
+                problems.append(one_line(f"{key} in settings file {path} must be a folder path in quotes"
+                                         + (", or a list of them" if many else "")))
+        damaged += [(path, problem) for problem in problems[known:]]
+        layers.append((label, data))
     for label, data in layers:
         if label in project_labels:
             for key in UNTRUSTED_IN_PROJECT:
@@ -173,6 +186,7 @@ def load_settings(cwd=None):
             for _, v in found:
                 guard_paths.extend((key, p) for p in as_list(key, v))
     settings["guard_paths"] = guard_paths
+    settings["damaged"] = damaged
     return settings, sources, problems
 
 

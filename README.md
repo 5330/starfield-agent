@@ -177,6 +177,10 @@ The folder settings (`game_dir`, `saves_dir`, `extra_guarded`) add up instead: e
 places is guarded, so a project's settings file can add folders but never take one away. An empty option, or one
 still showing a placeholder such as `${user_config.papyrus_ref}`, counts as not set.
 
+If a settings file is damaged (a comma after the last entry is the usual slip), the guard can't tell which folders
+it names. Until the file is fixed, the guard refuses every change and every command that isn't plain reading, and
+names the file and, for a JSON mistake, the line and column. The assistant may still edit that file to fix it.
+
 The settings file looks like this (leave out what you don't need):
 
 ```json
