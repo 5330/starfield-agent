@@ -1,5 +1,13 @@
 # starfield-agent: audits
 
+## Release review of 0.4.2 (2026-12-22)
+
+- Two reviews ran on v0.4.1..222023f, both on Opus: `/code-review high` and `/security-review`. The code review also listed small notes and problems older than the change, and each was judged by the same test. The diff holds guard fixes with tests, the move to Python 3.11, skill text and docs. Only Markdown files changed after 222023f.
+- The code review took 8 rounds and found 33 blocking issues (8, 12, 4, 4, 1, 1, 3 and 0), all fixed and retested. Most were ordinary commands that a guard read wrong: redirections, uploads in brackets, Git Bash paths, `Set-Location` with options, and release notes with quotes in them. The others were wrong text in the skills, README and AGENTS.md, and a self-test that failed with sf-papyrus-ref 0.3.0. Round 8 was clean on 222023f.
+- One planned part was taken out during the reviews: a question about an upload file the guard can't find. It took words of release notes for file names in three rounds.
+- The security review took 1 round, on 222023f, and found nothing. It traced every program the guards start, the path and zip handling, the exemption for fixing a damaged settings file, what the hooks print, and the CI workflow. It read the code and ran no attack tests.
+- Not fixed (not blocking): rare command forms the guards don't see or ask about needlessly. README "Known limits" lists the ones a user can meet.
+
 ## Release review of 0.4.1 (2026-12-17)
 
 - Two reviews ran on v0.4.0..1742678, both on Opus: `/code-review high` and `/security-review`. The diff holds guard fixes with a test each, skill text, version strings and the CI action pins.

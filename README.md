@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 ...
 ----------------------------------------------------------------------
-Ran 281 tests in 309.963s
+Ran 291 tests in 388.679s
 
 OK (skipped=2)
-selftest: 281 tests, OK
+selftest: 291 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -267,6 +267,11 @@ shows a note.
 - The game-code guard checks what is there before the command runs, and doesn't ask about the rest: an upload file it can't find (one named by a variable, such as `$zip`), a zip the same command builds, or a game file the same command copies in before `git add -A`. A later `git push` in a command of its own checks the commits. Build and copy first, then add or upload in the next command.
 - The game-code guard doesn't read text that a gist gets from `<(a command)` or `<<<` in Bash.
 - The game-code guard doesn't read Bash here-documents or PowerShell here-strings: a quote or apostrophe inside one can hide a `git push` or `gh release` later in the same command. So can a PowerShell line that ends in a backslash (`dir C:\`). Run the upload as a command of its own. The other way round, a line of such text that starts like a command (`git push`, `then git push`) is read as one, so the guard can ask about it or refuse it.
+- In Bash, the game-code guard reads the `*>` in `git add *>/dev/null` as PowerShell's redirection, so it doesn't check the files. Put a space before the `>`.
+- The guards don't see what a wildcard matches after a quoted folder path with square brackets (`gh release upload v1 "C:/Mods/[SF] My Mod"/*.zip`). Name the file, or change to the folder first.
+- In PowerShell, the game-code guard misses an upload with a `&` inside curly quotes before it, and doesn't check a file that `git commit` names with `~\`. Use straight quotes, and `~/` or the full path.
+- In Bash, the game-code guard doesn't see an upload whose output is saved with backticks (``out=`git push` ``). It does ask about `out=$(git push)`.
+- One very long line with many braces (a minified script or stylesheet of about 30 KB) inside a command can take a guard longer than its time limit, and the command is then refused. Write such text to a file with the Write tool.
 - Release notes in a here-document can get a release refused when a quoted phrase in them has an official file's name in its middle (`"no Starfield.esm found"`). So can a `#` comment after the command that names one. Put the notes in a file and use `--notes-file`.
 - In PowerShell, the guards still read two things as Git Bash does: `/tmp/...` is the Windows temp folder, and a folder change inside `$( )` or `@( )` ends at the closing bracket. In `Set-Location`, an option with a value before the folder is read as the folder, except `-ErrorAction` and `-StackName`, and `-Path:<folder>` with a colon isn't followed. They don't follow a `cd` or a `pushd` without a folder.
 - The guards follow every folder change as if it worked: after a `cd` that fails, or after `cd A || cd B`, they check the next command in a folder the shell isn't in. So they do after a `cd` in a function's body or in a block for another program (`Start-Job { cd C:\Mods }`). A `popd` after a `pushd` in brackets goes back to the wrong folder too.
