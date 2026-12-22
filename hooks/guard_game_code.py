@@ -280,6 +280,15 @@ COMMIT_VALUE_OPTS = {"-m", "--message", "-F", "--file", "-C", "--reuse-message",
 PUSH_VALUE_OPTS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 
 
+def takes_next_word(option, value_opts):
+    """True when an option's value is the next word: -m, --message, or a group that ends in one (-am). In -mtext the
+    rest of the group is the value."""
+    if option.startswith("--"):
+        return option in value_opts
+    first = next((i for i, letter in enumerate(option) if "-" + letter in value_opts), None)
+    return first == len(option) - 1
+
+
 def positional(args, value_opts):
     out, i = [], 0
     while i < len(args):
@@ -288,7 +297,7 @@ def positional(args, value_opts):
             out.extend(args[i + 1:])
             break
         if a.startswith("-"):
-            if a in value_opts:
+            if takes_next_word(a, value_opts):
                 i += 1
         else:
             out.append(a)

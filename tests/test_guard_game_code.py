@@ -1059,6 +1059,20 @@ class Release042CodeReviewRound3(CodeGuardCase):
     question = Release042Unchecked.question
     other_repo = Release042CodeReviewRound1.other_repo
 
+    def test_grouped_options_take_the_message(self):
+        clean, session = self.repo, self.other_repo()
+        message = "\"$(cat <<'EOF'\nFix x\nEOF\n)\""
+        self.repo = session
+        for options in ("-am", "-qm", "-a -m"):
+            self.allowed(f'git -C "{clean}" commit {options} {message}')
+        self.repo = clean
+        self.stage("notes.txt")
+        git(self.repo, "commit", "-q", "-m", "two")
+        self.write("notes.txt", GHIDRA)
+        self.assertIn("notes.txt", self.question("git commit -qm x notes.txt"))
+        self.write("notes.txt", "x")
+        self.allowed('gh gist create -pd "My Mod 2.0 notes" notes.txt')
+
     def test_folder_change_with_an_option_value(self):
         other = self.other_repo()
         self.refused(f'Set-Location "{other}" -ErrorAction Stop; git push', tool="PowerShell", contains="OldMars.esm")
