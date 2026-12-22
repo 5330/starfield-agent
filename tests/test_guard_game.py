@@ -1331,6 +1331,26 @@ class Release043Folders(GuardCase):
         os.makedirs(os.path.join(game, "Data"))
         self.refused("Bash", self.bash("(ls && rm -r Dat*)"), cwd=game)
 
+    def test_guarded_name_right_after_a_redirection_or_in_a_list(self):
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
+        for command in ("echo x >{}/a.txt", "echo x>{}/a.txt", "cat a.txt >>{}/a.txt", 'echo x >"{}/my mod.txt"'):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command.format("Data")), cwd=GAME_ROOT)
+                self.refused("Bash", self.bash(command.format("overwrite")), cwd=self.tmp.name)
+        for command in ("Remove-Item -Recurse Tools,{}", "Remove-Item -Recurse {},Tools", "Remove-Item @('Tools','{}')",
+                        "(Get-Item {}).Delete()", "echo x >{}\\a.txt"):
+            with self.subTest(command):
+                self.refused("PowerShell", self.bash(command.format("Data")), cwd=GAME_ROOT)
+                self.refused("PowerShell", self.bash(command.format("overwrite")), cwd=self.tmp.name)
+
+    def test_other_names_right_after_a_redirection_or_in_a_list(self):
+        for tool, command in (("Bash", "echo x >Tools/a.txt"), ("Bash", "ls Data 2>/dev/null"), ("Bash", "cat <Data/a.txt"),
+                              ("Bash", 'git commit -m "Clean up, Data (old), Tools"'), ("PowerShell", "dir Tools,Data"),
+                              ("PowerShell", "Remove-Item Tools,Data2")):
+            with self.subTest(command):
+                self.allowed(tool, self.bash(command), cwd=GAME_ROOT)
+
     def test_other_names_right_before_a_bracket(self):
         with open(self.user_config, "w", encoding="utf-8") as f:
             json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
@@ -1373,6 +1393,14 @@ class Release043LongText(GuardCase):
         with mock.patch.object(guard_game.cfg, "norm_path", wraps=guard_game.cfg.norm_path) as norm_path:
             guard_game.check_shell(text, self.tmp.name, [], "Bash", [])
         self.assertLess(norm_path.call_count, 100)   # 14 different words, each in two forms; 4,000 calls before
+
+    def test_a_table_or_web_page_is_not_looked_up_item_by_item(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        rows = "".join(f"a{n},b{n},c{n},d{n}\n<b>e{n}</b>\n" for n in range(50))
+        with mock.patch.object(guard_game, "word_reasons", return_value=[]) as looked_up:
+            guard_game.check_shell(f"cat > a.csv <<'EOF'\n{rows}EOF", self.tmp.name, [], "Bash", [])
+        self.assertLess(looked_up.call_count, 120)   # once for each row, not for each of its 350 items
 
     def test_a_repeated_word_counts_in_each_folder(self):
         above = GAME_ROOT.rsplit("\\", 1)[0]
