@@ -449,7 +449,9 @@ def shell_view(command, tool):
             i += 1   # a comment ends with its line, also after # C:\Mods\ (Bash) or # `git status` (PowerShell)
             continue
         if c in "'\"":
-            if i < text_end and not PAIRED[c].match(command, i, command.find("\n", i) if comment else text_end):
+            # after any # on its line, as split_command counts them (C# or owner/repo#12 too)
+            number_sign = i < text_end and "#" in command[command.rfind("\n", 0, i) + 1:i]
+            if i < text_end and not PAIRED[c].match(command, i, command.find("\n", i) if number_sign else text_end):
                 i += 1
                 continue
             if esc == "`" and command[i - 1:i] == "@" and HERE_STRING.match(command, i):

@@ -1486,6 +1486,26 @@ class Release043Text(CodeGuardCase):
                 self.allowed(f"{start} <<'EOF'\n{text}\nEOF\ngit add notes.txt")
                 self.refused(f"{start} <<'EOF'\n{text}\nEOF\ngit add OldMars.esm", contains="OldMars.esm")
 
+    def test_two_apostrophes_on_two_lines_after_a_number_sign_inside_a_word(self):
+        for text in ("C# tool's fix\nand it's ok", "Fixes sam/MyMod#12, the mod's name\n\nIt's done"):
+            with self.subTest(text):
+                self.allowed(f"cat > a.md <<'EOF'\n{text}\nEOF\ngit add notes.txt")
+                self.refused(f"cat > a.md <<'EOF'\n{text}\nEOF\ngit add OldMars.esm", contains="OldMars.esm")
+
+    def test_upload_limits_named_in_the_readme(self):
+        """Known limits: the guard says nothing about these uploads."""
+        for command in ("export out=$(git add OldMars.esm)", "f() { local out=$(git add OldMars.esm); }; f",
+                        "out+=$(git add OldMars.esm)",
+                        "n=\"$((1<<20))\"; cat > a.md <<EOF\nIt's\nEOF\ngit add OldMars.esm"):
+            with self.subTest(command):
+                self.allowed(command)
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        git(self.repo, "add", "MyMod.zip")
+        git(self.repo, "commit", "-q", "-m", "zip")
+        self.make_zip("MyMod.zip", {"Starfield.esm": "x"})
+        self.refused("git commit -a -m x", tool="PowerShell", contains="Starfield.esm")
+        self.allowed("$opts = '-a','-m','x'; git commit @opts", tool="PowerShell")
+
     def test_upload_in_a_here_document_for_bash_with_quoted_lines(self):
         for upload in ("gh release create v1 --notes 'one\ntwo' OldMars.esm", "git commit -m 'one\ntwo'\ngit add OldMars.esm"):
             with self.subTest(upload):
