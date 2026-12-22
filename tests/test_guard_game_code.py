@@ -1073,6 +1073,16 @@ class Release042CodeReviewRound3(CodeGuardCase):
         self.write("notes.txt", "x")
         self.allowed('gh gist create -pd "My Mod 2.0 notes" notes.txt')
 
+    def test_release_notes_with_escaped_quotes(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        notes = "Adds \\\"very fast\\\" mode, the \\\"my mod 2.0 way\\\" and a/b fixes"
+        self.allowed(f'gh release create v1 MyMod.zip --notes "{notes}"')
+        ps_notes = notes.replace("\\", "`")
+        self.allowed(f'gh release create v1 MyMod.zip --notes "{ps_notes}"', tool="PowerShell")
+        self.assertIn("Missing.zip", self.question(f'gh release create v1 --notes "{notes}" Missing.zip'))
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.refused(f'gh release create v1 --notes "{notes}" Bad.zip', contains="Starfield.esm")
+
     def test_folder_change_with_an_option_value(self):
         other = self.other_repo()
         self.refused(f'Set-Location "{other}" -ErrorAction Stop; git push', tool="PowerShell", contains="OldMars.esm")

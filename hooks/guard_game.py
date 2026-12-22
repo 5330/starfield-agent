@@ -352,7 +352,8 @@ def in_game_install(folder):
 
 def shell_view(command, tool):
     """The command as the shell will read it: unquoted escapes applied to plain text (Bash: a backslash;
-    PowerShell: a backtick). Quoted text is left as it is. Never raises."""
+    PowerShell: a backtick). Quoted text is left as it is, except an escaped quote in "...", which is written as
+    "'"'" because words and split_command don't know the escape. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
@@ -373,8 +374,12 @@ def shell_view(command, tool):
             if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 3] == "\r\n":
                 i += 3
                 continue
-            if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 2] in ('"', "\\", "$", "`"):
-                out.append(command[i:i + 2])   # Bash: \" \\ \$ \` inside "..." are escapes, not the closing quote
+            if quote == '"' and c == esc and command[i + 1:i + 2] == '"':
+                out.append("\"'\"'\"")
+                i += 2
+                continue
+            if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 2] in ("\\", "$", "`"):
+                out.append(command[i:i + 2])   # Bash: \\ \$ \` inside "..." are escapes
                 i += 2
                 continue
             out.append(c)
@@ -382,7 +387,7 @@ def shell_view(command, tool):
                 quote = None
             elif esc == "`" and quote == '"' and c == "`" and i + 1 < n:   # PowerShell escapes inside "..." too
                 nxt = command[i + 1]
-                if nxt not in '"`$':   # kept before a quote, a backtick or $, so the text stays one quoted piece
+                if nxt not in "`$":   # kept before a backtick or $
                     out.pop()
                 out.append(nxt)
                 i += 1

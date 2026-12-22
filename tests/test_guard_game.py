@@ -579,8 +579,8 @@ class ShellView(unittest.TestCase):
         self.assertEqual(self.view("ls Games\\ \\(SSD\\)", "Bash"), "ls Games\" \"'('SSD')'")
 
     def test_bash_escaped_quote_does_not_close_double_quotes(self):
-        # Code review round 4: \" inside "..." is part of the quoted text in Bash.
-        self.assertEqual(self.view('echo "x\\"" ; rm Dat\\a', "Bash"), 'echo "x\\"" ; rm Data')
+        # Code review round 4: \" inside "..." is part of the quoted text in Bash. The view writes it as "'"'".
+        self.assertEqual(self.view('echo "x\\"" ; rm Dat\\a', "Bash"), 'echo "x"\'"\'"" ; rm Data')
         self.assertEqual(self.view('echo "a\\\\" Dat\\a', "Bash"), 'echo "a\\\\" Data')
 
     def test_bash_quoted_text_unchanged(self):
@@ -718,7 +718,7 @@ class Release030ReviewRound5(GuardCase):
         import guard_game
         self.assertEqual(guard_game.shell_view("cd My` Games", "PowerShell"), 'cd My" "Games')
         self.assertEqual(guard_game.shell_view('cd "My` Games"', "PowerShell"), 'cd "My Games"')
-        self.assertEqual(guard_game.shell_view('echo "a`"b"', "PowerShell"), 'echo "a`"b"')
+        self.assertEqual(guard_game.shell_view('echo "a`"b"', "PowerShell"), 'echo "a"\'"\'"b"')
 
     def test_powershell_sort_parameters_are_not_output_options(self):
         for command in (f'Get-ChildItem "{STEAM_DATA}" | sort -Property Length',
