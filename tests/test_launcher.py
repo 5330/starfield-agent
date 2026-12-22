@@ -219,7 +219,8 @@ class RealToolTest(LauncherCase):
         replies = [json.loads(line) for line in out]
         self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "sf-papyrus-ref")
         names = sorted(t["name"] for t in replies[1]["result"]["tools"])
-        self.assertEqual(names, ["papyrus_check", "papyrus_list_flag", "papyrus_lookup", "papyrus_script"])
+        # papyrus_callers came with sf-papyrus-ref 0.3.0; an older or a newer one is fine too
+        self.assertLessEqual({"papyrus_check", "papyrus_list_flag", "papyrus_lookup", "papyrus_script"}, set(names))
         self.assertFalse(replies[2]["result"]["isError"], replies[2])
 
 
@@ -236,6 +237,7 @@ class HelpTextTests(unittest.TestCase):
     def test_help_says_first_one_set_is_used(self):
         text = self.load().help_text([])
         self.assertIn("first one set", text)
+        self.assertIn("papyrus_callers", text)
         self.assertNotIn("first one found wins", text)
 
     def test_help_names_the_user_file_from_the_override(self):

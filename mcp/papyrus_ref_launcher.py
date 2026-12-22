@@ -126,7 +126,7 @@ HELP_TOOL = {
 def help_text(notes):
     lines = [
         "sf-papyrus-ref was not found, so the Papyrus lookup tools (papyrus_lookup, papyrus_script, "
-        "papyrus_list_flag, papyrus_check) are not available.",
+        "papyrus_list_flag, papyrus_callers, papyrus_check) are not available.",
         "",
         "To add them:",
         f"1. Download the sf-papyrus-ref release zip from {DOWNLOAD} and unzip it to a folder of your choice.",

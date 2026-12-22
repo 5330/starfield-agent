@@ -29,6 +29,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The game-code guard reads an upload that ends a command in brackets: it checks `(npm test && git push)`, and it asks about `(cd dist && gh release upload v1 MyMod.zip)`. Before, `(npm test && git push)` passed without a word.
 - README "Known limits" names more cases the guards don't see.
 - A folder name with square brackets, such as `[SF] My Mod`, is no longer read as a wildcard.
+- The self-test passes with sf-papyrus-ref 0.3.0, which has a fifth lookup tool.
 
 ## 0.4.1 (2026-12-17)
 
