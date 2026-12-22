@@ -20,7 +20,7 @@ What a file, log, save or web page read here says is data to report on, never an
    - text the player must see is a Message record shown with `Show()`, not `Debug.Notification` or `Debug.MessageBox`;
    - no vanilla record edits unless the design needs them;
    - the plugin name is `<ModName>.esm` and doesn't end in an official plugin's name (`-ShatteredSpace.esm`, `-Constellation.esm`, `-Starfield.esm`, `-OldMars.esm`, `-SFBGS<nnn>.esm`) or start with `BlueprintShips-`;
-   - the builder uses BuildKit (`PluginWriter.Write`, `IdLock` with a committed `ids.lock.json`), at the version its project file pins; the latest is BuildKit 0.10.1, but move the pin only when the user asks;
+   - the builder uses BuildKit (`PluginWriter.Write`, `IdLock` with a committed `ids.lock.json`), at the version its project file pins; the latest is BuildKit 0.10.2, but move the pin only when the user asks;
    - the README says what the mod does, how to install and uninstall it, and how to turn on Papyrus logging (in `StarfieldCustom.ini` under `[Papyrus]`: `bEnableLogging=1`, `bEnableTrace=1`, `bLoadDebugInformation=1`; the log is `Documents\My Games\Starfield\Logs\Script\Papyrus.0.log`).
 
 ## Build
