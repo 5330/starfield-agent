@@ -1462,6 +1462,20 @@ class Release043Text(CodeGuardCase):
         self.allowed("dir C:\\\r\ngit add `\n notes.txt", tool="PowerShell")
         self.refused("git add \\\n  OldMars.esm", contains="OldMars.esm")   # Bash's line continuation
 
+    def test_upload_after_a_comment_or_folder_that_ends_in_the_escape_character(self):
+        for tool, line in (("Bash", "# Clean C:\\Mods\\"), ("Bash", "ls # in C:\\Mods\\"), ("Bash", "ls C:\\\\Mods\\\\"),
+                           ("PowerShell", "# Run `git status`")):
+            for end in ("\n", "\r\n"):
+                with self.subTest(line + repr(end)):
+                    self.refused(f"{line}{end}git add OldMars.esm", tool=tool, contains="OldMars.esm")
+                    self.allowed(f"{line}{end}git add notes.txt", tool=tool)
+
+    def test_line_continuations_beside_a_number_sign(self):   # these # start no comment, so the next line belongs to it
+        self.write("a#b", "x")
+        for line in ("git add a#b", "echo '# a' && git add notes.txt", "echo ${#a} && git add notes.txt"):
+            with self.subTest(line):
+                self.refused(line + " \\\n  OldMars.esm", contains="OldMars.esm")
+
     def test_official_name_in_a_quoted_phrase_of_the_notes(self):
         self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
         notes = "\"$(cat <<'EOF'\nIt says \"no OldMars.esm found\" now\nEOF\n)\""

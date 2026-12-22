@@ -1343,6 +1343,10 @@ class Release043Text(GuardCase):
         self.refused("PowerShell", self.bash("dir C:\\\ncd Tools\nRemove-Item -Recurse ../Data"), cwd=GAME_ROOT)
         self.allowed("PowerShell", self.bash("dir C:\\\ndir Data\\\ndir Tools"), cwd=GAME_ROOT)
 
+    def test_folder_change_after_a_comment_that_ends_in_a_backslash(self):
+        self.refused("Bash", self.bash("# Go to Tools\\\ncd Tools\nrm -rf ../Data"), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("# Go to C:\\Mods\\\ncd /c/Mods\nls -la"), cwd=GAME_ROOT)
+
 
 class Release043LongText(GuardCase):
     """0.4.3: a long text took the data guard longer than its time limit, so the command was refused. The tests count

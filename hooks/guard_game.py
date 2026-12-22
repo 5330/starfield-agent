@@ -376,7 +376,7 @@ def shell_view(command, tool):
     if not esc:
         return command
     plain = "-._:/\\"   # Bash's \\ is one backslash too (left bare: a quoted one would look like an escaped quote)
-    out, i, n, quote, in_backticks = [], 0, len(command), None, False
+    out, i, n, quote, in_backticks, comment = [], 0, len(command), None, False, False
     # The here-documents to come, where the text we are in ends, and the quote around it; a $( seen in this "..."
     documents, text_end, text_quote, substitution = [], 0, None, False
     while i < n:
@@ -437,6 +437,10 @@ def shell_view(command, tool):
                 i += 1
             i += 1
             continue
+        comment = c != "\n" and (comment or c == "#" and command[i - 1:i] in " \t\n;&|()")
+        if comment and c == esc and command[i + 1:i + 2] in ("\r", "\n"):
+            i += 1   # a comment ends with its line, also after # C:\Mods\ (Bash) or # `git status` (PowerShell)
+            continue
         if c in "'\"":
             if i < text_end and not PAIRED[c].match(command, i, text_end):
                 i += 1
@@ -451,6 +455,8 @@ def shell_view(command, tool):
                 pass
             elif nxt == "\r" and command[i + 2:i + 3] == "\n":
                 i += 1
+            elif nxt == "\\" and command[i + 2:i + 3] == "\n":
+                out.append("\\ ")   # ls C:\\ ends here in Bash; split_command would read on, as below
             elif nxt.isalnum() and nxt.isascii() or nxt in plain:
                 out.append(nxt)
             elif nxt == " ":   # Bash's \ and PowerShell's ` before a space both keep the word whole
