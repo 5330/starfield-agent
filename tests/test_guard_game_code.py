@@ -931,6 +931,47 @@ class Release042CodeReviewRound1(CodeGuardCase):
         self.refused(commands[0], contains="OldMars.esm")
         self.refused(commands[3], contains="ShatteredSpace.esm")
 
+    def other_repo(self):
+        """A second repo with an official plugin in an unsent commit and another one staged."""
+        other = os.path.join(self.tmp.name, "Other Mod")
+        os.makedirs(other)
+        git(other, "init", "-q", "-b", "main")
+        for name in ("OldMars.esm", "ShatteredSpace.esm"):
+            with open(os.path.join(other, name), "w") as f:
+                f.write("x")
+        git(other, "add", "OldMars.esm")
+        git(other, "commit", "-q", "-m", "one")
+        git(other, "add", "ShatteredSpace.esm")
+        return other
+
+    def test_upload_after_a_cd_in_brackets_asks(self):
+        other = self.other_repo()
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})   # not the one in the folder the command goes to
+        for command in (f'(cd "{other}" && git push)', f'(cd "{other}" && git push 2>&1) | tail -3',
+                        f'(cd "{other}" && v=$(git describe) && git commit -m "$v")',
+                        f'(cd "{other}" && (cd sub && ls) && git push)'):
+            self.assertIn("git -C <folder>", self.question(command), command)
+        for command in (f'(cd "{other}" && gh repo create M --private --source . --push)',
+                        f'(cd "{other}" && gh repo create M --private --source . --push) 2>&1 | tail -3',
+                        "(cd build && gh release create v1 MyMod.zip --draft)", "(cd build && gh gist create MyMod.zip)"):
+            self.assertIn("cd in brackets", self.question(command), command)
+        for command in ("(cd dist && npm test) && git push", 'here="$(cd .. && pwd)"; git push',
+                        "v=$(cd dist && ls) && gh release upload v1 MyMod.zip"):
+            self.allowed(command)
+
+    def test_upload_that_ends_a_bracket_is_checked(self):
+        self.repo = self.other_repo()
+        for command in ("(npm test && git push)", "(npm test && git push) 2>&1 | tail -3",
+                        "(npm test && gh repo create M --private --source . --push)"):
+            self.refused(command, contains="OldMars.esm")
+        self.refused("& { npm test; git push}", tool="PowerShell", contains="OldMars.esm")
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.refused("(npm test && gh release upload v1 Bad.zip)", contains="Starfield.esm")
+        self.assertIn("inside another command", self.question("(gh repo create M --private --source . --push)"))
+
+    def test_shortened_execution_policy_does_not_hide_a_push(self):
+        self.assertIn("inside another command", self.question('powershell -NoProfile -Exec Bypass -Command "git push"'))
+
 
 if __name__ == "__main__":
     unittest.main()

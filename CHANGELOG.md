@@ -26,6 +26,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - While a settings file is damaged, or holds a folder setting of the wrong kind, the data guard refuses changes and names the file. Before, its folders were dropped without a word.
 - `${VAR}/...` works in a settings value.
 - A redirection no longer makes the game-code guard ask: `git push origin main 2>&1` and `pushd dist > /dev/null` are read as the shell reads them.
+- The game-code guard reads an upload that ends a command in brackets: it checks `(npm test && git push)`, and it asks about `(cd dist && gh release upload v1 MyMod.zip)`. Before, `(npm test && git push)` passed without a word.
 - README "Known limits" names more cases the guards don't see.
 
 ## 0.4.1 (2026-12-17)

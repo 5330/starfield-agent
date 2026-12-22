@@ -571,14 +571,9 @@ def expand_files(name, here):
     return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(path, name)]
 
 
-# An extension, a folder, a variable or a wildcard. A loose word of a --notes text with quotes in it has none.
+# What a name must have for the "can't find this file" question: an extension, a folder, a variable or a wildcard. A
+# loose word of a --notes text with quotes in it has none.
 LOOKS_LIKE_A_FILE = re.compile(r"\.\w|[/$*?\[]")
-
-
-def upload_names(sub, part):
-    """The names in a gh command that must be files on disk, for the "can't find this file" question."""
-    _, args = program_and_args(argument_words(part))
-    return {f for f in gh_files(sub, args) if LOOKS_LIKE_A_FILE.search(f) and "\n" not in f}
 
 
 # --------------------------------------------------------------------------------------------- main
@@ -609,17 +604,30 @@ LEAD = re.compile(r"(?:\s+|[({})!&]|<#.*?#>|\$[\w:]+\s*\+?=|(?:[A-Za-z_]\w*=)?\"
                   r"(?=[\s(])|(?:env|time|command|exec|nohup|sudo|xargs|timeout|nice|winpty)(?=\s)"
                   r"(?:\s+(?:-\S+|\d+\w*|\w+=\S*))*)*", re.S)
 QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{")
-# Programs that take a command as text, and the option it follows (bash -lc, pwsh -Command, cmd /c, wsl --).
+# Programs that take a command as text, and the option it follows (bash -lc, pwsh -Command, cmd /c, wsl --; -Exec is
+# PowerShell's -ExecutionPolicy).
 SHELLS = {"bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd", "wsl", "eval", "iex", "invoke-expression"}
-SHELL_COMMAND = re.compile(r"-[a-z]*c|-command|//?c|--", re.I)
+SHELL_COMMAND = re.compile(r"(?!-exec)-[a-z]*c|-command|//?c|--", re.I)
 SETS_GIT_DIR = re.compile(r"(?:export\s+|\$env:)?(?:\w+=\S*\s+)*(?:GIT_DIR|GIT_WORK_TREE)\s*=", re.I)
 USE_PLAIN = "run it as a plain command of its own, with git -C <folder> for another folder"
+LOST = ("a cd in brackets or behind a keyword picks its folder, which the guard doesn't follow; put a plain cd before it, "
+        "without the brackets")
+
+
+def plain_command(part):
+    """(program, its arguments) without redirections, comments and the brackets at the end that close a group
+    opened earlier: `git push)` in (npm test && git push)."""
+    ws = argument_words(part)
+    while ws and (ws[-1] == '"' or any(ws[-1].endswith(c) and ws[-1].count(c) > ws[-1].count(o)
+                                       for o, c in ("()", "{}"))):
+        ws[-1:] = [ws[-1][:-1]] if len(ws[-1]) > 1 else []
+    return program_and_args(ws)
 
 
 def inner_commands(part):
     """(program, its arguments) for what a part runs behind LEAD, and after each { outside quotes."""
     starts = [0] + [m.end() for m in QUOTED_OR_BRACE.finditer(part) if m.group() == "{"]
-    return [program_and_args(words(part[LEAD.match(part, i).end():])) for i in starts]
+    return [plain_command(part[LEAD.match(part, i).end():]) for i in starts]
 
 
 def hides_upload(part):
@@ -684,13 +692,19 @@ def _check_command_once(command, cwd, findings, names):
     if "comment-quote" in split_command(command)[1]:
         findings.add("ask", "a # comment", "it has an unpaired quote (an apostrophe such as mod's), so the guard "
                      "can't tell where the next line starts; take the quote out of the comment")
-    git_dir_set = in_brackets = False   # GIT_DIR was set; a cd the guard didn't follow, as in (cd x && git push)
+    # GIT_DIR was set; how many brackets are open; and how many were at a cd the guard didn't follow, as in
+    # (cd x && git push), until its bracket closes.
+    git_dir_set, depth, lost_at = False, 0, None
     for part, here in parts_with_cwd(command, cwd):
-        name, args = program_and_args(words(part))
+        name, raw_args = program_and_args(words(part))
+        _, args = plain_command(part)
         git_dir_set = git_dir_set or bool(SETS_GIT_DIR.match(part))
-        lost, in_brackets = in_brackets, in_brackets and not part.endswith(")")
+        unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
+        depth += unquoted.count("(") - unquoted.count(")")
+        lost = lost_at is not None
+        if lost and depth < lost_at:
+            lost_at = None
         if name == "git":
-            _, args = program_and_args(argument_words(part))
             repo, sub, rest = git_global(args, here)
             options = args[:len(args) - len(rest) - 1]
             try:
@@ -737,11 +751,14 @@ def _check_command_once(command, cwd, findings, names):
                              "nothing was checked")
         elif name == "gh" and gh_subcommand(args) in GH_UPLOADS:
             sub = gh_subcommand(args)
-            if sub[0] == "gist" and gist_reads_stdin(sub, args):
+            if lost:
+                findings.add("ask", "gh " + " ".join(sub), LOST)
+            if sub[0] == "gist" and gist_reads_stdin(sub, raw_args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
                              "name the file instead")
-            must_exist = upload_names(sub, part)
-            for f in gh_files(sub, args):
+            files = gh_files(sub, args)
+            must_exist = set() if lost else {f for f in files if LOOKS_LIKE_A_FILE.search(f) and "\n" not in f}
+            for f in dict.fromkeys(files + gh_files(sub, raw_args)):
                 matches = expand_files(f, here)
                 if len(matches) > MAX_MATCHES:
                     findings.add("ask", f, f"the guard checks at most {MAX_MATCHES} files per wildcard, so "
@@ -756,6 +773,8 @@ def _check_command_once(command, cwd, findings, names):
             sources = gh_option_values(args, "-s", "--source")
             if not sources:
                 continue   # gh refuses --push without --source
+            if lost:
+                findings.add("ask", "gh repo create --push", LOST)
             repo = cfg.open_path(sources[-1], here)
             try:
                 check_sent(repo, commits_sent(repo, [], ["HEAD"], new_remote=True), findings, names, reads)
@@ -765,8 +784,9 @@ def _check_command_once(command, cwd, findings, names):
             if hides_upload(part):
                 findings.add("ask", "a git or gh command inside another command", "the guard doesn't check it there; "
                              + USE_PLAIN)
-            elif name not in CD_COMMANDS and any(n in CD_COMMANDS for n, _ in inner_commands(part)):
-                in_brackets = not part.endswith(")")
+            elif (lost_at is None and name not in CD_COMMANDS and not part.rstrip('"').endswith(")")
+                  and any(n in CD_COMMANDS for n, _ in inner_commands(part))):
+                lost_at = depth
     if reads[1] or disk_reads[1]:   # only when a file was in fact left unread
         findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
                               "command; any more were checked by name only")
