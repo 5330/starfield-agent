@@ -1354,6 +1354,31 @@ class Release043PapyrusRef(CodeGuardCase):
         self.stage("ObjectReference.psc", OWN_SCRIPT)
         self.refused("git commit -m scripts", contains="ObjectReference.psc")
 
+    def test_refused_script_says_what_a_cache_of_your_own_scripts_does(self):
+        # build-local run on the user's own Scripts/Source makes the tool know every script in it
+        self.env["SF_PAPYRUS_REF"] = self.fake_ref
+        self.write("Scripts/Source/ObjectReference.psc", OWN_SCRIPT)
+        self.refused("git add Scripts", contains="run its build-local again with --sources")
+        self.allowed("git add README.md")
+
+    @unittest.skipUnless(real_ref(), "sf-papyrus-ref is not named by SFMOD_TEST_PAPYRUS_REF or SF_PAPYRUS_REF")
+    def test_own_script_in_the_real_tools_cache(self):
+        self.env["SF_PAPYRUS_REF"] = real_ref()
+        self.env["LOCALAPPDATA"] = self.env["XDG_CACHE_HOME"] = os.path.join(self.tmp.name, "cache")
+        own = os.path.dirname(self.write("Scripts/Source/MYM_Thing.psc", OWN_SCRIPT.replace("MyMod_QuestScript", "MYM_Thing")))
+        self.allowed("git add Scripts")
+        for sources in (own, os.path.join(self.tmp.name, "official")):
+            os.makedirs(sources, exist_ok=True)
+            if sources != own:
+                with open(os.path.join(sources, "Debug.psc"), "w", encoding="utf-8") as f:
+                    f.write("Scriptname Debug Native Hidden\n")
+            subprocess.run([sys.executable, "-I", os.path.join(real_ref(), "sf_papyrus_ref.py"), "build-local", "--sources",
+                            sources], check=True, capture_output=True, env=self.env, timeout=60)
+            if sources == own:
+                self.refused("git add Scripts", contains="local cache was made from a folder that holds your scripts too")
+            else:
+                self.allowed("git add Scripts")   # what the refusal says to do cures it
+
 
 class Release043Settings(CodeGuardCase):
     """0.4.3: a folder setting that guards nothing says so."""

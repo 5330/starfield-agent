@@ -165,7 +165,9 @@ def check_name(path, findings, names, shown=None):
         findings.add("refuse", shown, "an official script source (the Creation Kit's Scripts/Source/Base folder)")
     elif suffix == ".psc" and names.is_official(os.path.splitext(p.rsplit("/", 1)[-1])[0]):
         findings.add("refuse", shown, "has the name of an official script (sf-papyrus-ref knows it); if you "
-                     "wrote it yourself, give it your mod's prefix")
+                     "wrote it yourself, give it your mod's prefix. If it has one, sf-papyrus-ref's local cache was "
+                     "made from a folder that holds your scripts too: run its build-local again with --sources "
+                     "<the Creation Kit's ContentResources.zip>")
     else:
         return False
     return True
