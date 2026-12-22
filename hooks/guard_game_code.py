@@ -86,10 +86,11 @@ class PapyrusNames:
     NOT_FOUND = b"no script by that name"   # what it prints for an unknown name; a crash also exits 1
 
     def __init__(self, settings, cwd=None):
-        self.cmd = None
-        folder = settings.get("papyrus_ref")
-        if isinstance(folder, str) and folder:
-            script = os.path.join(cfg.expand(folder), "sf_papyrus_ref.py")
+        self.cmd = self.note = None
+        setting = settings.get("papyrus_ref")
+        if isinstance(setting, str) and setting:
+            folder, self.note = cfg.papyrus_ref_path(setting)
+            script = os.path.join(folder, "sf_papyrus_ref.py") if folder else ""
             if os.path.isfile(script):
                 self.cmd = [sys.executable, "-I", script]
         if not self.cmd:
@@ -664,6 +665,8 @@ def check_command(command, cwd, settings, findings, tool=""):
     names = PapyrusNames(settings, cwd)
     check_parts(shell_view(ps_quotes(command, tool), tool), cwd, findings, names, tool)
     names.ask_about_unchecked(findings)
+    if names.note and (names.missing_used or names.cache):   # only when a script's name was to be looked up
+        findings.notes.append(names.note)
     if names.missing_used:
         findings.notes.append("sf-papyrus-ref was not found, so .psc files were checked by folder only")
     for lst in (findings.refused, findings.asked, findings.notes):

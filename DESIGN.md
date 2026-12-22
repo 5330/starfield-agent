@@ -203,6 +203,7 @@ Answer (step 3, from the plugins reference read 2026-11-20): yes. Claude Code ex
 Changed after the 0.1.0 reviews (see NOTES.md, "Reviews"):
 
 - The project file is never read for `papyrus_ref`: that key names a program the hooks and the MCP server run, and a downloaded project could ship its own settings file and script. The guard notes that it ignored it.
+- `papyrus_ref` must be a full path once its variables are filled in (0.4.3). Any other value is ignored with a note, in the guard and in the launcher: it would be read from the working folder, where a cloned project could plant a program.
 - The folder keys (`game_dir`, `saves_dir`, `extra_guarded`) are no longer "first found wins": every folder named in any layer is guarded, so a project file can add folders but never remove one the user guards.
 - Unfilled `${user_config...}` placeholders count as unset in every layer, so an unset plugin option doesn't hide the files below it. Any other `${VAR}` is an environment variable (0.4.2).
 - A damaged settings file (0.4.2) no longer drops its guarded folders without a word. `load_settings` lists it in `settings["damaged"]`, and the data guard then lets only the plain read-only commands and an edit of that file through. An ignored `papyrus_ref` in a project file isn't damage.

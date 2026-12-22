@@ -170,6 +170,18 @@ class PassThroughTests(LauncherCase):
         user.write_text(json.dumps({"papyrus_ref": "${MYM_BASE}/tool"}), encoding="utf-8")
         self.check_echo(self.env(SFMOD_USER_CONFIG=str(user), MYM_BASE=str(self.base)))
 
+    def test_setting_that_is_not_a_full_path_is_ignored(self):
+        # The launcher runs in the project's folder, where a clone could plant a match (0.4.3).
+        for value in ("${MYM_NOT_SET}/ref", "planted"):
+            folder = self.project / value
+            folder.mkdir(parents=True)
+            (folder / "sf_papyrus_ref.py").write_text(FAKE_TOOL, encoding="utf-8")
+            with self.subTest(value):
+                code, out, err = self.run_launcher([], self.env(SF_PAPYRUS_REF=value), args=("--find",))
+                self.assertEqual((code, out), (1, ["not found"]))
+                self.assertIn("the papyrus_ref setting was ignored", err)
+                self.assertIn("(from environment variable SF_PAPYRUS_REF)", err)
+
     def test_program_in_project_not_taken_from_path(self):
         (self.project / "sf_papyrus_ref.py").write_text(FAKE_TOOL, encoding="utf-8")
         env = self.env()

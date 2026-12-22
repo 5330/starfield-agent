@@ -201,7 +201,8 @@ The settings file looks like this (leave out what you don't need):
 - `extra_guarded`: more folders to guard, such as Vortex's staging folder (`%APPDATA%\Vortex\starfield\mods` unless
   you changed it) or Mod Organizer 2's `overwrite` folder.
 - `papyrus_ref`: the folder holding `sf_papyrus_ref.py`, for the MCP server and the official-script check. Name the
-  folder, not the file: the official-script check doesn't find the tool through a file's path.
+  folder, not the file: the official-script check doesn't find the tool through a file's path. It must be a full
+  path once its variables are filled in, or the setting is ignored, with a note.
 - `mod_manager`: `{"kind": "mo2" | "vortex" | "none", "path": ...}`, used by the skills.
 
 A path can hold an environment variable (`${VAR}/...` or `%VAR%\...`). The variable must be set when Claude Code

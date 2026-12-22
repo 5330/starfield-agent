@@ -92,7 +92,12 @@ def find_tool(cli_folder=None, cwd=None):
     settings, sources, problems = cfg.load_settings(cwd)
     notes.extend(problems)
     if _usable(settings.get("papyrus_ref")):
-        candidates.append((sources.get("papyrus_ref", "settings"), settings["papyrus_ref"]))
+        where = sources.get("papyrus_ref", "settings")
+        folder, note = cfg.papyrus_ref_path(settings["papyrus_ref"])
+        if folder:
+            candidates.append((where, folder))
+        else:
+            notes.append(f"{note} (from {where})")
     for where, folder in candidates:
         folder = cfg.expand(folder.strip().strip("'\""))
         script = folder if folder.lower().endswith(".py") and os.path.isfile(folder) else \

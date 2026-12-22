@@ -253,6 +253,18 @@ def expand(text, here=None):
     return text
 
 
+def papyrus_ref_path(value):
+    """(path, None) for a papyrus_ref value once its variables are filled in, or (None, a note) when that isn't a
+    full path. Such a path would be read from the working folder, where a cloned project could plant a program."""
+    path = expand(value.strip().strip("'\""))
+    # On Windows a drive's or a network folder's path; C:tools and \tools still depend on the current folder or drive.
+    if re.match(r"[A-Za-z]:[\\/]|[\\/]{2}" if os.name == "nt" else "/", path):
+        return path, None
+    example = r"C:\Tools\sf-papyrus-ref" if os.name == "nt" else "/opt/sf-papyrus-ref"
+    return None, one_line(f"the papyrus_ref setting was ignored, because it isn't a full path such as {example}: "
+                          + path)
+
+
 def drive_path(path):
     """A Git Bash (/c/...) or WSL (/mnt/c/...) drive path as C:/...; any other path as it is."""
     m = re.match(r"^/mnt/([a-zA-Z])(/|$)(.*)", path) or re.match(r"^/([a-zA-Z])(/|$)(.*)", path)

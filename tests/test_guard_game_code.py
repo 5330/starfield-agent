@@ -5,6 +5,7 @@ exit 0 with no output = let through.
 Run: python -I tests/test_guard_game_code.py   (or through selftest.py)
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -1280,6 +1281,42 @@ class Release043Folders(CodeGuardCase):
         self.refused("send() { cd dist; }; send; " + upload, contains="Starfield.esm")
         for command in (f"Start-Job {{ cd dist; {upload} }}", "if (Test-Path dist) { cd dist }; " + upload):
             self.refused(command, tool="PowerShell", contains="Starfield.esm")
+
+
+class Release043PapyrusRef(CodeGuardCase):
+    """0.4.3: which sf-papyrus-ref the papyrus_ref setting names, and how the guard asks it."""
+
+    def answer(self, command="git add Scripts"):
+        """The guard's exit code, stdout and stderr, run from the repo's folder as Claude Code runs a hook."""
+        with contextlib.chdir(self.repo):
+            return self.run_guard(command)
+
+    def set_user(self, papyrus_ref):
+        with open(self.env["SFMOD_USER_CONFIG"], "w", encoding="utf-8") as f:
+            json.dump({"papyrus_ref": papyrus_ref}, f)
+
+    def test_setting_that_is_not_a_full_path_is_ignored(self):
+        # with the variable not set, the path was read from the project's folder, where a clone could plant a match
+        self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
+        for value, planted in (("${MYM_NOT_SET}/ref", "${MYM_NOT_SET}/ref"), ("tools/ref", "tools/ref"),
+                               ("./tools", "tools")):
+            with self.subTest(value):
+                self.write(planted + "/sf_papyrus_ref.py", MARKER_TOOL)
+                self.set_user(value)
+                code, out, err = self.answer()
+                self.assertFalse(os.path.exists(os.path.join(self.repo, planted, "RAN")), "the planted program ran")
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("the papyrus_ref setting was ignored", json.loads(out)["systemMessage"])
+                self.assertEqual(self.answer("git add README.md"), (0, "", ""))   # no script: nothing to say
+
+    def test_full_path_with_a_variable_that_is_set_is_used(self):
+        self.write("Scripts/Source/ObjectReference.psc", OWN_SCRIPT)
+        self.env["MYM_BASE"] = self.tmp.name
+        self.set_user("${MYM_BASE}/fakeref")
+        code, _, err = self.answer()
+        self.assertEqual(code, 2)
+        self.assertIn("sf-papyrus-ref knows it", err)
+        self.assertNotIn("ignored", err)
 
 
 if __name__ == "__main__":
