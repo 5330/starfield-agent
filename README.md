@@ -226,7 +226,8 @@ C:\Python313\python.exe -I C:\Tools\sf-papyrus-ref-0.1.0\sf_papyrus_ref.py mcp -
 
 ## Troubleshooting
 
-- **A refused call:** the hooks write their reason to Claude Code (stderr), starting with `starfield-agent guard:`.
+- **A refused call:** the hooks write their reason to Claude Code (stderr). It starts with `starfield-agent guard:`
+  (the Data and saves guard) or `starfield-agent game-code guard:` (the game-code guard).
   The assistant sees it and tells you. Start Claude Code with `claude --debug` to see every hook run.
 - **The guards' log:** set the environment variable `SFMOD_HOOK_LOG` to a file path (for example
   `C:\Users\<you>\sfmod-hooks.log`) before you start Claude Code. Each hook run then adds lines saying what command

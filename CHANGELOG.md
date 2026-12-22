@@ -38,6 +38,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The data guard lets `Push-Location` and `Pop-Location` through with plain reading commands, as it did `pushd` and `popd`.
 - Corrected skills: `release-check` (on-screen `Debug` calls are warnings, so a passing console check doesn't rule them out), `patch-day` (an old mods file hides replaced scripts), `load-order` (record-conflict moves are held back), `build-mod` (keep the BuildKit version the project pins; `movedRefs` needs sf-mod-check 0.31.0) and `evaluate-mod` (the two report sections came with sf-mod-check 0.32.0).
 - README "Known limits" names more cases the guards don't see.
+- README and AGENTS.md give the words each guard's refusal starts with. Before, they gave only the Data and saves guard's.
 - Square brackets in the name of the folder a command runs in, such as `[SF] My Mod`, are no longer read as a wildcard.
 - The self-test passes with sf-papyrus-ref 0.3.0, which has a fifth lookup tool.
 

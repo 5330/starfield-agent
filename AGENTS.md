@@ -60,7 +60,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 
 ## 7. Outputs, exit codes and logs
 
-1. `guard_game.py` and `guard_game_code.py`: exit 0 lets the call go on to the normal permission rules; exit 2 refuses it, with the reason on stderr starting `starfield-agent guard:`. `guard_game_code.py` may instead exit 0 with `permissionDecision: "ask"` on stdout, so the user decides: when a file looks like decompiler output, or when it could not check everything the command sends (the reason says what). On a command it allows, it may print a `systemMessage` note on stdout, for example that sf-papyrus-ref was not found.
+1. `guard_game.py` and `guard_game_code.py`: exit 0 lets the call go on to the normal permission rules; exit 2 refuses it, with the reason on stderr starting `starfield-agent guard:` (`guard_game.py`) or `starfield-agent game-code guard:` (`guard_game_code.py`). `guard_game_code.py` may instead exit 0 with `permissionDecision: "ask"` on stdout, so the user decides: when a file looks like decompiler output, or when it could not check everything the command sends (the reason says what). On a command it allows, it may print a `systemMessage` note on stdout, for example that sf-papyrus-ref was not found.
 2. A hook input the guard can't read is refused (fails closed), and the message names the issue tracker.
 3. `papyrus_ref_launcher.py --find`: exit 0 found, 1 not found. In normal use it passes the tool's exit code back.
 4. `selftest.py`: exit 0 all passed, 1 a test or the validation failed, 2 Claude Code not found.

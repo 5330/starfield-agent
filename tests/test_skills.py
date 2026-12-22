@@ -127,6 +127,18 @@ class SkillFiles(unittest.TestCase):
                 )
 
 
+class GuardMessages(unittest.TestCase):
+    def test_docs_name_how_each_guard_starts_its_message(self):
+        # a reader searches the log for these words, so README and AGENTS.md give each guard's own
+        for hook in ("guard_game.py", "guard_game_code.py"):
+            source = (ROOT / "hooks" / hook).read_text(encoding="utf-8")
+            starts = set(re.findall(r'write\(f?"(starfield-agent [\w -]*:)', source))
+            self.assertEqual(len(starts), 1, f"{hook} starts its refusals in {len(starts)} ways: {starts}")
+            for doc in ("README.md", "AGENTS.md"):
+                self.assertTrue(f"`{min(starts)}`" in (ROOT / doc).read_text(encoding="utf-8"),
+                                f"{doc} doesn't name {min(starts)!r}, which starts {hook}'s refusals")
+
+
 class PrivateText(unittest.TestCase):
     def test_no_private_text(self):
         hits = []
