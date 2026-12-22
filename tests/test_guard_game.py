@@ -652,6 +652,7 @@ class Release030ReviewRound1(GuardCase):
 
     def test_sf_load_order_writing_options(self):
         for cmd in (f'rules accept C:\\Mods\\rules-proposed.json --all --rules "{STEAM_DATA}\\rules.json"',
+                    f'rules accept C:\\Mods\\rules-proposed.json --all --state "{STEAM_DATA}\\state"',
                     f'keep --orders "{STEAM_DATA}\\orders"',
                     f'rules list --rules C:\\Mods\\r.json --json "{STEAM_DATA}\\r.json"'):
             self.refused("Bash", self.bash("sf-load-order " + cmd))

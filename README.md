@@ -244,6 +244,10 @@ wildcards, and refuses commands that name a guarded folder and run code inside t
 the game-code guard can't list the files a `git` command would send, it asks you instead of letting it through.
 A hook call the guards can't read (empty, no tool name, no command or path) is refused, never let through.
 
+The game-code guard also asks about an upload it sees but doesn't check: one inside another command (`(git push)`,
+`then git commit`, `bash -c '...'`), a `git` alias, and a repo named with `--git-dir`, `--work-tree` or `GIT_DIR`.
+Written as a plain `git` or `gh` command of its own, it is checked.
+
 The game-code guard also asks, and says how many it left out, when a command has more than 40 script names to look up,
 a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer.
 When it lets a command through but checked less than usual (no `sf-papyrus-ref`, or more than 300 text files), it
@@ -252,6 +256,8 @@ shows a note.
 ## Known limits
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
+- The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), or a `git` alias when nothing in the command says add, commit or push (`git ci`).
+- The game-code guard opens `.zip` files, one level deep. A `.7z` or `.rar` file, or a zip inside a zip, is checked by its own name only.
 - Options a tool reads from its own settings file or environment (such as a `--pre` program in the file named by ripgrep's `RIPGREP_CONFIG_PATH`, or `LESSOPEN` set in a `less` lesskey file) aren't seen by the shell guard.
 - In a session started in your home folder (or above it), the game-code guard and the launcher look for `git` and `sf-papyrus-ref` in every folder on PATH except the home folder itself, so a `bin` folder inside a project under home that you put on PATH can supply them. Start the session in the project's own folder to rule that out.
 - In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.

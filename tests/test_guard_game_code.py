@@ -832,5 +832,85 @@ class Release042Unchecked(CodeGuardCase):
         self.assertFalse(os.path.exists(os.path.join(tools, "RAN")), "the batch file was run")
 
 
+class Release042Unread(CodeGuardCase):
+    """0.4.2: a git or gh command the guard sees but can't check asks; text that only mentions one does not."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+
+    def setUp(self):
+        super().setUp()
+        self.stage("Data/OldMars.esm")   # so a command that is checked is refused, and one that is missed passes
+        self.clean = os.path.join(self.tmp.name, "Clean")
+        os.makedirs(self.clean)
+        git(self.clean, "init", "-q", "-b", "main")
+
+    def test_commands_inside_other_commands_ask(self):
+        for command in ("(git commit -m x)", "(git push)", "{ git commit -m x; }", "if true; then git commit -m x; fi",
+                        "for f in *.psc; do git add \"$f\"; done", "! git push", "env A=1 git commit -m x",
+                        "time git commit -m x", "ls | xargs -n 1 git add", "timeout 60 git push", "out=$(git push 2>&1)",
+                        'out="$(git push)"', "bash -c 'git commit -m x'", 'bash -lc "cd sub && git push origin main"',
+                        "sh -c 'if true; then git push; fi'", "cmd //c git push", "wsl -d Ubuntu -- git push",
+                        'eval "git push"', "(gh release create v1 dist/MyMod.zip)",
+                        "bash -c 'gh repo create MyMod --private --source . --push'"):
+            self.assertIn("inside another command", self.question(command), command)
+
+    def test_powershell_commands_inside_other_commands_ask(self):
+        for command in ("<# save it #> git push", "$r = git push 2>&1", "if ($ok) { git commit -m x }",
+                        "Get-ChildItem *.psc | ForEach-Object { git add $_ }", "& { git push }",
+                        'pwsh -NoProfile -ExecutionPolicy Bypass -Command "git commit -m x"',
+                        "try { gh release upload v1 a.zip } catch { }"):
+            code, out, err = self.run_guard(command, "PowerShell")
+            self.assertIn("inside another command", out, f"{command}: {code} {err}")
+
+    def test_text_that_mentions_git_does_not_ask(self):
+        for command in ("echo 'then run git push'", "echo git push", 'echo "(git push)"', "grep -rn 'git push' README.md",
+                        "rg 'git commit' . | head", "bash -c 'echo git push'", "bash build.sh 'git push'",
+                        "if grep -q 'git push' README.md; then echo yes; fi", 'python note.py --text "run git commit"',
+                        'gh pr create --title x --body "Run git push first"', "which git; man git push",
+                        "cat > notes.md <<'EOF'\n- Run git push when done.\nIf git push fails, run git commit again.\n"
+                        "`git push` sends it.\nEOF"):
+            self.allowed(command)
+        for command in ("Select-String 'git push' README.md", "Get-ChildItem | Where-Object { $_.Name -match 'git push' }",
+                        "Write-Output 'git commit'", "$text = 'git push'"):
+            self.allowed(command, tool="PowerShell")
+
+    def test_other_git_and_gh_commands_do_not_ask(self):
+        for command in ("git log --grep commit", "git stash push", "git remote add origin x", "(git log --grep push)",
+                        "if git diff --quiet; then echo no commit; fi", "(gh release view v1)", "x=$(gh repo view)",
+                        "bash -c 'git status && git show commit'", "(cd dist && ls)"):
+            self.allowed(command)
+
+    def test_repo_named_another_way_asks(self):
+        # the working folder is a clean repo; the repo the command picks has an official plugin staged
+        bad, self.repo = self.repo, self.clean
+        for command in (f'git --git-dir="{bad}/.git" --work-tree="{bad}" commit -m x', f'git --git-dir "{bad}/.git" push',
+                        f'GIT_DIR="{bad}/.git" git commit -m x', f'A=1 GIT_WORK_TREE="{bad}" git add .',
+                        f'export GIT_DIR="{bad}/.git"; git commit -m x', f'(cd "{bad}" && git commit -m x)',
+                        f'if cd "{bad}"; then git status; git commit -m x; fi'):
+            self.assertIn("git -C <folder>", self.question(command), command)
+        code, out, _ = self.run_guard(f"$env:GIT_DIR = '{bad}/.git'; git commit -m x", "PowerShell")
+        self.assertIn("git -C <folder>", out)
+        for command in ("git rev-parse --git-dir && git commit -m x", 'git commit -m "Explain --git-dir and GIT_DIR=x"',
+                        "(cd .. && ls) && git commit -m x", f'git --git-dir="{bad}/.git" status'):
+            self.allowed(command)
+
+    def test_git_options_with_a_separate_value(self):
+        for option in ("--config-env core.askpass=HOME", "--attr-source HEAD"):
+            self.refused(f"git {option} commit -m x", contains="OldMars.esm")
+
+    def test_alias_asks(self):
+        self.assertIn("alias", self.question("git -c alias.ci=commit ci -m x"))
+        git(self.repo, "config", "alias.ci", "commit")
+        git(self.repo, "config", "alias.lg", "log --oneline")
+        self.assertIn("alias", self.question('git ci -m "add a script"'))
+        self.allowed("git lg --grep commit")
+
+    def test_only_a_release_file_takes_a_label(self):
+        self.write("part#1.txt", GHIDRA)
+        self.assertIn("part#1.txt: its first lines", self.question("gh gist create part#1.txt"))
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.allowed('gh release create v1 "MyMod.zip#The mod"')
+
+
 if __name__ == "__main__":
     unittest.main()

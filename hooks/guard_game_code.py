@@ -15,7 +15,9 @@ and then:
 
 Zips are opened and their members checked, whether they are on disk (git add, gh) or in git (commit, push). When the
 files can't be listed, a zip can't be read, or a limit leaves something unchecked (MAX_LOOKUPS, MAX_ZIP_MEMBERS,
-MAX_MATCHES), it asks instead of letting the command through. Notes on an allowed command are shown to the user.
+MAX_MATCHES), it asks instead of letting the command through. It also asks about a git or gh upload it sees but
+doesn't check: one behind a bracket, a keyword or another program (LEAD, SHELLS), an alias, or one whose repo is named
+by --git-dir or GIT_DIR. Notes on an allowed command are shown to the user.
 
 It only reads: `git diff`, `git log`, `git ls-files`, `git for-each-ref`, `git cat-file` and `git add --dry-run`
 (push revisions go after --end-of-options, so a refspec can't become a git option). It never runs the command
@@ -31,7 +33,8 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
-from guard_game import parts_with_cwd, program_and_args, ps_quotes, shell_view, split_command, words  # noqa: E402
+from guard_game import (CD_COMMANDS, parts_with_cwd, program_and_args, ps_quotes, shell_view,  # noqa: E402
+                        split_command, words)
 
 OFFICIAL_PLUGINS = {"starfield.esm", "constellation.esm", "oldmars.esm", "shatteredspace.esm",
                     "blueprintships-starfield.esm"}
@@ -544,7 +547,7 @@ def gh_files(sub, args):
         # "gist", "edit" and the gist; then the file whose text goes up, and --add's file (read when no file is
         # given, and its name in the gist either way)
         return [p for p in pos[3:] + gh_option_values(args, "-a", "--add") if p != "-"]
-    return [p.split("#", 1)[0] for p in pos[2:] if p != "-"]          # "gist", "create"
+    return [p for p in pos[2:] if p != "-"]          # "gist", "create" (only a release file takes a #label)
 
 
 def gist_reads_stdin(sub, args):
@@ -591,13 +594,63 @@ def git_global(args, here):
         if a == "-C" and i + 1 < len(args):
             repo = cfg.open_path(args[i + 1], repo)
             i += 2
-        elif a in ("-c", "--git-dir", "--work-tree", "--namespace") and i + 1 < len(args):
+        elif a in ("-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source") \
+                and i + 1 < len(args):
             i += 2
         elif a.startswith("-"):
             i += 1
         else:
             return repo, a, args[i + 1:]
     return repo, "", []
+
+
+GIT_UPLOADS = ("add", "commit", "push")
+GH_UPLOADS = (("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit"))
+# What may stand before a command in its part: brackets, a block comment, an assignment ($x = or x=$( ), a keyword, or
+# a program that runs the rest, with its options. Lower case only, so a here-document's "If git push fails" is text.
+LEAD = re.compile(r"(?:\s+|[({})!&]|<#.*?#>|\$[\w:]+\s*\+?=|(?:[A-Za-z_]\w*=)?\"?\$\(|(?:if|then|else|elif|do|while|until)"
+                  r"(?=[\s(])|(?:env|time|command|exec|nohup|sudo|xargs|timeout|nice|winpty)(?=\s)"
+                  r"(?:\s+(?:-\S+|\d+\w*|\w+=\S*))*)*", re.S)
+QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{")
+# Programs that take a command as text, and the option it follows (bash -lc, pwsh -Command, cmd /c, wsl --).
+SHELLS = {"bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd", "wsl", "eval", "iex", "invoke-expression"}
+SHELL_COMMAND = re.compile(r"-[a-z]*c|-command|//?c|--", re.I)
+SETS_GIT_DIR = re.compile(r"(?:export\s+|\$env:)?(?:\w+=\S*\s+)*(?:GIT_DIR|GIT_WORK_TREE)\s*=", re.I)
+USE_PLAIN = "run it as a plain command of its own, with git -C <folder> for another folder"
+
+
+def inner_commands(part):
+    """(program, its arguments) for what a part runs behind LEAD, and after each { outside quotes."""
+    starts = [0] + [m.end() for m in QUOTED_OR_BRACE.finditer(part) if m.group() == "{"]
+    return [program_and_args(words(part[LEAD.match(part, i).end():])) for i in starts]
+
+
+def hides_upload(part):
+    """True when a part that isn't a plain git or gh command runs one that uploads: (git push), then git commit,
+    bash -c 'git push'. Text that only mentions one (echo, a search, a here-document's line) is not a command."""
+    for name, args in inner_commands(part):
+        if name == "git" and git_global(args, "")[1].rstrip(")}\"") in GIT_UPLOADS:
+            return True
+        if name == "gh" and (gh_subcommand(args) in GH_UPLOADS
+                             or gh_subcommand(args) == ("repo", "create") and gh_flag(args, "--push")):
+            return True
+        if name in SHELLS:
+            at = next((i + 1 for i, a in enumerate(args) if SHELL_COMMAND.fullmatch(a)), 0)
+            if any(hides_upload(p) for p in split_command(" ".join(args[at:]))[0]):
+                return True
+    return False
+
+
+def alias_text(repo, options, sub):
+    """What a git alias stands for (-c alias.x=... among git's own options, else the git config), or ""."""
+    key = f"alias.{sub}="
+    given = [o[len(key):] for o in options if o.lower().startswith(key.lower())]
+    if given:
+        return given[-1]
+    try:
+        return git(repo, "config", "--get", key[:-1]).decode("utf-8", errors="replace")
+    except RuntimeError:   # no such alias
+        return ""
 
 
 UNLISTED = "the guard could not list the files it would send"
@@ -634,11 +687,22 @@ def _check_command_once(command, cwd, findings, names):
     if "comment-quote" in split_command(command)[1]:
         findings.add("ask", "a # comment", "it has an unpaired quote (an apostrophe such as mod's), so the guard "
                      "can't tell where the next line starts; take the quote out of the comment")
+    git_dir_set = in_brackets = False   # GIT_DIR was set; a cd the guard didn't follow, as in (cd x && git push)
     for part, here in parts_with_cwd(command, cwd):
         name, args = program_and_args(words(part))
+        git_dir_set = git_dir_set or bool(SETS_GIT_DIR.match(part))
+        lost, in_brackets = in_brackets, in_brackets and not part.endswith(")")
         if name == "git":
             repo, sub, rest = git_global(args, here)
+            options = args[:len(args) - len(rest) - 1]
             try:
+                if sub in GIT_UPLOADS and (lost or git_dir_set or any(
+                        o.split("=", 1)[0] in ("--git-dir", "--work-tree") for o in options)):
+                    raise RuntimeError("the command picks the repo in a way the guard doesn't follow; " + USE_PLAIN)
+                if sub not in GIT_UPLOADS and RELEVANT.search(part) and RELEVANT.search(
+                        "git " + alias_text(repo, options, sub)):
+                    findings.add("ask", f"git {sub}", "an alias for a command that adds, commits or pushes, which the "
+                                 "guard doesn't check; write the command out")
                 if sub in ("add", "commit"):
                     # Git lists files relative to the top folder, wherever in the repo the command runs.
                     top = git(repo, "rev-parse", "--show-toplevel").decode("utf-8", errors="replace").strip()
@@ -673,8 +737,7 @@ def _check_command_once(command, cwd, findings, names):
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
                 findings.add("ask", f"git {sub}", f"{UNLISTED} ({e}), so "
                              "nothing was checked")
-        elif name == "gh" and gh_subcommand(args) in (
-                ("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit")):
+        elif name == "gh" and gh_subcommand(args) in GH_UPLOADS:
             sub = gh_subcommand(args)
             if sub[0] == "gist" and gist_reads_stdin(sub, args):
                 findings.add("ask", "gh gist", "its text comes from standard input, which the guard can't read; "
@@ -700,6 +763,12 @@ def _check_command_once(command, cwd, findings, names):
                 check_sent(repo, commits_sent(repo, [], ["HEAD"], new_remote=True), findings, names, reads)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 findings.add("ask", "gh repo create --push", f"{UNLISTED} ({e}), so nothing was checked")
+        elif name != "gh":
+            if hides_upload(part):
+                findings.add("ask", "a git or gh command inside another command", "the guard doesn't check it there; "
+                             + USE_PLAIN)
+            elif name not in CD_COMMANDS and any(n in CD_COMMANDS for n, _ in inner_commands(part)):
+                in_brackets = not part.endswith(")")
     if reads[1] or disk_reads[1]:   # only when a file was in fact left unread
         findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
                               "command; any more were checked by name only")
