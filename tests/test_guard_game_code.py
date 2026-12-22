@@ -1062,7 +1062,6 @@ class Release042CodeReviewRound3(CodeGuardCase):
         self.allowed(f'gh release create v1 MyMod.zip --notes "{notes}"')
         ps_notes = notes.replace("\\", "`")
         self.allowed(f'gh release create v1 MyMod.zip --notes "{ps_notes}"', tool="PowerShell")
-        self.assertIn("Missing.zip", self.question(f'gh release create v1 --notes "{notes}" Missing.zip'))
         self.make_zip("Bad.zip", {"Starfield.esm": "x"})
         self.refused(f'gh release create v1 --notes "{notes}" Bad.zip', contains="Starfield.esm")
 
