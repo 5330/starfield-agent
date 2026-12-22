@@ -594,13 +594,13 @@ class Release041GuardCandidatesPart2(CodeGuardCase):
         self.allowed("git add docs/triage-notes.md")
 
     def test_each_script_name_looked_up_once(self):
-        # the command as written and as Bash reads it (do\ne is done) share one cache of sf-papyrus-ref answers
+        # two uploads of one script share one cache of sf-papyrus-ref answers
         calls = os.path.join(self.tmp.name, "calls.txt")
         with open(os.path.join(self.fake_ref, "sf_papyrus_ref.py"), "w", encoding="utf-8") as f:
             f.write(f"import sys\nopen({calls!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n" + NOT_FOUND)
         self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.write("Scripts/Source/MyMod_Thing.psc", OWN_SCRIPT)
-        self.allowed("git add Scripts/Source/MyMod_Thing.psc; echo do\\ne")
+        self.allowed("git add Scripts/Source/MyMod_Thing.psc; git add Scripts")
         with open(calls, encoding="utf-8") as f:
             self.assertEqual(f.read().splitlines(), ["script MyMod_Thing"])
 
@@ -1130,6 +1130,16 @@ class Release042CodeReviewRound4(CodeGuardCase):
         self.write("notes.txt", GHIDRA)
         for command in ("git add ~/MyMod/notes.txt", "git commit -m x ~/MyMod/notes.txt"):
             self.assertIn("its first lines", self.question(command), command)
+
+    def test_names_in_notes_with_escaped_quotes(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.stage("notes.txt")
+        notes = 'the \\"no Starfield.esm found\\" bug'
+        self.allowed(f'gh release create v1 MyMod.zip --notes "{notes}"')
+        ps_notes = notes.replace("\\", "`")
+        self.allowed(f'gh release create v1 MyMod.zip --notes "{ps_notes}"', tool="PowerShell")
+        self.allowed('gh release create v1 MyMod.zip --notes "Fixed \\"bug #12\\" and\nmore"')
+        self.allowed('git commit -m "Fix \\"bug #12\\" now\n\nIt\'s \\"done\\""')
 
 
 if __name__ == "__main__":

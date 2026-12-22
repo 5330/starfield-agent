@@ -645,27 +645,14 @@ def alias_text(repo, options, sub):
 
 
 UNLISTED = "the guard could not list the files it would send"
-MISSING = "the guard can't find this file"
 
 
 def check_command(command, cwd, settings, findings, tool=""):
-    """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings.
-    PowerShell's curly quotes are straightened for both (guard_game.ps_quotes)."""
-    command = ps_quotes(command, tool)
+    """Check the command as the shell will read it (guard_game.shell_view), with PowerShell's curly quotes
+    straightened (guard_game.ps_quotes)."""
     _GIT["path"] = cfg.safe_which(["git"], cwd, batch=False)
-    names = PapyrusNames(settings, cwd)   # one lookup cache for both passes
-    _check_command_once(command, cwd, findings, names)
-    view = shell_view(command, tool)
-    if view != command:
-        as_written = len(findings.asked)
-        _check_command_once(view, cwd, findings, names)
-        # The command runs as the shell reads it: when that view could be listed, or its files found, a failure of
-        # the words as written (my\ dir split in two) is not a reason to ask.
-        earlier, later = findings.asked[:as_written], findings.asked[as_written:]
-        for why in (UNLISTED, MISSING):
-            if not any(why in a for a in later):
-                earlier = [a for a in earlier if why not in a]
-        findings.asked[:] = earlier + later
+    names = PapyrusNames(settings, cwd)
+    check_parts(shell_view(ps_quotes(command, tool), tool), cwd, findings, names)
     names.ask_about_unchecked(findings)
     if names.missing_used:
         findings.notes.append("sf-papyrus-ref was not found, so .psc files were checked by folder only")
@@ -673,7 +660,8 @@ def check_command(command, cwd, settings, findings, tool=""):
         lst[:] = list(dict.fromkeys(lst))
 
 
-def _check_command_once(command, cwd, findings, names):
+def check_parts(command, cwd, findings, names):
+    """Check every git and gh upload in the command, each part in the folder it runs in."""
     reads, disk_reads = [0, 0], [0, 0]   # [files read, files left unread] (take_read)
     if "comment-quote" in split_command(command)[1]:
         findings.add("ask", "a # comment", "it has an unpaired quote (an apostrophe such as mod's), so the guard "
@@ -745,8 +733,8 @@ def _check_command_once(command, cwd, findings, names):
                 for path, shown in matches[:MAX_MATCHES]:
                     check_local_file(path, findings, names, shown, reads)
                     if f in must_exist and not os.path.isfile(path):
-                        findings.add("ask", shown, f"{MISSING}, so it was not checked; if this same command makes "
-                                     "it, run the upload as a command of its own")
+                        findings.add("ask", shown, "the guard can't find this file, so it was not checked; if this "
+                                     "same command makes it, run the upload as a command of its own")
         elif name == "gh" and gh_subcommand(args) == ("repo", "create") and gh_flag(args, "--push"):
             # gh makes the repo, then sends the --source folder's HEAD and every commit before it
             sources = gh_option_values(args, "-s", "--source")
