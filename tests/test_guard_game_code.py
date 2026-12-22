@@ -1206,6 +1206,21 @@ class Release043Uploads(CodeGuardCase):
         for command in ("git add notes.txt >/dev/null", "git add notes.txt 2>/dev/null", "echo '*>' && git add notes.txt"):
             self.allowed(command)
 
+    def test_git_stage_is_git_add(self):
+        self.write("OldMars.esm", "x")
+        for command in ("git stage OldMars.esm", "git stage .", f'git -C "{self.repo}" stage -A'):
+            self.refused(command, contains="OldMars.esm")
+        self.assertIn("inside another command", self.question("(git stage .)"))
+        self.assertIn("alias", self.question("git -c alias.sg=stage sg ."))
+
+    def test_other_uses_of_the_word_stage(self):
+        self.write("OldMars.esm", "x")   # not staged, so nothing below sends it
+        self.write("notes.txt", "x")
+        for command in ("git stage notes.txt", "git stash", "git stash list", "git checkout -b stage", "git switch stage",
+                        "git ls-files --stage", "git diff --staged", "echo git stage", "(git log stage)",
+                        "git commit --allow-empty -m 'stage the files'"):
+            self.allowed(command)
+
 
 if __name__ == "__main__":
     unittest.main()

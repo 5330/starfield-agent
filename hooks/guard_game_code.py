@@ -1,7 +1,7 @@
 """starfield-agent game-code guard: keep Bethesda's files and code out of commits, pushes, releases and gists.
 
-A Claude Code PreToolUse hook (DESIGN.md section 4.2) for Bash and PowerShell. It acts only on `git add`,
-`git commit`, `git push`, `gh release create`, `gh release upload`, `gh gist create`, `gh gist edit` and
+A Claude Code PreToolUse hook (DESIGN.md section 4.2) for Bash and PowerShell. It acts only on `git add`
+(also as `git stage`), `git commit`, `git push`, `gh release create`, `gh release upload`, `gh gist create`, `gh gist edit` and
 `gh repo create --source <folder> --push` (every commit of the folder's HEAD), lists the files that would go up,
 and then:
 
@@ -611,7 +611,7 @@ def git_global(args, here):
     return repo, "", []
 
 
-GIT_UPLOADS = ("add", "commit", "push")
+GIT_UPLOADS = ("add", "stage", "commit", "push")   # git stage is git add by another name
 GH_UPLOADS = (("release", "create"), ("release", "upload"), ("gist", "create"), ("gist", "edit"))
 # Programs that take a command as text, and the option it follows (bash -lc, pwsh -Command, cmd /c, wsl --; -Exec is
 # PowerShell's -ExecutionPolicy).
@@ -680,6 +680,7 @@ def check_parts(command, cwd, findings, names):
         if name == "git":
             repo, sub, rest = git_global(args, here)
             options = args[:len(args) - len(rest) - 1]
+            sub = "add" if sub == "stage" else sub
             try:
                 if sub in GIT_UPLOADS and (git_dir_set or any(
                         o.split("=", 1)[0] in ("--git-dir", "--work-tree") for o in options)):
@@ -754,7 +755,7 @@ def check_parts(command, cwd, findings, names):
                               "command; any more were checked by name only")
 
 
-RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist|repo)\b", re.I)
+RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|stage|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist|repo)\b", re.I)
 QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 
 
