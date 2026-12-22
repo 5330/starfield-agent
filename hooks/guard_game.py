@@ -361,6 +361,7 @@ ASSIGNS = re.compile(r"(?:^|[\s;&|(){}])[A-Za-z_]\w*=(\"?)$")
 # PowerShell's here-string (@' or @", matched from its quote on). Then a quote and the one that ends its text.
 HERE_DOCUMENT = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([^\s;&|<>()'\"\\]+))")
 HERE_STRING = re.compile(r"[\"'][ \t]*\r?\n")
+BLOCK_COMMENT = re.compile(r"<#.*?#>", re.S)   # PowerShell's, where a word could start
 PAIRED = {"'": re.compile(r"'[^']*'"), '"': re.compile(r"\"(?:\\.|[^\"\\])*\"", re.S)}
 
 
@@ -372,7 +373,7 @@ def shell_view(command, tool):
     same answers; other backticks stay (in a here-document they are Markdown). A quote inside a here-document or a
     here-string (It's) is left out where it would hide the commands after that text: in a here-document one with no
     second quote to match (after a #, on its own line), in a here-string every one of its own kind, and so in
-    "$(cat <<EOF" too. Never raises."""
+    "$(cat <<EOF" too. A PowerShell <# block comment #> is written as a space. Never raises."""
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
@@ -437,6 +438,10 @@ def shell_view(command, tool):
                 out.append(nxt)
                 i += 1
             i += 1
+            continue
+        if esc == "`" and not comment and BLOCK_COMMENT.match(command, i) and command[i - 1:i] in " \t\r\n;&|(){},":
+            out.append(" ")
+            i = BLOCK_COMMENT.match(command, i).end()
             continue
         comment = c != "\n" and (comment or c == "#" and command[i - 1:i] in " \t\n;&|()")
         if comment and c == esc and command[i + 1:i + 2] in ("\r", "\n"):

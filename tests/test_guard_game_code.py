@@ -560,15 +560,14 @@ class Release041SecurityRound1(CodeGuardCase):
 
 
 class Release041CodeReviewRound8(CodeGuardCase):
-    """0.4.1 code review round 8: an apostrophe in a PowerShell <# block comment #> hid the git command."""
+    """0.4.1 code review round 8: an apostrophe in a PowerShell <# block comment #> hid the git command. The guard asked
+    until 0.4.3, which leaves block comments out."""
 
-    def test_block_comment_with_an_unpaired_quote_asks(self):
+    def test_block_comment_with_a_quote(self):
         self.write("Starfield.esm", "x")
-        for command in ("<# add the mod's\n plugin #>\ngit add Starfield.esm", "<# it's #> ; git add Starfield.esm"):
-            code, out, _ = self.run_guard(command, tool="PowerShell")
-            self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask", command)
-        # a closed quote in a block comment is read as before
-        self.refused("<# the 'plugin' #> ; git add Starfield.esm", tool="PowerShell", contains="Starfield.esm")
+        for command in ("<# add the mod's\n plugin #>\ngit add Starfield.esm", "<# it's #> ; git add Starfield.esm",
+                        "<# the 'plugin' #> ; git add Starfield.esm"):
+            self.refused(command, tool="PowerShell", contains="Starfield.esm")
 
 
 class Release041CodeReviewRound9(CodeGuardCase):
@@ -1456,6 +1455,24 @@ class Release043Text(CodeGuardCase):
         for upload in ("gh release create v1 --notes 'one\ntwo' OldMars.esm", "git commit -m 'one\ntwo'\ngit add OldMars.esm"):
             with self.subTest(upload):
                 self.refused(f"bash <<'EOF'\n{upload}\nEOF", contains="OldMars.esm")
+
+    def test_upload_beside_a_powershell_block_comment(self):
+        for command in ("gh release upload v1 <# main file #> OldMars.esm", "gh release upload v1 <# it's the\nmain file #> OldMars.esm",
+                        "<# notes #> git status; git add `\n OldMars.esm", "<# notes #> git add OldMars.esm # <# done"):
+            with self.subTest(command):
+                self.refused(command, tool="PowerShell", contains="OldMars.esm")
+        self.assertIn("every item of that list", self.question("gh release upload v1 <# all of them #> @files",
+                                                               tool="PowerShell"))
+
+    def test_block_comment_that_names_an_official_file(self):
+        self.make_zip("MyMod.zip", {"MyMod.esm": "x"})
+        self.allowed("gh release upload v1 <# not OldMars.esm or @files #> MyMod.zip", tool="PowerShell")
+        self.allowed("<# it's\n git add OldMars.esm\n#>\ngit add notes.txt", tool="PowerShell")
+        # in quotes, after a # and inside a word, <# starts no block comment
+        for command in ("git commit --allow-empty -m '<# x'; git add OldMars.esm #>", "ls # <# x\ngit add OldMars.esm #>",
+                        "ls C#<#x; git add OldMars.esm #>"):
+            with self.subTest(command):
+                self.refused(command, tool="PowerShell", contains="OldMars.esm")
 
     def test_other_commands_with_a_here_document(self):
         for command in ("cat > a.md <<'EOF'\nIt's done\nEOF\ngit add notes.txt", "cat > a.md <<'EOF'\n# The mod's files\nEOF",
