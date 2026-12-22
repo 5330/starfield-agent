@@ -564,14 +564,30 @@ def plain_command(part):
     return program_and_args(ws)
 
 
-def inner_commands(part):
+# A first word without quotes or a redirection, up to a space or a {. What follows the { is read from there.
+PLAIN_WORD = re.compile(r"[^\s\"'<>#{]++(?=[\s{])")
+
+
+def inner_commands(part, names):
     """(what stands before it, program, its arguments) for what a part runs behind LEAD, and after each { outside
-    quotes."""
+    quotes, when the program is one of `names`. A line of data can hold thousands of { (a minified script), so where
+    the first word already shows another program, the rest of the part isn't read."""
     starts = [0] + [m.end() for m in QUOTED_OR_BRACE.finditer(part) if m.group() == "{"]
     leads = {}   # by where the command starts: in { cd x, both the part and its { lead to the same cd
     for m in (LEAD.match(part, i) for i in starts):
         leads.setdefault(m.end(), m.group())
-    return [(lead, *plain_command(part[at:])) for at, lead in leads.items()]
+    found = []
+    for at, lead in leads.items():
+        word = PLAIN_WORD.match(part, at)
+        if word:
+            bare = word.group().rstrip(")}")   # popd) may close a group opened before it
+            first = program_and_args([bare])[0]   # "" for x=1, & and python: the program comes after it
+            if not bare or first and first not in names:
+                continue
+        name, args = plain_command(part[at:])
+        if name in names:
+            found.append((lead, name, args))
+    return found
 
 
 def parts_with_cwd(command, cwd):
@@ -599,7 +615,8 @@ def parts_with_cwd(command, cwd):
                 own = None
             else:
                 header = own
-        for lead, name, args in inner_commands(part) if functions or MOVES.search(part) else []:
+        moves = {*CD_COMMANDS, "popd", "pop-location", *functions}
+        for lead, name, args in inner_commands(part, moves) if functions or MOVES.search(part) else []:
             targets = [a for a, earlier in zip(args, ["", *args])
                        if not a.startswith("-") and earlier.lower() not in CD_VALUE_OPTIONS]
             if "(" in lead and opened <= 0:

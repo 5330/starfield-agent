@@ -275,7 +275,6 @@ shows a note.
 - The game-code guard reads a line of a Bash here-document that starts like a command (`git push`, `then git push`) as one, so it can ask about it or refuse it.
 - The guards don't see what a wildcard matches after a quoted folder path with square brackets (`gh release upload v1 "C:/Mods/[SF] My Mod"/*.zip`). Name the file, or change to the folder first.
 - In PowerShell, the game-code guard misses an upload with a `&` inside curly quotes before it, and doesn't check a file that `git commit` names with `~\`. Use straight quotes, and `~/` or the full path.
-- One very long line with many braces (a minified script or stylesheet of about 30 KB) inside a command can take a guard longer than its time limit, and the command is then refused. Write such text to a file with the Write tool.
 - A `#` comment after a `gh release` command can get it refused when it names an official file and has a quote in it.
 - In PowerShell, the guards still read two things as Git Bash does: `/tmp/...` is the Windows temp folder, and a folder change inside `$( )` or `@( )` ends at the closing bracket. In `Set-Location`, an option with a value before the folder is read as the folder, except `-ErrorAction` and `-StackName`, and `-Path:<folder>` with a colon isn't followed. They don't follow a `cd` or a `pushd` without a folder.
 - The guards follow every folder change as if it worked: after a `cd` that fails, or after `cd A || cd B`, they check the next command in a folder the shell isn't in. A `popd` after a `pushd` in brackets goes back to the wrong folder too.

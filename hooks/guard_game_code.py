@@ -629,7 +629,7 @@ USE_PLAIN = "run it as a plain command of its own, with git -C <folder> for anot
 def hides_upload(part):
     """True when a part that isn't a plain git or gh command runs one that uploads: (git push), then git commit,
     bash -c 'git push'. Text that only mentions one (echo, a search, a here-document's line) is not a command."""
-    for _, name, args in inner_commands(part):
+    for _, name, args in inner_commands(part, {"git", "gh", *SHELLS}):
         if name == "git" and git_global(args, "")[1].rstrip(")}\"") in GIT_UPLOADS:
             return True
         if name == "gh" and (gh_subcommand(args) in GH_UPLOADS

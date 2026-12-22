@@ -1268,8 +1268,10 @@ class Release042CodeReviewRound7(GuardCase):
         sys.path.insert(0, str(ROOT / "hooks"))
         import guard_game
         text = json.dumps({f"k{i}": {"en": "word", "sl": "beseda"} for i in range(50)})
-        self.assertEqual(len(guard_game.inner_commands(text)), 1)
-        found = guard_game.inner_commands("if (Test-Path x) { cd Tools }")
+        with mock.patch.object(guard_game, "LEAD", wraps=guard_game.LEAD) as lead:
+            guard_game.inner_commands(text, {"cd"})
+        self.assertEqual(lead.match.call_count, 1)
+        found = guard_game.inner_commands("if (Test-Path x) { cd Tools }", {"cd"})
         self.assertIn(("cd", ["Tools"]), [(name, args) for _, name, args in found])
 
 
@@ -1358,6 +1360,28 @@ class Release043LongText(GuardCase):
         self.refused("Bash", self.bash("ls Data; cd Tools; ls Data; cd ..; rm -rf Data"), cwd=GAME_ROOT)
         self.refused("Bash", self.bash("rm -rf Data; cd Starfield; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
         self.allowed("Bash", self.bash("rm -rf Data; cd Mods; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
+
+    def test_a_line_with_many_braces_is_read_once(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        import guard_game_code
+        for data in ("{a:{b:1},c:{d:2}}," * 200, ".a{color:red}.b{margin:0 auto}" * 200, "{a: {b: 1}, c: {d: 2}}, " * 200):
+            with self.subTest(data[:30]):
+                with mock.patch.object(guard_game, "plain_command", wraps=guard_game.plain_command) as read:
+                    guard_game.parts_with_cwd("cat > x.js <<'EOF'\ncd " + data + "\nEOF", self.tmp.name)
+                    guard_game_code.hides_upload(data)
+                self.assertLess(read.call_count, 10)   # once for each brace before: 400 to 800
+
+    def test_commands_after_many_braces_are_still_read(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        data = "{a:{b:1},c:{d:2}}," * 200
+        for command, expected in (("{cd Tools}", ["Tools"]), ("&{ cd Tools }", ["Tools"]), ("x{cd.exe Tools", ["Tools"]),
+                                  ("{ X=1 cd Tools", ["Tools"]), ("{ >log.txt cd Tools", ["Tools"]),
+                                  ("{ & 'cd' Tools", ["Tools"]), ("{ /usr/bin/cd Tools", ["Tools"]), ("{ cd) }", [])):
+            with self.subTest(command):
+                found = guard_game.inner_commands(data + command, {"cd"})
+                self.assertEqual([(name, args) for _, name, args in found], [("cd", expected)])
 
 
 if __name__ == "__main__":
