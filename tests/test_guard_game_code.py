@@ -1083,6 +1083,14 @@ class Release042CodeReviewRound3(CodeGuardCase):
         self.make_zip("Bad.zip", {"Starfield.esm": "x"})
         self.refused(f'gh release create v1 --notes "{notes}" Bad.zip', contains="Starfield.esm")
 
+    def test_separator_in_a_quoted_word_before_the_subcommand(self):
+        folder = os.path.join(self.tmp.name, "Food & Drink")
+        os.rename(self.other_repo(), folder)
+        self.refused(f'git -C "{folder}" push origin main', contains="OldMars.esm")
+        self.refused(f"git -C '{folder}' push origin main", tool="PowerShell", contains="OldMars.esm")
+        self.stage("Starfield.esm")
+        self.refused('git -c user.name="A & B; C" commit -m x', contains="Starfield.esm")
+
     def test_folder_change_with_an_option_value(self):
         other = self.other_repo()
         self.refused(f'Set-Location "{other}" -ErrorAction Stop; git push', tool="PowerShell", contains="OldMars.esm")

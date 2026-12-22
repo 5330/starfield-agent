@@ -765,6 +765,13 @@ def _check_command_once(command, cwd, findings, names):
 
 
 RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(release|gist|repo)\b", re.I)
+QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
+
+
+def names_an_upload(command):
+    """True when the command may hold a git or gh upload. It is also read without its quoted text, because a quoted
+    folder or name can hold a separator: git -C "Food & Drink" push."""
+    return bool(RELEVANT.search(command) or RELEVANT.search(QUOTED.sub("_", command)))
 
 
 def main():
@@ -772,7 +779,7 @@ def main():
     try:
         data = cfg.read_hook_input()
         tool, _, cwd, command = cfg.hook_call(data, ("Bash", "PowerShell"))
-        if not RELEVANT.search(command) and not RELEVANT.search(shell_view(command, tool)):
+        if not names_an_upload(command) and not names_an_upload(shell_view(command, tool)):
             sys.exit(0)
         settings, sources, problems = cfg.load_settings(cwd)
         cfg.log("game-code guard", f"cwd={cwd} command={command!r} papyrus_ref from {sources.get('papyrus_ref')}"
