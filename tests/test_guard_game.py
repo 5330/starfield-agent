@@ -1357,9 +1357,10 @@ class Release043LongText(GuardCase):
         self.assertLess(norm_path.call_count, 100)   # 14 different words, each in two forms; 4,000 calls before
 
     def test_a_repeated_word_counts_in_each_folder(self):
+        above = GAME_ROOT.rsplit("\\", 1)[0]
         self.refused("Bash", self.bash("ls Data; cd Tools; ls Data; cd ..; rm -rf Data"), cwd=GAME_ROOT)
-        self.refused("Bash", self.bash("rm -rf Data; cd Starfield; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
-        self.allowed("Bash", self.bash("rm -rf Data; cd Mods; rm -rf Data"), cwd=os.path.dirname(GAME_ROOT))
+        self.refused("Bash", self.bash("rm -rf Data; cd Starfield; rm -rf Data"), cwd=above)
+        self.allowed("Bash", self.bash("rm -rf Data; cd Mods; rm -rf Data"), cwd=above)
 
     def test_a_line_with_many_braces_is_read_once(self):
         sys.path.insert(0, str(ROOT / "hooks"))
