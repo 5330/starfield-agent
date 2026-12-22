@@ -184,7 +184,7 @@ If a settings file is damaged (a comma after the last entry is the usual slip), 
 it names. Until the file is fixed, the guard refuses every change and every command that isn't plain reading, and
 names the file and, for a JSON mistake, the line and column. The assistant may still edit that file to fix it.
 A file that has the same folder setting twice counts as damaged too, because JSON keeps only the last one: put all
-extra folders in one `extra_guarded` list.
+extra folders in one `extra_guarded` list. Of any other setting named twice, the last one counts.
 
 The settings file looks like this (leave out what you don't need):
 
