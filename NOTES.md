@@ -288,3 +288,9 @@ Python floor 3.11 (CI on 3.11 and 3.13; 3.11 itself is not installed on the deve
 ## 0.4.2 step 6 (2026-12-22): bug hunt
 
 No guard bug found. 243 made-up commands (commit messages in here-documents, line continuations, gh options, PowerShell blocks, Git Bash and WSL paths) gave the same answers as 0.4.1 apart from the changes in the CHANGELOG, and nine settings files, good and damaged, were read as the README says. The README and AGENTS.md hook, launcher and `claude plugin` commands gave the documented output, installed from a copy into an empty `CLAUDE_CONFIG_DIR`. Fixed in the docs: AGENTS.md and PRIVACY.md left out some of the uploads the game-code guard checks, and AGENTS.md named only one of its reasons to ask.
+
+## 0.4.2 code review, round 2 (2026-12-22)
+
+Two findings came from the same place: the game-code guard counted brackets by itself, next to the folder tracker (`parts_with_cwd`), which didn't know brackets at all. The tracker now follows a `cd` in brackets, in a `{ }` block or after a keyword, and a closing bracket gives back the folder from before it. The game-code guard's own counting and its "a cd in brackets" question are gone: it checks the upload in the folder the command goes to. Limits: Bash reads brackets as a subshell, PowerShell doesn't, and the tracker follows Bash; both branches of an `if` are read as if they ran.
+
+A `#` starts a comment only when no quote follows it on its line, because the guards' word splitter doesn't know escaped quotes. A comment with a quote in it therefore still counts as arguments, and git's error about them makes the guard ask.

@@ -29,13 +29,13 @@ The last look before a mod goes public. The agent checks and reports; the user u
    - No `.psc` sources, saves, logs, game files or build folders in the zip (`game-code-rules` skill).
 
 6. **For Bethesda Creations, also:**
-   - Check the scripts with sf-papyrus-ref 0.3.0, so calls that do nothing on consoles count as errors:
+   - Check the scripts with sf-papyrus-ref 0.3.0, which lists the calls that do nothing on consoles:
 
      ```
-     python -I sf_papyrus_ref.py check "<mod folder>" --allow Debug.Trace --creations --json
+     python -I sf_papyrus_ref.py check "<mod folder>" --creations --json
      ```
 
-     It must exit 0. Text the player must see is a Message record shown with `Show()`; `Debug.Notification` and `Debug.MessageBox` do nothing on Xbox and PlayStation.
+     It must exit 0, but that is not enough: `Debug.Notification`, `Debug.MessageBox` and the logging calls are only warnings. Read every warning about the first two, and make sure each one sits behind the mod's debug option. Text the player must see is a Message record shown with `Show()`; `Debug.Notification` and `Debug.MessageBox` do nothing on Xbox and PlayStation.
    - No SFSE, DLL or INI. Every required master is itself on Creations (the base game and its official add-ons count); anything else is optional in code (`Game.IsPluginInstalled`).
    - Shipped audio needs PC, Xbox and PlayStation versions made by the Creation Kit from WAV sources. PC `.wem` files copied over are silent on consoles; the game's own sounds are fine.
    - The build made `<ModName> - Main_xbox.ba2` (`build-mod` step 5).

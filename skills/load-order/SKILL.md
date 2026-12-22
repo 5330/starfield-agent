@@ -22,7 +22,7 @@ This skill runs sf-load-order 0.5.0 and explains what it found in plain words. T
 
 5. **A whole sorted order, if asked:** `.\sf-load-order.cmd sort` with the same source options. It writes the suggested files and `HOW-TO-APPLY.txt` into the output folder and changes nothing else.
 
-6. **Rules, if the user wants to pin an order:** `rules propose --conflicts <conflicts.json>` (from step 4), `rules list`, `rules explain <Plugin.esm>` and `rules check`. Show the proposals and ask which ones the user wants.
+6. **Rules, if the user wants to pin an order:** `rules propose --conflicts <conflicts.json>` (from step 4), `rules list`, `rules explain <Plugin.esm>` and `rules check`. Show the proposals and ask which ones the user wants. sf-load-order 0.5.0 proposes no move for a record conflict whose saving is only an estimate, which is all of them so far. A note counts the moves it held back: report that number, never "nothing to pin", and offer a run without `sort` at `--depth medium`, which checks them.
 
 **Check:** every problem in the report's Top 10 is named in your answer with one next action, and the answer says which setup, profile and depth were read.
 

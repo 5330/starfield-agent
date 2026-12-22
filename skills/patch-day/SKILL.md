@@ -38,7 +38,7 @@ A game update can stop SFSE plugins from loading and can change records, quest s
    python -I sf-patch-day.py drift check --mods mods.json --baseline baseline.json
    ```
 
-   Exit 0: nothing the mod uses changed. Exit 1: something changed but the mod doesn't use it, or there is a name to check by hand. Exit 2: rebuild (records, stages, functions or a script the mod replaces changed). A `SKIP` line (exit 1) means that item was not compared: read it, and don't report it as unchanged. Checking replaced scripts needs sf-pex-tools. Add `--plugin-dir "<folder>"` when masters live in a mod manager's folder. With no baseline, say so, and take one now for the next update.
+   Exit 0: nothing the mod uses changed. Exit 1: something changed but the mod doesn't use it, or there is a name to check by hand. Exit 2: rebuild (records, stages, functions or a script the mod replaces changed). A `SKIP` line (exit 1) means that item was not compared: read it, and don't report it as unchanged. Checking replaced scripts needs sf-pex-tools and a `replaces` part in the mods file. A mods file made before 0.8.0 has none, and `drift check` then says nothing about those scripts: run `drift init` again into a new file, compare the master's scripts with the mod's copies by hand once, and take a new baseline. Add `--plugin-dir "<folder>"` when masters live in a mod manager's folder. With no baseline, say so, and take one now for the next update.
 
 4. **The load order**, with sf-load-order 0.5.0 (it finds Steam and Game Pass by itself):
 

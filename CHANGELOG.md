@@ -22,13 +22,18 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The game-code guard asks, and says how many it left out, when a command has more than 40 script names to look up, a zip holds more than 5000 files, a wildcard matches more than 5000 files, or `sf-papyrus-ref` gives no clear answer. Before, the rest passed without a word.
 - A note on a command the guard allows is now shown.
 - The game-code guard never runs a `.cmd` or `.bat` file found on PATH.
-- The game-code guard asks about an upload inside another command, a git alias, `--git-dir`, `--work-tree`, `GIT_DIR` or a `cd` in brackets. It reads `--config-env` and `--attr-source` with a separate value, and checks a gist file with `#` in its name under its full name.
+- The game-code guard asks about an upload inside another command, a git alias, `--git-dir`, `--work-tree` or `GIT_DIR`. It reads `--config-env` and `--attr-source` with a separate value, and checks a gist file with `#` in its name under its full name.
 - While a settings file is damaged, or holds a folder setting of the wrong kind, the data guard refuses changes and names the file. Before, its folders were dropped without a word.
 - `${VAR}/...` works in a settings value.
 - A redirection no longer makes the game-code guard ask: `git push origin main 2>&1` and `pushd dist > /dev/null` are read as the shell reads them.
-- The game-code guard reads an upload that ends a command in brackets: it checks `(npm test && git push)`, and it asks about `(cd dist && gh release upload v1 MyMod.zip)`. Before, `(npm test && git push)` passed without a word.
+- The game-code guard checks an upload that ends a command in brackets: `(npm test && git push)`, and `(cd dist && gh release upload v1 MyMod.zip)` with the zip in `dist`. Before, both passed without a word.
+- Both guards follow a `cd` in brackets, in a `{ }` block or after `if`, and go back to the earlier folder when the bracket closes. Before, the command after `(ls; cd /tmp)` was checked against the wrong folder.
+- The game-code guard asks about a gist piped to `gh gist create` when the command also has a redirection, such as `2>/dev/null`.
+- On Windows, the guards find files under Git Bash's `/tmp`.
+- The data guard lets `Push-Location` and `Pop-Location` through with plain reading commands, as it did `pushd` and `popd`.
+- Corrected skills: `release-check` (on-screen `Debug` calls are warnings, so a passing console check doesn't rule them out), `patch-day` (an old mods file hides replaced scripts), `load-order` (record-conflict moves are held back), `build-mod` (keep the BuildKit version the project pins; `movedRefs` needs sf-mod-check 0.31.0) and `evaluate-mod` (the two report sections came with sf-mod-check 0.32.0).
 - README "Known limits" names more cases the guards don't see.
-- A folder name with square brackets, such as `[SF] My Mod`, is no longer read as a wildcard.
+- Square brackets in the name of the folder a command runs in, such as `[SF] My Mod`, are no longer read as a wildcard.
 - The self-test passes with sf-papyrus-ref 0.3.0, which has a fifth lookup tool.
 
 ## 0.4.1 (2026-12-17)
