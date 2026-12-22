@@ -525,7 +525,8 @@ def parts_with_cwd(command, cwd):
             elif name in CD_COMMANDS and here and (targets or args == ["-"]):
                 if name in ("pushd", "push-location"):
                     stack.append(here)
-                here, before = cfg.open_path(targets[-1], here) if targets else before, here
+                # the first word: in Set-Location X -ErrorAction Stop the last one is an option's value
+                here, before = cfg.open_path(targets[0], here) if targets else before, here
         for _ in range(min(-opened, len(groups))):
             here, before = groups.pop()
     return out

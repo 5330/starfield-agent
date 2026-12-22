@@ -1167,5 +1167,17 @@ class Release042CodeReviewRound2(GuardCase):
         self.refused("PowerShell", self.bash(command.replace("Get-ChildItem", "Remove-Item x.esm")))
 
 
+class Release042CodeReviewRound3(GuardCase):
+    """0.4.2's third code review: Set-Location's option values were read as the folder."""
+
+    def test_set_location_with_an_option_after_the_folder(self):
+        for change in ("Set-Location Tools/Papyrus -ErrorAction Stop", "cd -Path Tools/Papyrus -ErrorAction Stop",
+                       "Push-Location Tools/Papyrus -StackName mods"):
+            with self.subTest(change):
+                self.refused("PowerShell", self.bash(change + "; Remove-Item ../../Data -Recurse"), cwd=GAME_ROOT)
+        self.allowed("PowerShell", self.bash("Set-Location C:/Mods/A -ErrorAction Stop; Remove-Item ../Data -Recurse"),
+                     cwd=GAME_ROOT)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1053,5 +1053,16 @@ class Release042CodeReviewRound2(CodeGuardCase):
         self.refused('cd "/tmp/Other Mod" && git push', contains="OldMars.esm")
 
 
+class Release042CodeReviewRound3(CodeGuardCase):
+    """0.4.2's third code review: grouped options, escaped quotes, an & in a folder's name, a damaged zip."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+    other_repo = Release042CodeReviewRound1.other_repo
+
+    def test_folder_change_with_an_option_value(self):
+        other = self.other_repo()
+        self.refused(f'Set-Location "{other}" -ErrorAction Stop; git push', tool="PowerShell", contains="OldMars.esm")
+
+
 if __name__ == "__main__":
     unittest.main()
