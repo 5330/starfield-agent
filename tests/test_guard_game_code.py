@@ -912,5 +912,25 @@ class Release042Unread(CodeGuardCase):
         self.allowed('gh release create v1 "MyMod.zip#The mod"')
 
 
+class Release042CodeReviewRound1(CodeGuardCase):
+    """0.4.2's first code review: redirections, closing brackets and Git Bash paths in git commands."""
+    make_zip = Releases.make_zip
+    question = Release042Unchecked.question
+
+    def test_redirections_are_not_arguments(self):
+        self.write("notes.txt", "x")
+        os.makedirs(os.path.join(self.repo, "dist"))
+        commands = ("git push origin main 2>&1 | tail -3", "git add . 2>&1", "git add notes.txt > /dev/null",
+                    'git commit -m "a > b # c" > log.txt 2>&1', "git add notes.txt # the notes",
+                    "pushd dist > /dev/null && git add . && popd > /dev/null", "cd dist >/dev/null 2>&1; git add .")
+        for command in commands:
+            self.allowed(command)
+        self.stage("OldMars.esm")
+        git(self.repo, "commit", "-q", "-m", "bad")
+        self.stage("ShatteredSpace.esm")
+        self.refused(commands[0], contains="OldMars.esm")
+        self.refused(commands[3], contains="ShatteredSpace.esm")
+
+
 if __name__ == "__main__":
     unittest.main()

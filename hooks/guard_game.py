@@ -222,6 +222,16 @@ def words(part):
     return out
 
 
+# A redirection (2>&1, > log.txt) or a # comment; quoted text is matched first, so it is kept.
+NOT_ARGUMENTS = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#.*|(?:(?<!\S)[\d*])?(?:>>?|<)(?:&\d|\s*(?:\"[^\"]*\"|'[^']*'|"
+                           r"[^\s\"'])+)")
+
+
+def argument_words(part):
+    """The words of a part without its redirections and # comments: what the program gets as its arguments."""
+    return words(NOT_ARGUMENTS.sub(lambda m: m.group(1) or " ", part))
+
+
 def output_option(key, extra=()):
     """True when an option names where a command writes. Python's argparse also takes any unique shortening of
     a long option (--lo for --log, --ou for --out), so a long option that starts one of OUTPUT_OPTIONS counts,
@@ -473,7 +483,7 @@ def parts_with_cwd(command, cwd):
     out, here, before, stack = [], cwd, cwd, []
     for part in parts:
         out.append((part, here))
-        name, args = program_and_args(words(part))
+        name, args = program_and_args(argument_words(part))
         targets = [a for a in args if not a.startswith("-")]
         if name in ("popd", "pop-location") and stack:
             here = stack.pop()

@@ -25,6 +25,7 @@ If the zip holds one of Bethesda's files, the release is refused. Before 0.4.2 t
 - The game-code guard asks about an upload inside another command, a git alias, `--git-dir`, `--work-tree`, `GIT_DIR` or a `cd` in brackets. It reads `--config-env` and `--attr-source` with a separate value, and checks a gist file with `#` in its name under its full name.
 - While a settings file is damaged, or holds a folder setting of the wrong kind, the data guard refuses changes and names the file. Before, its folders were dropped without a word.
 - `${VAR}/...` works in a settings value.
+- A redirection no longer makes the game-code guard ask: `git push origin main 2>&1` and `pushd dist > /dev/null` are read as the shell reads them.
 - README "Known limits" names more cases the guards don't see.
 
 ## 0.4.1 (2026-12-17)

@@ -33,8 +33,8 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
-from guard_game import (CD_COMMANDS, parts_with_cwd, program_and_args, ps_quotes, shell_view,  # noqa: E402
-                        split_command, words)
+from guard_game import (CD_COMMANDS, argument_words, parts_with_cwd, program_and_args, ps_quotes,  # noqa: E402
+                        shell_view, split_command, words)
 
 OFFICIAL_PLUGINS = {"starfield.esm", "constellation.esm", "oldmars.esm", "shatteredspace.esm",
                     "blueprintships-starfield.esm"}
@@ -571,16 +571,13 @@ def expand_files(name, here):
     return [(m, m[len(top):] if m.startswith(top) else m) for m in found] or [(path, name)]
 
 
-# A redirection (2>&1, > log.txt) or a # comment; quoted text is matched first, so it is kept.
-NOT_ARGUMENTS = re.compile(r"(\"[^\"]*\"|'[^']*')|(?<!\S)#.*|(?:(?<!\S)[\d*])?(?:>>?|<)(?:&\d|\s*(?:\"[^\"]*\"|'[^']*'|"
-                           r"[^\s\"'])+)")
 # An extension, a folder, a variable or a wildcard. A loose word of a --notes text with quotes in it has none.
 LOOKS_LIKE_A_FILE = re.compile(r"\.\w|[/$*?\[]")
 
 
 def upload_names(sub, part):
     """The names in a gh command that must be files on disk, for the "can't find this file" question."""
-    _, args = program_and_args(words(NOT_ARGUMENTS.sub(lambda m: m.group(1) or " ", part)))
+    _, args = program_and_args(argument_words(part))
     return {f for f in gh_files(sub, args) if LOOKS_LIKE_A_FILE.search(f) and "\n" not in f}
 
 
@@ -693,6 +690,7 @@ def _check_command_once(command, cwd, findings, names):
         git_dir_set = git_dir_set or bool(SETS_GIT_DIR.match(part))
         lost, in_brackets = in_brackets, in_brackets and not part.endswith(")")
         if name == "git":
+            _, args = program_and_args(argument_words(part))
             repo, sub, rest = git_global(args, here)
             options = args[:len(args) - len(rest) - 1]
             try:
