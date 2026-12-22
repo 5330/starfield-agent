@@ -89,8 +89,8 @@ class PapyrusNames:
         self.cmd = self.note = None
         setting = settings.get("papyrus_ref")
         if isinstance(setting, str) and setting:
-            folder, self.note = cfg.papyrus_ref_path(setting)
-            script = os.path.join(folder, "sf_papyrus_ref.py") if folder else ""
+            path, self.note = cfg.papyrus_ref_path(setting)
+            script = cfg.papyrus_script(path) if path else ""
             if os.path.isfile(script):
                 self.cmd = [sys.executable, "-I", script]
         if not self.cmd:

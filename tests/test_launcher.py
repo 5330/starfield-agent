@@ -144,6 +144,9 @@ class PassThroughTests(LauncherCase):
     def test_env_var(self):
         self.check_echo(self.env(SF_PAPYRUS_REF=str(self.fake_tool())))
 
+    def test_setting_may_name_the_file_itself(self):
+        self.check_echo(self.env(SF_PAPYRUS_REF=str(self.fake_tool() / "sf_papyrus_ref.py")))
+
     def test_plugin_option(self):
         self.check_echo(self.env(CLAUDE_PLUGIN_OPTION_PAPYRUS_REF=str(self.fake_tool())))
 

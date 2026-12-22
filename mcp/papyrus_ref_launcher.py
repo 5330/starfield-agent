@@ -100,8 +100,7 @@ def find_tool(cli_folder=None, cwd=None):
             notes.append(f"{note} (from {where})")
     for where, folder in candidates:
         folder = cfg.expand(folder.strip().strip("'\""))
-        script = folder if folder.lower().endswith(".py") and os.path.isfile(folder) else \
-            os.path.join(folder, "sf_papyrus_ref.py")
+        script = cfg.papyrus_script(folder)
         if os.path.isfile(script):
             notes.append(f"found {script} (from {where})")
             return [sys.executable, "-I", script, "mcp", "--quiet"], notes

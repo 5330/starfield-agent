@@ -265,6 +265,13 @@ def papyrus_ref_path(value):
                           + path)
 
 
+def papyrus_script(path):
+    """The sf_papyrus_ref.py that a papyrus_ref path names: the file itself, or the one in that folder."""
+    if path.lower().endswith(".py") and os.path.isfile(path):
+        return path
+    return os.path.join(path, "sf_papyrus_ref.py")
+
+
 def drive_path(path):
     """A Git Bash (/c/...) or WSL (/mnt/c/...) drive path as C:/...; any other path as it is."""
     m = re.match(r"^/mnt/([a-zA-Z])(/|$)(.*)", path) or re.match(r"^/([a-zA-Z])(/|$)(.*)", path)

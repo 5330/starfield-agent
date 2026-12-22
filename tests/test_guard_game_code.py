@@ -1329,6 +1329,16 @@ class Release043PapyrusRef(CodeGuardCase):
         self.assertIn("sf-papyrus-ref knows it", err)
         self.assertNotIn("ignored", err)
 
+    def test_setting_may_name_the_file_itself(self):
+        # the launcher took such a value, and the guard said "not found" (0.4.3)
+        self.write("Scripts/Source/ObjectReference.psc", OWN_SCRIPT)
+        for value in (os.path.join(self.fake_ref, "sf_papyrus_ref.py"), self.fake_ref):
+            with self.subTest(value):
+                self.set_user(value)
+                code, _, err = self.answer()
+                self.assertEqual(code, 2)
+                self.assertIn("sf-papyrus-ref knows it", err)
+
     def test_script_name_that_starts_with_a_dash_is_looked_up(self):
         self.env["SF_PAPYRUS_REF"] = self.fake_ref
         self.stage("Scripts/-x.psc", OWN_SCRIPT)
