@@ -275,7 +275,6 @@ shows a note.
 - Release notes in a here-document can get a release refused when a quoted phrase in them has an official file's name in its middle (`"no Starfield.esm found"`). So can a `#` comment after the command that names one. Put the notes in a file and use `--notes-file`.
 - In PowerShell, the guards still read two things as Git Bash does: `/tmp/...` is the Windows temp folder, and a folder change inside `$( )` or `@( )` ends at the closing bracket. In `Set-Location`, an option with a value before the folder is read as the folder, except `-ErrorAction` and `-StackName`, and `-Path:<folder>` with a colon isn't followed. They don't follow a `cd` or a `pushd` without a folder.
 - The guards follow every folder change as if it worked: after a `cd` that fails, or after `cd A || cd B`, they check the next command in a folder the shell isn't in. A `popd` after a `pushd` in brackets goes back to the wrong folder too.
-- With a closing bracket right after its name, as in `(ls && rm -r overwrite)`, the shell guard can miss a folder from `extra_guarded` or a wildcard.
 - The game-code guard doesn't see `GIT_DIR` set inside brackets, or `GIT_INDEX_FILE`.
 - When a settings file names the same setting twice, only the last one counts, and no message says so. Put all folders in one `extra_guarded` list.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.

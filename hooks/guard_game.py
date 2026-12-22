@@ -517,12 +517,16 @@ BLOCKS = re.compile(r"(?P<job>(?<![\w-])(?:start-job|sajb|start-threadjob|(?:inv
                     r"\s*(?:\{|$)|[{}]", re.I | re.S)
 
 
+def ends_a_group(word):
+    """True when a word ends in a bracket that closes a group opened before it: overwrite) in (rm -r overwrite)."""
+    return any(word.endswith(c) and word.count(c) > word.count(o) for o, c in ("()", "{}"))
+
+
 def plain_command(part):
     """(program, its arguments) without redirections, comments and the brackets at the end that close a group
     opened earlier: `git push)` in (npm test && git push)."""
     ws = argument_words(part)
-    while ws and (ws[-1] == '"' or any(ws[-1].endswith(c) and ws[-1].count(c) > ws[-1].count(o)
-                                       for o, c in ("()", "{}"))):
+    while ws and (ws[-1] == '"' or ends_a_group(ws[-1])):
         ws[-1:] = [ws[-1][:-1]] if len(ws[-1]) > 1 else []
     return program_and_args(ws)
 
@@ -619,11 +623,16 @@ def word_reasons(word, here, roots):
 
 def named_guarded_paths(command, cwd, roots):
     """Every guarded place the command names, found two ways: each word normalized against the part's working
-    folder (folds '..', env vars, Git Bash drives, wildcards), and the whole command scanned for the guarded
-    shapes."""
+    folder (folds '..', env vars, Git Bash drives, wildcards), as written and without a redirection or closing
+    bracket right after it, and the whole command scanned for the guarded shapes."""
     found = []
     for part, here in parts_with_cwd(command, cwd):
-        for w in words(part):
+        plain = argument_words(part)
+        for i, w in enumerate(plain):
+            while ends_a_group(w):
+                w = w[:-1]
+            plain[i] = w
+        for w in dict.fromkeys(words(part) + plain):
             # --data=<path> and -Path:<path> carry the path after the = or the colon.
             pieces = [m.group(1) for m in re.finditer(r"^-[\w-]+[=:](.+)$", w)]
             if not w.startswith("-"):

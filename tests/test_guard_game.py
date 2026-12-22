@@ -1281,6 +1281,26 @@ class Release043Folders(GuardCase):
             with self.subTest(command):
                 self.allowed("PowerShell", self.bash(command), cwd=GAME_ROOT)
 
+    def test_guarded_name_right_before_a_bracket_or_redirection(self):
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
+        for command in ("(ls && rm -r overwrite)", "((rm -r overwrite)) 2>&1", "(rm -r overwrite)>/dev/null",
+                        "(cp x.esp --target-directory=overwrite)", "rm -r overwrite>/dev/null"):
+            with self.subTest(command):
+                self.refused("Bash", self.bash(command), cwd=self.tmp.name)
+        self.refused("PowerShell", self.bash("if ($x) { Remove-Item -Recurse overwrite}"), cwd=self.tmp.name)
+        game = os.path.join(self.tmp.name, "steamapps", "common", "Starfield")
+        os.makedirs(os.path.join(game, "Data"))
+        self.refused("Bash", self.bash("(ls && rm -r Dat*)"), cwd=game)
+
+    def test_other_names_right_before_a_bracket(self):
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
+        for command in ("(ls && rm -r build)", "rm -r overwrite2>/dev/null",
+                        "echo $(rm -r build)", "rm 'my (overwrite)'"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command), cwd=self.tmp.name)
+
 
 if __name__ == "__main__":
     unittest.main()
