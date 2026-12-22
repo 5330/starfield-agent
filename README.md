@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 ...
 ----------------------------------------------------------------------
-Ran 258 tests in 359.256s
+Ran 265 tests in 241.407s
 
-OK (skipped=3)
-selftest: 258 tests, OK
+OK (skipped=2)
+selftest: 265 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -256,7 +256,7 @@ shows a note.
 ## Known limits
 
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
-- The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), or a `git` alias when nothing in the command says add, commit or push (`git ci`).
+- The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), one behind `sudo -u`, `env -u` or `wsl` without `--`, or a `git` alias when nothing in the command says add, commit or push (`git ci`).
 - The game-code guard doesn't read Bash here-documents or PowerShell here-strings: a quote or apostrophe inside one can hide a `git push` or `gh release` later in the same command. So can a PowerShell line that ends in a backslash (`dir C:\`). Run the upload as a command of its own.
 - The shell guard treats `file` as read-only, also with `-C`, which writes a compiled magic file into the working folder.
 - An option that names a program to run (sf-load-order's `--sf-mod-check` and `--sf-save-reader`, `sf-mod-check triage --manalyze`) isn't checked by the shell guard.

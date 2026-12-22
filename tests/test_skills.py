@@ -115,8 +115,8 @@ class SkillFiles(unittest.TestCase):
         versions = tool_versions()
         names = sorted(versions, key=len, reverse=True)
         pattern = re.compile(
-            r"(?<![\w-])(" + "|".join(re.escape(n) for n in names) + r") (\d+\.\d+\.\d+)(?![\w.])"
-        )
+            r"(?<![\w-])(" + "|".join(re.escape(n) for n in names) + r") (\d+\.\d+\.\d+)(?!\w|\.\w)"
+        )   # a sentence's full stop may follow
         for path in sorted(SKILLS.glob("*/SKILL.md")):
             text = path.read_text(encoding="utf-8")
             for m in pattern.finditer(text):
