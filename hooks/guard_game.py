@@ -491,7 +491,8 @@ LEAD = re.compile(r"(?:\s+|[({})!&@]|<#.*?#>|\[[\w.]+\](?=\()|\$[\w:]+\s*\+?=|(?
                   r"(?:if|then|else|elif|do|while|until)(?=[\s(])|"
                   r"(?:env|time|command|exec|nohup|sudo|xargs|timeout|nice|winpty)(?=\s)"
                   r"(?:\s+(?:-\S+|\d+\w*|\w+=\S*))*)*", re.S)
-QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{")
+# A { with a quote after it is data (one-line JSON can hold thousands), not a block.
+QUOTED_OR_BRACE = re.compile(r"\"[^\"]*\"|'[^']*'|\{(?!\s*[\"'])")
 
 
 def plain_command(part):

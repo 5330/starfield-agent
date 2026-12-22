@@ -1195,5 +1195,17 @@ class Release042CodeReviewRound4(GuardCase):
                 self.refused("PowerShell", self.bash(change + "; Remove-Item ../../Data -Recurse"), cwd=GAME_ROOT)
 
 
+class Release042CodeReviewRound7(GuardCase):
+    """0.4.2's seventh code review: one-line JSON was read again from each of its braces."""
+
+    def test_braces_of_one_line_json_are_not_blocks(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        text = json.dumps({f"k{i}": {"en": "word", "sl": "beseda"} for i in range(50)})
+        self.assertEqual(len(guard_game.inner_commands(text)), 1)
+        found = guard_game.inner_commands("if (Test-Path x) { cd Tools }")
+        self.assertIn(("cd", ["Tools"]), [(name, args) for _, name, args in found])
+
+
 if __name__ == "__main__":
     unittest.main()
