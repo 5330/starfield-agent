@@ -343,19 +343,18 @@ def pathspec_file(repo, args):
         if a == "--":
             break
         if a.startswith("--pathspec-from-file="):
-            words_, value = [a], a.split("=", 1)[1]
+            value = a.split("=", 1)[1]
         elif a == "--pathspec-from-file" and i + 1 < len(args):
-            words_, value = [a, args[i + 1]], args[i + 1]
+            value = args[i + 1]
         else:
             continue
-        path = cfg.expand(value)
-        path = path if os.path.isabs(path) else os.path.join(repo, path)
+        path = cfg.open_path(value, repo)
         if value == "-" or not os.path.isfile(path):
             raise RuntimeError("the file list comes from standard input or something that is not a plain file, "
                                "which the guard can't read")
         if found:
             raise RuntimeError("--pathspec-from-file is given more than once; give one list")
-        found = words_, path
+        found = ["--pathspec-from-file=" + path], path
     return found or ([], None)
 
 
@@ -716,6 +715,8 @@ def _check_command_once(command, cwd, findings, names):
                     findings.add("ask", f"git {sub}", "an alias for a command that adds, commits or pushes, which the "
                                  "guard doesn't check; write the command out")
                 if sub in ("add", "commit"):
+                    # The guard starts git itself, so /c/... and $PWD/... need the change the shell would make.
+                    rest = [cfg.open_path(a, here) if a.startswith(("/", "$")) else a for a in rest]
                     # Git lists files relative to the top folder, wherever in the repo the command runs.
                     top = git(repo, "rev-parse", "--show-toplevel").decode("utf-8", errors="replace").strip()
                     top = top or repo

@@ -969,6 +969,20 @@ class Release042CodeReviewRound1(CodeGuardCase):
         self.refused("(npm test && gh release upload v1 Bad.zip)", contains="Starfield.esm")
         self.assertIn("inside another command", self.question("(gh repo create M --private --source . --push)"))
 
+    def test_git_bash_paths_to_git_add_and_commit(self):
+        self.write("notes.txt", "x")
+        lst = git_bash(os.path.join(self.tmp.name, "list.txt"))
+        with open(os.path.join(self.tmp.name, "list.txt"), "w") as f:
+            f.write("notes.txt\n")
+        repo = git_bash(self.repo)
+        commands = (f'git add "{repo}/notes.txt"', 'git add "$PWD/notes.txt"', f'git add --pathspec-from-file="{lst}"',
+                    f'git commit -m x "{repo}/README.md"')
+        for command in commands:
+            self.allowed(command)
+        self.write("notes.txt", GHIDRA)
+        for command in commands[:3]:
+            self.assertIn("notes.txt: its first lines", self.question(command), command)
+
     def test_shortened_execution_policy_does_not_hide_a_push(self):
         self.assertIn("inside another command", self.question('powershell -NoProfile -Exec Bypass -Command "git push"'))
 
