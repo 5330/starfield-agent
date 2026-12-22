@@ -302,3 +302,7 @@ A `#` starts a comment only when no quote follows it on its line, because the gu
 ## 0.4.2 code review, round 4 (2026-12-22)
 
 The game-code guard no longer checks a command twice. The first pass, on the command as written, split text at escaped quotes and refused a release because of a file name in its notes. Only `shell_view`'s reading counts now, which also took out the code that sorted the two passes' questions. The data guard still checks both, because it refuses rather than guesses. Left as they are, with README Known limits lines: a `cd` that fails, a `pushd` in brackets, a guarded folder's name with a closing bracket after it, `GIT_DIR` in brackets and `GIT_INDEX_FILE`.
+
+## 0.4.2 code review, round 5 (2026-12-22)
+
+The question about a missing upload file took pieces of release notes for files when the notes had quotes inside quotes (a here-document, a here-string, `"$(cat "x y")"`), because the word splitter can't follow those. It now covers only the files named before such text. Files named after it are still checked when they exist. Left as they are, with README Known limits lines: uploads in a `case` branch, after `NAME=$(a command)`, behind `env` or `xargs` with a quoted value, and in `bash -ce`; `<(...)` and `<<<`; an official file's name in the middle of a quoted phrase in a here-document, or in a comment after the command; and other `Set-Location` options before the folder.
