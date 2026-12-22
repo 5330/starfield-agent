@@ -1311,6 +1311,14 @@ class Release043Folders(GuardCase):
                 self.refused("Bash", self.bash(f"cd /c/Mods; f() {{ {body}; }}; cd -; f; rm -rf Data"), cwd=GAME_ROOT)
         self.allowed("Bash", self.bash("f() { pushd Tools; popd; }; cd /c/Mods; f; rm -rf Data"), cwd=GAME_ROOT)
 
+    def test_folder_change_in_a_here_document_ends_with_its_text(self):
+        for text in ("cat > /c/Mods/b.sh <<'EOF'\ncd /c/Mods\nmake\nEOF", "cat <<-END | tee b.sh\n\tpushd /c/Mods\n\tEND",
+                     "bash <<EOF\ncd /c/Mods\nls\nEOF"):
+            with self.subTest(text):
+                self.refused("Bash", self.bash(text + "\nrm -rf Data"), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("bash <<'EOF'\ncd /c/Mods\nrm -rf Data\nEOF"), cwd=GAME_ROOT)
+        self.allowed("Bash", self.bash("cd /c/Mods\ncat > b.sh <<EOF\ncd dist\nEOF\nrm -rf Data"), cwd=GAME_ROOT)
+
     def test_guarded_name_right_before_a_bracket_or_redirection(self):
         with open(self.user_config, "w", encoding="utf-8") as f:
             json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)

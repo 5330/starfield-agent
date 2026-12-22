@@ -359,9 +359,10 @@ def in_game_install(folder):
 ASSIGNS = re.compile(r"(?:^|[\s;&|(){}])[A-Za-z_]\w*=(\"?)$")
 # The start of a text over several lines, where quotes are plain characters: Bash's here-document (<<EOF, <<-'EOF') and
 # PowerShell's here-string (@' or @", matched from its quote on). Then a quote and the one that ends its text.
-HERE_DOCUMENT = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([^\s;&|<>()'\"\\]+))")
+HERE_DOCUMENT = re.compile(r"(?<!<)<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([^\s;&|<>()'\"\\]+))")
 HERE_STRING = re.compile(r"[\"'][ \t]*\r?\n")
 BLOCK_COMMENT = re.compile(r"<#.*?#>", re.S)   # PowerShell's, where a word could start
+HERE_DOCUMENT_END = r"\n%s%s\r?(?=\n|$)"   # filled in with the tabs that may come first, and the word
 PAIRED = {"'": re.compile(r"'[^']*'"), '"': re.compile(r"\"(?:\\.|[^\"\\])*\"", re.S)}
 
 
@@ -389,12 +390,12 @@ def shell_view(command, tool):
         if c == "\n" and documents and quote == documents[0][0]:
             at = i
             for _, dash, word in documents:
-                last = re.compile(r"\n" + ("\t*" if dash else "") + re.escape(word) + r"\r?(?=\n|$)").search(command, at)
+                last = re.compile(HERE_DOCUMENT_END % ("\t*" if dash else "", re.escape(word))).search(command, at)
                 if last:
                     at, text_end, text_quote = last.end(), last.start(), quote
             documents = []
         # A here-document starts outside quotes, or in "$(cat <<EOF": there its " would end the outer one too early.
-        if c == "<" and esc == "\\" and i >= text_end and command[i - 1:i] != "<" and (not quote or substitution):
+        if c == "<" and esc == "\\" and i >= text_end and (not quote or substitution):
             document = HERE_DOCUMENT.match(command, i)
             if document:
                 documents.append((quote, document[1], document[2] or document[3] or document[4]))
@@ -607,15 +608,34 @@ def inner_commands(part, names):
     return found
 
 
+def here_document_parts(command):
+    """{number of a part: number of the part after it} for each here-document that has a folder change in its text: the
+    first part of the text, and the first one after its last line. The shell doesn't run that text here."""
+    texts, at = {}, 0
+    while document := HERE_DOCUMENT.search(command, at):
+        at = document.end()
+        start = command.find("\n", at)
+        if start < 0:
+            break
+        word = re.escape(document[2] or document[3] or document[4])
+        last = re.compile(HERE_DOCUMENT_END % ("\t*" if document[1] else "", word)).search(command, start)
+        if last:
+            at = last.end()
+            if MOVES.search(command, start, last.start()):
+                texts[len(split_command(command[:start])[0])] = len(split_command(command[:at])[0])
+    return texts
+
+
 def parts_with_cwd(command, cwd):
     """[(part, working folder for that part)], following cd (and cd -), Set-Location, chdir, and pushd or
     Push-Location with the popd or Pop-Location that goes back. A ) gives back the folder from before its (, and so
-    does the } of a function's body or of a block that runs somewhere else (BLOCKS). Calling the function makes its
-    folder changes again, from the folder it is called in."""
+    does the } of a function's body or of a block that runs somewhere else (BLOCKS), and the end of a here-document.
+    Calling the function makes its folder changes again, from the folder it is called in."""
     parts, _ = split_command(command)
     out, here, before, stack, groups = [], cwd, cwd, [], []
     blocks, functions, header = [], {}, None   # open braces; each function's moves; a name whose { comes next
     moved = []   # the folder changes that count here, as (command, folder)
+    texts, after_text = here_document_parts(command), {}   # what to go back to, by the part that comes after the text
 
     def move(name, folder):
         nonlocal here, before
@@ -629,7 +649,11 @@ def parts_with_cwd(command, cwd):
             here, before = cfg.open_path(folder, here) if folder else before, here
         moved.append((name, folder))
 
-    for part in parts:
+    for number, part in enumerate(parts):
+        if number in after_text:
+            here, before, stack, groups, blocks, moved = after_text[number]
+        if number in texts:
+            after_text[texts[number]] = here, before, stack[:], groups[:], blocks[:], moved[:]
         out.append((part, here))
         unquoted = re.sub(r"\"[^\"]*\"|'[^']*'", "", part)
         opened = unquoted.count("(") - unquoted.count(")")   # left open by this part (below 0: closed by it)

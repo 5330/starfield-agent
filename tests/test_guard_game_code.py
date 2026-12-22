@@ -1309,6 +1309,40 @@ class Release043Folders(CodeGuardCase):
         self.allowed(f"a() {{ cd other; }}; a() {{ ls; }}; a; {upload}")   # the later one counts
 
 
+    def test_upload_after_a_here_document_with_a_folder_change(self):
+        self.make_zip("MyMod.zip", {"Starfield.esm": "x"})
+        self.make_zip(os.path.join("dist", "MyMod.zip"), {"MyMod.esm": "x"})
+        upload = "gh release upload v1 MyMod.zip"
+        for start, text in (("cat > build.sh <<'EOF'", "cd dist\nmake"), ("cat > a.sh <<EOF", "build() {\n  cd dist\n"),
+                            ("cat > a.md <<EOF", "It's (1:\n  cd dist"), ("cat << \"EOF\" | tee a.sh", "pushd dist\n)")):
+            with self.subTest(text):
+                self.refused(f"{start}\n{text}\nEOF\n{upload}", contains="Starfield.esm")
+                self.allowed(f"cd dist\n{start}\n{text}\nEOF\n{upload}")
+        self.refused(f"cat > a.sh <<A\ncd dist\nA\ncat > b.sh <<B\ncd dist\nB\n{upload}", contains="Starfield.esm")
+        self.allowed(f"cat > a.sh <<EOF\ncd ..\nEOF\ncd dist && {upload}")   # a real cd after the text counts
+        self.allowed(f"cat > a.sh <<EOF && cd dist\ncd ..\nEOF\n{upload}")   # and one on the line that starts it
+        self.allowed(f"bash <<EOF\ncd dist\n{upload}\nEOF")
+
+    def test_folder_limits_named_in_the_readme(self):
+        """Known limits: the guard checks the wrong folder here, so it doesn't see the official file."""
+        for folder in (".", "dist", "other"):
+            os.makedirs(os.path.join(self.repo, folder), exist_ok=True)
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.make_zip(os.path.join("dist", "Bad2.zip"), {"Starfield.esm": "x"})
+        here, dist = "gh release upload v1 Bad.zip", "gh release upload v1 Bad2.zip"
+        self.refused(here, contains="Starfield.esm")
+        self.refused("cd dist; " + dist, contains="Starfield.esm")
+        for command in ("pushd other; back() { popd; }; popd; " + here, "back() { popd; }; pushd other; back; " + here,
+                        "build() { cd dist; }; build | tee log.txt; " + here, "build() { cd dist; }; build & " + here,
+                        f"send() {{\n  {dist}\n}}\ncd dist\nsend"):
+            with self.subTest(command):
+                self.allowed(command)
+        for command in ("function global:Go { cd dist }; Go; " + dist, "1..3 | % -Parallel { cd dist }; " + here,
+                        "Invoke-Command pc { cd dist }; " + here, "$b = { cd dist }; " + here):
+            with self.subTest(command):
+                self.allowed(command, tool="PowerShell")
+
+
 class Release043PapyrusRef(CodeGuardCase):
     """0.4.3: which sf-papyrus-ref the papyrus_ref setting names, and how the guard asks it."""
 
