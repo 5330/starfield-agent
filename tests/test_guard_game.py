@@ -1762,6 +1762,11 @@ class Release044SettingFolders(GuardCase):
         self.refused("Bash", self.bash('D="${dir:-/d/Vortex/mods}"; cp a "$D"'))
         self.allowed("PowerShell", self.bash("$d = [string]'/d/Vortex/mods'; Copy-Item a $d"))   # a type cast
         self.refused("PowerShell", self.bash("$d = '/d/Vortex/mods'; Copy-Item a $d"))
+        self.allowed("Bash", self.bash('DEST="/d/Vortex/mods./New" ./x.sh'))   # a dot after the name, which Windows drops
+        self.refused("Bash", self.bash('DEST="/d/Vortex/mods/New" ./x.sh'))
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Bob's Mods"   # Python's \' inside a string
+        self.allowed("Bash", self.bash("""python -c "import shutil; shutil.rmtree('D:/Bob\\'s Mods')\""""))
+        self.refused("Bash", self.bash("""python -c "import shutil; shutil.rmtree(\\"D:/Bob's Mods\\")\""""))
         self.env["SFMOD_EXTRA_GUARDED"] = self.tmp.name   # the whole home folder: ~ alone doesn't name it there
         self.env.update(HOME=self.tmp.name, USERPROFILE=self.tmp.name)
         self.allowed("Bash", self.bash("DEST=~/x ./x.sh"))
@@ -1846,6 +1851,13 @@ class Release044ScriptNames(GuardCase):
 
 class Release044Limits(GuardCase):
     """Known limits in the README that 0.4.3 named without a test."""
+
+    def test_path_that_powershell_puts_together_limit_named_in_the_readme(self):
+        self.env["LOCALAPPDATA"] = r"C:\Users\Someone\AppData\Local"
+        for path in (r"(Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt')", r"($env:LOCALAPPDATA + '\Starfield\Plugins.txt')"):
+            with self.subTest(path):
+                self.allowed("PowerShell", self.bash("Remove-Item " + path))
+        self.refused("PowerShell", self.bash(r'Remove-Item "$env:LOCALAPPDATA\Starfield\Plugins.txt"'))
 
     def test_folder_limits_named_in_the_readme(self):
         """The guard checks `rm -rf Data` in the wrong folder here, so it lets it through."""
