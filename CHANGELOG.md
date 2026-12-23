@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.4 (in progress)
+
+A fix release for the data guard. It concerns you if you name a folder in a setting: `game_dir`, `saves_dir` or `extra_guarded` (a Vortex staging folder, for example). A normal Steam or Game Pass install and the usual saves folder were guarded in all these forms before. Update the plugin; there is nothing to rebuild.
+
+### Example
+
+`extra_guarded` names the made-up folder `D:\Vortex\mods`, and a command in Git Bash writes there:
+
+    DEST=/d/Vortex/mods ./install.sh
+
+0.4.3 let it through, because it looked for `D:/Vortex/mods` in the text. 0.4.4 refuses it, as both refuse `DEST=D:/Vortex/mods ./install.sh`.
+
+### Fixed
+
+- **A write into a folder that only a setting guards could pass.** It did when the command named the folder inside a longer word or in quoted text (an assignment, an option with the path attached, `bash -c '...'`, a script in a here-document) in one of these forms:
+  - Git Bash's `/d/...` or WSL's `/mnt/d/...`
+  - a network folder (`\\server\share\...`), in every form
+  - `~/...`
+  - the name of a link, when the setting names the link and not the folder it leads to
+
+  The folder as a word of its own (`cp a.esp /d/Vortex/mods`) was refused before too. Every version tried has the fault: 0.1.0, 0.2.2, 0.3.0 and 0.4.0 to 0.4.3 (0.2.0 and 0.2.1 weren't run). If an assistant ran such a command on a folder that your settings name, look at what changed there.
+- PowerShell's short names `select`, `where`, `measure`, `ft` and `fl` are let through on a guarded folder like their full names (`dir <folder> | select -First 5`).
+
+### Tool versions
+
+The skills name these versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.36.0, sf-mod-build 0.12.0, BuildKit 0.10.2, sf-pex-tools 0.5.2, sf-papyrus-ref 0.4.1, sf-save-reader 0.7.2, sf-save-health 0.8.4, sf-test-plan 0.6.1, sf-cut-check 0.3.3, sf-load-order 0.5.3, sf-patch-day 0.9.1, papyrus-log-check 0.6.3 and sf-log-collector 2.2.0.
+
 ## 0.4.3 (2026-12-22)
 
 A fix release for the two guard hooks.
