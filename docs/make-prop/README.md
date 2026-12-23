@@ -62,14 +62,50 @@ These are **not in this branch**. They're Python and Papyrus tools from the same
 - **New records:** add records to a plugin and leave the groups it doesn't edit byte for byte as they were.
 - **Terminals:** write terminal menus and pages, including rows that a script fills in during play.
 - **Dialogue:** add lines to a companion's dialogue wheel, answered by the character's own recorded lines, and search the game for lines that fit.
-- **Quick start:** a tiny dev plugin that skips the intro, so a new game begins at the New Atlantis spaceport.
-- **Test setups:** one console command puts you at the right story stage with the right items, and guided tests show one step at a time on screen.
+- **The test workflow:** the quick start plugin, the save composer, travel and guided tests. It has its own section below.
 - **Data tables:** outpost resources and the star map, turned into Papyrus scripts.
 - **Watch face:** rebuild the HUD watch from the game's own menu files with a patch.
+
+## How we test: a new game and one console line
+
+This may be the most useful part. Testing a quest mod usually means keeping a pile of saves, or replaying an hour to reach the thing you changed. We do neither. Every test starts from a new game, and the console sets up the rest.
+
+1. **Quick start.** A 172-byte dev plugin changes one global of the game's (`MQ101Debug`), which turns on Bethesda's own debug start. A new game then skips the intro and character creation and begins at the New Atlantis spaceport.
+2. **One console line** builds the state you need.
+3. **The game tells you the next step** on the HUD and moves on when you've done it.
+4. **Every step lands in a log** with the game time, so Claude reads what happened and I don't have to describe it.
+
+`cqf` calls a function on a quest's script. The quest's FormID goes where `<quest>` is, and its first two digits depend on your load order:
+
+| Command | What it does |
+|---|---|
+| `cqf <quest> Compose 3` | turns this save into a test state: story stage, items, credits, perks, crew skill, ship fuel, objects at your feet |
+| `cqf <quest> Goto 5` | moves you to a saved spot, measured in metres from an object that is already there |
+| `cqf <quest> Sites` | lists the saved spots |
+| `cqf <quest> Test 2` | runs a guided test: sets up the state, then shows one step at a time |
+| `cqf <quest> TriggerFire 2` | fires one story trigger now, without walking to it |
+
+There are 5 composed states, 9 spots and 5 guided tests so far. A state is a few lines of JSON:
+
+```json
+{
+  "id": 2,
+  "name": "fuel_lab",
+  "about": "Clean fuel readings: no Astrodynamics on you or the crew, tank full.",
+  "story_stage": 8,
+  "player_perks": [{"plugin": "Starfield.esm", "id": "0x2C5560", "rank": 0, "label": "Astrodynamics"}],
+  "crew_astro": 0,
+  "fuel": "full"
+}
+```
+
+Papyrus can't read files without SFSE, so a small Python script turns the JSON into a Papyrus script, and none of this needs SFSE. The prop on this page was tested this way: a new game, `Test 2`, and it dropped at my feet.
+
+It fits next to your `test-plan` and `log-review` skills: a plan could name the command that sets up each check. To share it, I'd separate it from my mod, so that you'd bring your own quest, states and spots. The guided tests use Papyrus `Debug` calls, so they work on PC only.
 
 ## Questions for you
 
 1. **Is borrowed collision OK by your rules?** The exported `.nif` carries a block copied from Bethesda's model. This branch contains no such file, and the skill tells the user before a release.
 2. **Could the guard let PapyrusCompiler read `Data\Scripts\Source`** when it writes somewhere else? 0.4.4 refuses it.
 3. **Would you take an allowlist?** My workflow installs straight into `Data`, so the guard stops every install step. I left the guard alone, because loosening it should be your decision.
-4. **Which of the tools above would you want, if any?** I'd clean those up first.
+4. **Which of the tools above would you want, if any?** I'd clean those up first. My pick for you is the test workflow.
