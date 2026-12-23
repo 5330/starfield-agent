@@ -111,6 +111,13 @@ If you don't have it, install the current Python 3 from [python.org](https://www
 installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type
 `python --version`. It should print a version number.
 
+Installing the plugin needs nothing else. What you need later depends on what you do:
+
+- **Your first build:** git, the .NET 10 SDK, [sf-mod-build](https://github.com/taosecurity/sf-mod-build/releases),
+  [sf-mod-check](https://github.com/taosecurity/sf-mod-check/releases) and, for its script compiler and archive packer,
+  the Creation Kit. The Creation Kit is a separate free install on Steam ("Starfield: Creation Kit").
+- **Everything else** in "The modding tools" below: when a skill asks for it.
+
 Then, inside Claude Code, run the two `/plugin` commands at the top of this page. From a terminal the same is:
 
 ```
@@ -125,7 +132,7 @@ cover, on purpose, so install Python first.
 ## The modding tools
 
 The skills call these free tools. None of them is needed to install the plugin; the `setup` skill tells you which
-ones are missing and how to get each one. Versions are the ones the skills were written against.
+ones are missing and how to get each one. Versions are the ones the skills were written against; a newer one is fine.
 
 - [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.36.0: checks plugins, conflicts and release zips, and looks up records, text, cells and scenes.
 - [sf-mod-build](https://github.com/taosecurity/sf-mod-build) 0.12.0 and [BuildKit](https://github.com/taosecurity/BuildKit) 0.10.2: build a mod.
