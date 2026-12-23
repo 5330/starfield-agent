@@ -753,11 +753,12 @@ def named_guarded_paths(command, cwd, roots):
                     checked.add((piece, here))
                     found.extend(word_reasons(piece, here, roots))
                     # More paths in one word: >overwrite/a.txt, Tools,Data and @('Tools','Data'). By name only: a table
-                    # or a web page in a here-document holds thousands, too many to look up on disk.
-                    joined = [p for p in re.split(r"(?<!\s)[,<>()]+(?!\s)", piece) if p]
+                    # or a web page in a here-document holds thousands, too many to look up on disk. A folder that holds
+                    # a guarded one doesn't count: code and patterns are full of Path(".") and (.).
+                    joined = [p for p in re.split(r"(?<!\s)(?:[,<()]|>&?)+(?!\s)", piece) if p]
                     for name in joined if joined != [piece] else []:
                         n = cfg.norm_path(name, folders[here], resolve=False)
-                        found.extend(filter(None, [cfg.guarded_reason(n, roots) or holds_guarded(n, roots)]))
+                        found.extend(filter(None, [cfg.guarded_reason(n, roots)]))
     flat = cfg.expand(command).replace("\\ ", " ").replace("\\", "/").replace("\"", "").replace("'", "")
     flat = re.sub(r"/+", "/", flat).lower()
     for label, rx in cfg.GUARDED_SHAPES:

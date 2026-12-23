@@ -1334,7 +1334,8 @@ class Release043Folders(GuardCase):
     def test_guarded_name_right_after_a_redirection_or_in_a_list(self):
         with open(self.user_config, "w", encoding="utf-8") as f:
             json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
-        for command in ("echo x >{}/a.txt", "echo x>{}/a.txt", "cat a.txt >>{}/a.txt", 'echo x >"{}/my mod.txt"'):
+        for command in ("echo x >{}/a.txt", "echo x>{}/a.txt", "cat a.txt >>{}/a.txt", 'echo x >"{}/my mod.txt"',
+                        "make >&{}/a.txt"):
             with self.subTest(command):
                 self.refused("Bash", self.bash(command.format("Data")), cwd=GAME_ROOT)
                 self.refused("Bash", self.bash(command.format("overwrite")), cwd=self.tmp.name)
@@ -1357,6 +1358,18 @@ class Release043Folders(GuardCase):
                               ("PowerShell", "Remove-Item Tools,Data2")):
             with self.subTest(command):
                 self.allowed(tool, self.bash(command), cwd=GAME_ROOT)
+
+    def test_text_that_names_the_working_folder(self):
+        """A dot or the folder's own path in brackets isn't a guarded place, also where the folder holds one."""
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [os.path.join(self.tmp.name, "overwrite")]}, f)
+        listing = "python -c 'import os; print(os.listdir(\"{}\"))'"
+        for command in (listing.format("."), listing.format(self.tmp.name.replace("\\", "/")), "sed 's/(.)/x/' notes.txt",
+                        "tr ',.' '  ' < a.txt",
+                        "cat > a.py <<'EOF'\nfor p in Path(\".\").glob(\"*.psc\"):\n    print(p)\nEOF"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command), cwd=self.tmp.name)
+        self.allowed("Bash", self.bash(listing.format(".")), cwd=GAME_ROOT)
 
     def test_other_names_right_before_a_bracket(self):
         with open(self.user_config, "w", encoding="utf-8") as f:
