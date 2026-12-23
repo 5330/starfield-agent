@@ -371,6 +371,8 @@ No command already on the list has gained an option that writes and isn't covere
 | a function in a here-document's text (review round 4) | 090b43a | `Release043Folders.test_upload_after_a_script_with_a_function_of_the_same_name` |
 | guarded name after `>` or in a list (review round 4) | 0ca6c6f | `Release043Folders.test_guarded_name_right_after_a_redirection_or_in_a_list` |
 | no launcher note about `$PWD` (review round 4) | bfb9b9f | `SettingsNoteTests.test_only_an_unfilled_variable_gets_a_note` |
+| no refusal for a dot or the working folder's path in brackets (review round 5) | 30a0dfe | `Release043Folders.test_text_that_names_the_working_folder` |
+| guarded name after `>&` (review round 5) | 30a0dfe | `Release043Folders.test_guarded_name_right_after_a_redirection_or_in_a_list` |
 | ten reading commands | 4a32e47 | `Release043ReadingCommands.test_newer_reading_commands_allowed` |
 
 ## 0.4.3: versions and skill examples (2026-12-22)
