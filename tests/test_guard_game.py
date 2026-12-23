@@ -1672,6 +1672,12 @@ class Release044SettingFolders(GuardCase):
                     self.env["SFMOD_EXTRA_GUARDED"] = setting
                     self.refused("Bash", self.bash("cp a.esp D:/Vortex/mods"))
                     self.allowed("Bash", self.bash("cp a.esp D:/Vortex/other"))
+        self.env["7MODS"] = r"D:\Vortex"
+        for setting in ("$MODS-DIR\\mods", "$7MODS/mods", "$MODS_DIR/mods"):   # without brackets, as Windows' expandvars reads it
+            with self.subTest(setting):
+                self.env["SFMOD_EXTRA_GUARDED"] = setting
+                self.refused("Bash", self.bash("cp a.esp D:/Vortex/mods"))
+                self.allowed("Bash", self.bash("cp a.esp D:/Vortex/other"))
 
     def test_folder_with_an_apostrophe_in_a_longer_word_refused(self):
         """The search drops the quotes from the command's text, so it must drop them from the folder's name too."""

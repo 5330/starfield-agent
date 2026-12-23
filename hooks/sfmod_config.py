@@ -26,6 +26,7 @@ Standard library only.
 """
 
 import json
+import ntpath
 import os
 import posixpath
 import re
@@ -266,9 +267,10 @@ def expand(text, here=None):
     text = _PS_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
     text = _BRACED_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
     if os.name == "nt":
-        # Not ntpath.expandvars: that leaves out text between two single quotes and all text after a lone % (date +%F),
-        # but the shell that runs the command fills the variables in there too. Only a set variable's name counts
-        # between two % signs, so the lone one never pairs up with the next variable's.
+        # ntpath.expandvars leaves out text between two single quotes and all text after a lone % (date +%F), but the
+        # shell that runs the command fills the variables in there too. So the lines after it fill in the rest. Only a
+        # set variable's name counts between two % signs, so the lone one never pairs up with the next variable's.
+        text = ntpath.expandvars(text)
         text = _PLAIN_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
         if "%" in text:
             names = "|".join(map(re.escape, os.environ))
