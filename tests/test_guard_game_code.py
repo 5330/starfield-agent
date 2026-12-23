@@ -1371,7 +1371,8 @@ class Release043Folders(CodeGuardCase):
                         f"send() {{\n  {dist}\n}}\ncd dist\nsend"):
             with self.subTest(command):
                 self.allowed(command)
-        for command in ("function global:Go { cd dist }; Go; " + dist, "1..3 | % -Parallel { cd dist }; " + here,
+        for command in ("function global:Go { cd dist }; Go; " + dist, "function Go { cd dist; ls }; if (Go) { 1 }; " + dist,
+                        "1..3 | % -Parallel { cd dist }; " + here,
                         "Invoke-Command -ScriptBlock { cd dist; ls } -ComputerName pc; " + here,
                         "Invoke-Command pc { cd dist }; " + here, "$b = { cd dist }; " + here):
             with self.subTest(command):
@@ -1545,6 +1546,8 @@ class Release043Text(CodeGuardCase):
         self.refused("git commit -a -m x", tool="PowerShell", contains="Starfield.esm")
         self.allowed("$opts = '-a','-m','x'; git commit @opts", tool="PowerShell")
         self.allowed("gh release create v1 @script:files", tool="PowerShell")
+        self.question("if($x){git push}", tool="PowerShell")
+        self.allowed("if($x){git push}else{exit}", tool="PowerShell")
         self.allowed("gh release create v1 @('MyMod.zip','OldMars.esm')", tool="PowerShell")
 
     def test_upload_in_a_here_document_for_bash_with_quoted_lines(self):

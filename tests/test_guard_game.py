@@ -1351,6 +1351,7 @@ class Release043Folders(GuardCase):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command), cwd=GAME_ROOT)
         self.allowed("PowerShell", self.bash("Remove-Item -Recurse Tools,Dat*"), cwd=GAME_ROOT)
+        self.allowed("PowerShell", self.bash("Remove-Item -Recurse Mods,Starfield"), cwd=os.path.dirname(GAME_ROOT))
 
     def test_other_names_right_after_a_redirection_or_in_a_list(self):
         for tool, command in (("Bash", "echo x >Tools/a.txt"), ("Bash", "ls Data 2>/dev/null"), ("Bash", "cat <Data/a.txt"),
@@ -1488,6 +1489,8 @@ class Release043ReadingCommands(GuardCase):
         self.refused("Bash", self.bash(f'{command} --save --catalog="{self.CATALOG}"'))
         self.allowed("PowerShell", self.bash(f'dir "{STEAM_DATA}" # list it'))
         self.refused("PowerShell", self.bash(f'dir "{STEAM_DATA}" <# list it #>'))
+        self.allowed("Bash", self.bash("git commit -m 'Skip Tools, Data'"), cwd=GAME_ROOT)
+        self.refused("Bash", self.bash("git commit -m 'Skip Tools,Data'"), cwd=GAME_ROOT)
 
     def test_creations_saved_copy_stays_out(self):
         """`creations` writes its copy of the catalog on the first run and with --save, to the file --saved names."""
