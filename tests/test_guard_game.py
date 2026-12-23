@@ -1732,6 +1732,10 @@ class Release044SettingFolders(GuardCase):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
         self.refused("Bash", self.bash("printf 'a\\nD:/Vortex/mods' | xargs rm -rf"))
+        self.allowed("Bash", self.bash('D="${dirs[0]:-/d/Vortex/mods}"; cp a "$D"'))   # a default for an array item
+        self.refused("Bash", self.bash('D="${dir:-/d/Vortex/mods}"; cp a "$D"'))
+        self.allowed("PowerShell", self.bash("$d = [string]'/d/Vortex/mods'; Copy-Item a $d"))   # a type cast
+        self.refused("PowerShell", self.bash("$d = '/d/Vortex/mods'; Copy-Item a $d"))
         self.env["SFMOD_EXTRA_GUARDED"] = self.tmp.name   # the whole home folder: ~ alone doesn't name it there
         self.env.update(HOME=self.tmp.name, USERPROFILE=self.tmp.name)
         self.allowed("Bash", self.bash("DEST=~/x ./x.sh"))
@@ -1745,6 +1749,16 @@ class Release044SettingFolders(GuardCase):
         self.env["SFMOD_EXTRA_GUARDED"] = "D:\\Bob\u2019s Mods"   # PowerShell reads this apostrophe as a quote
         self.allowed("PowerShell", self.bash('Copy-Item a "D:/Bob\u2019s Mods"'))
         self.refused("Bash", self.bash('cp a "D:/Bob\u2019s Mods"'))
+
+    def test_long_form_of_a_network_folder_limit_named_in_the_readme(self):
+        self.cfg()
+        import guard_game
+        roots = [("staging", "//nas01/mods/staging")]
+        with mock.patch("os.path.realpath", lambda p, **kw: p):   # no lookups of the network name
+            for start, seen in (("\\\\?\\UNC\\", False), ("\\\\", True)):
+                with self.subTest(start):
+                    command = f"Copy-Item a '{start}nas01\\mods\\staging'"
+                    self.assertEqual(bool(guard_game.named_guarded_paths(command, self.tmp.name, roots)), seen)
 
     @unittest.skipUnless(os.name == "nt", "Windows keeps the home folder in USERPROFILE, Linux in HOME")
     def test_home_folder_limits_named_in_the_readme(self):
@@ -1787,6 +1801,13 @@ class Release044ScriptNames(GuardCase):
                             ("PowerShell", "& 'C:/Program Files/Python313/python.exe' stat.py")):
             with self.subTest(start):
                 self.assertIn("runs a script named", self.refused(tool, self.bash(f'{start} "{STEAM_DATA}"')))
+
+    def test_limits_named_in_the_readme(self):
+        """A script without an ending, called by its full path, counts as the command; a module's name as a folder."""
+        self.allowed("Bash", self.bash(f'~/mods/tools/tree --fix "{STEAM_DATA}"'))
+        self.refused("Bash", self.bash(f'~/mods/tools/tree.py --fix "{STEAM_DATA}"'))
+        self.refused("PowerShell", self.bash(f'Microsoft.PowerShell.Management\\Get-ChildItem "{STEAM_DATA}"'))
+        self.allowed("PowerShell", self.bash(f'Get-ChildItem "{STEAM_DATA}"'))
 
     def test_the_commands_themselves_allowed(self):
         for tool, start in (("Bash", "sort"), ("Bash", "/usr/bin/sort"), ("Bash", "tree.exe"), ("Bash", "PYTHON=/usr/bin/python3 ls"),
