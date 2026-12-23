@@ -1629,6 +1629,18 @@ class Release044SettingFolders(GuardCase):
         if os.name == "nt":
             self.refused("Bash", self.bash(r"echo '100% done'; cmd //c 'xcopy a %USERPROFILE%\Vortex\mods'"))
             self.allowed("Bash", self.bash(r"echo '100% done'; cmd //c 'xcopy a %USERPROFILE%\Vortex\other'"))
+            self.refused("Bash", self.bash("printf '%s%USERPROFILE%/Vortex/mods' x | xargs rm -rf"))
+
+    @unittest.skipUnless(os.name == "nt", "Windows variables")
+    def test_setting_with_any_variable_name_still_guarded(self):
+        """A variable's name may hold a hyphen, a space or brackets; the folder must not drop out of the guarded ones."""
+        for name in ("MODS-DIR", "MODS DIR", "MODS(x86)", "MODS_DIR"):
+            self.env[name] = r"D:\Vortex"
+            for setting in (f"%{name}%\\mods", f"${{{name}}}\\mods"):
+                with self.subTest(setting):
+                    self.env["SFMOD_EXTRA_GUARDED"] = setting
+                    self.refused("Bash", self.bash("cp a.esp D:/Vortex/mods"))
+                    self.allowed("Bash", self.bash("cp a.esp D:/Vortex/other"))
 
     def test_folder_with_an_apostrophe_in_a_longer_word_refused(self):
         """The search drops the quotes from the command's text, so it must drop them from the folder's name too."""
