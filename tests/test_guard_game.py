@@ -1600,6 +1600,17 @@ class Release044SettingFolders(GuardCase):
                 with self.subTest(text):
                     self.assertEqual(guard_game.named_guarded_paths(f'python -c "{text}"', self.tmp.name, roots), [])
 
+    def test_folder_that_ends_in_a_prefix_letter_refused(self):
+        """The B of "Plan B" stands before a quote too, but it is a part of the folder's name."""
+        calls = [("Bash", 'DEST="{p}" ./x.sh'), ("Bash", "DEST='{p}' ./x.sh"), ("Bash", 'DEST="{p}"/New ./x.sh'),
+                 ("Bash", "python -c \"import shutil; shutil.rmtree(r'{p}')\"")]
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Mods\Plan B"
+        for folder in ("D:/Mods/Plan B", "/d/Mods/Plan B"):
+            self.all_refused(folder, calls)
+        for command in ('DEST="D:/Mods/Plan C" ./x.sh', 'DEST="/d/Mods/Plan F" ./x.sh', 'ls "/d/Mods/Plan B" | head'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
     def test_whole_drive_in_a_longer_word_refused(self):
         self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"
         self.all_refused("/m/new", [("Bash", 'D="{p}"; cp a "$D"'), ("Bash", "7z x a.7z -o{p}")])

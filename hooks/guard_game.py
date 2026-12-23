@@ -739,6 +739,7 @@ def word_reasons(word, here, roots):
 
 
 # The letters before a Python string (r'\\server\share'), which would look like a part of the path without the quote.
+# The end of a folder's name can look the same ("D:/Mods/Plan B"), so the letters stay in the text.
 STRING_PREFIX = re.compile(r"(?<![\w.$/\\-])(?:[bfru]|[bf]r|r[bf])(?=[\"'])", re.I)
 
 
@@ -772,14 +773,16 @@ def named_guarded_paths(command, cwd, roots):
                     for name in joined if joined != [piece] else []:
                         n = cfg.norm_path(name, folders[here], resolve=False)
                         found.extend(filter(None, [cfg.guarded_reason(n, roots)]))
-    flat = STRING_PREFIX.sub("", cfg.expand(command)).replace("\\ ", " ").replace("\\", "/")
-    flat = re.sub(r"/+", "/", re.sub("[\"']", "", flat)).lower()
-    for label, rx in cfg.GUARDED_SHAPES:
-        if rx.search(flat):
-            found.append(label)
-    for label, root in roots:
-        if root and cfg.text_names_root(flat, root):
-            found.append(label)
+    text = cfg.expand(command)
+    for version in dict.fromkeys((text, STRING_PREFIX.sub(r"\g<0> ", text))):   # as written, and r'\\..' as r '\\..'
+        flat = version.replace("\\ ", " ").replace("\\", "/").replace("\"", "").replace("'", "")
+        flat = re.sub(r"/+", "/", flat).lower()
+        for label, rx in cfg.GUARDED_SHAPES:
+            if rx.search(flat):
+                found.append(label)
+        for label, root in roots:
+            if root and cfg.text_names_root(flat, root):
+                found.append(label)
     return sorted(set(found))
 
 
