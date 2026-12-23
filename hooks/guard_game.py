@@ -806,16 +806,33 @@ def check_file_tool(tool_input, cwd, roots, damaged):
 # Bash writes it "\$(\$env:LOCALAPPDATA)" in a double-quoted command for PowerShell. Only these two variables, because
 # Bash's $($CMD) runs what CMD holds.
 PS_BRACKETS = re.compile(r"\$\(\s*\\?\$(env:\w+|HOME)\s*\)", re.I)
+# The two ways PowerShell puts a path together from parts that stand in the text, with or without brackets around them:
+# Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt' and $env:LOCALAPPDATA + '\Starfield\Plugins.txt'.
+QUOTED = r"\\?\"[^\"]*\"|'[^']*'"
+JOIN_PART = QUOTED + r"|(?:\\?\$\{[^{}]+\}|[^\s\"'`(){}|;,&<>-])[^\s\"'`(){}|;,&<>]*"
+PLUS_PART = QUOTED + r"|\\?\$(?:\{[^{}]+\}|[\w:]+)"
+PS_JOINED = re.compile(rf"(?P<open>\$?\(\s*)?(?:\bJoin-Path(?P<join>(?:\s+(?:-(?:Path|ChildPath)\s+)?(?:{JOIN_PART}))++)|"
+                       rf"(?P<plus>(?:{PLUS_PART})(?:\s*\+\s*(?:{PLUS_PART}))++))(?(open)\s*\))", re.I)
+
+
+def joined_path(m):
+    """The path that a match of PS_JOINED makes, as one quoted word."""
+    if m["join"]:
+        path = "\\".join(re.findall(rf"\s({JOIN_PART})", m["join"]))
+    else:
+        path = "".join(re.findall(PLUS_PART, m["plus"]))
+    return '"' + re.sub("[\"']", "", path) + '"'
 
 
 def check_shell(command, cwd, roots, tool, damaged):
-    """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
-    PowerShell's curly quotes are straightened for both: they are quotes there, never plain text."""
+    """Check the command as written, then with the paths that PowerShell puts together (PS_JOINED) written as one word,
+    each also as the shell will read it (shell_view); any one refusing refuses.
+    PowerShell's curly quotes are straightened for all: they are quotes there, never plain text."""
     command = PS_BRACKETS.sub(r"${\1}", ps_quotes(command, tool))
-    _check_shell_once(command, cwd, roots, damaged)
-    view = shell_view(command, tool)
-    if view != command:
-        _check_shell_once(view, cwd, roots, damaged)
+    joined = PS_JOINED.sub(joined_path, PS_JOINED.sub(joined_path, command))   # twice, for a Join-Path in a Join-Path
+    for text in dict.fromkeys((command, joined)):
+        for view in dict.fromkeys((text, shell_view(text, tool))):
+            _check_shell_once(view, cwd, roots, damaged)
 
 
 def _check_shell_once(command, cwd, roots, damaged):

@@ -1861,13 +1861,55 @@ class Release044ScriptNames(GuardCase):
                 self.allowed(tool, self.bash(f'{start} "{STEAM_DATA}"'))
 
 
+class Release044JoinedPaths(GuardCase):
+    """0.4.4: a path that PowerShell puts together from parts in the command (Join-Path a b, a + b) wasn't seen."""
+
+    PLUGINS = (r"Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt'", r"Join-Path -Path $env:LOCALAPPDATA -ChildPath Starfield/Plugins.txt",
+               'join-path "$env:LOCALAPPDATA" "Starfield" "Plugins.txt"', "Join-Path (Join-Path $env:LOCALAPPDATA 'Starfield') 'Plugins.txt'",
+               r"$env:LOCALAPPDATA + '\Starfield\Plugins.txt'", r'"${env:LOCALAPPDATA}"+"\Starfield"+"\Plugins.txt"')
+
+    def setUp(self):
+        super().setUp()
+        self.env["LOCALAPPDATA"] = r"C:\Users\Someone\AppData\Local"
+
+    def test_write_refused(self):
+        for path in self.PLUGINS:
+            for command in (f"Remove-Item ({path})", f"$p = {path}; Set-Content $p x"):
+                with self.subTest(command):
+                    self.refused("PowerShell", self.bash(command))
+        for path in (self.PLUGINS[0], self.PLUGINS[4]):
+            with self.subTest(path):
+                self.refused("Bash", self.bash('powershell -Command "Remove-Item (' + path.replace("$", "\\$") + ')"'))
+
+    def test_write_into_a_setting_folder_refused(self):
+        self.env.update(MODS=r"D:\Tools", SFMOD_EXTRA_GUARDED=r"D:\Tools\Vortex\starfield\mods")
+        for path in (r"Join-Path $env:MODS 'Vortex\starfield\mods'", r"$env:MODS + '\Vortex\starfield\mods\New'"):
+            with self.subTest(path):
+                self.refused("PowerShell", self.bash(f"Copy-Item a ({path})"))
+                self.allowed("PowerShell", self.bash(f"Get-ChildItem ({path})"))
+                self.allowed("PowerShell", self.bash(f"Copy-Item a ({path.replace('starfield', 'other')})"))
+
+    def test_read_and_other_paths_allowed(self):
+        for path in self.PLUGINS:
+            for command in (f"Get-Content ({path})", f"Test-Path ({path})",
+                            f"Remove-Item ({path.replace('Plugins', 'Other')})"):
+                with self.subTest(command):
+                    self.allowed("PowerShell", self.bash(command))
+        self.allowed("PowerShell", self.bash(r"Copy-Item a (Join-Path $PSScriptRoot 'dist\Data'); $n = $a + 'x'"))
+        self.allowed("Bash", self.bash("git commit -m 'Use Join-Path for the Data folder' && echo $(( $a + $b ))"))
+
+    def test_command_as_written_is_checked_too(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.refused("PowerShell", self.bash("Remove-Item $a + '/d/Vortex/mods'"))   # joined, it is $a/d/Vortex/mods
+
+
 class Release044Limits(GuardCase):
     """Known limits in the README that 0.4.3 named without a test."""
 
-    def test_path_that_powershell_puts_together_limit_named_in_the_readme(self):
+    def test_path_that_a_program_puts_together_limit_named_in_the_readme(self):
         self.env["LOCALAPPDATA"] = r"C:\Users\Someone\AppData\Local"
-        for path in (r"(Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt')", r"($env:LOCALAPPDATA + '\Starfield\Plugins.txt')",
-                     r'"$(${env:LOCALAPPDATA})\Starfield\Plugins.txt"'):
+        for path in (r"([IO.Path]::Combine($env:LOCALAPPDATA, 'Starfield', 'Plugins.txt'))",
+                     r"('{0}\Starfield\Plugins.txt' -f $env:LOCALAPPDATA)", r'"$(${env:LOCALAPPDATA})\Starfield\Plugins.txt"'):
             with self.subTest(path):
                 self.allowed("PowerShell", self.bash("Remove-Item " + path))
         self.refused("PowerShell", self.bash(r'Remove-Item "$env:LOCALAPPDATA\Starfield\Plugins.txt"'))
