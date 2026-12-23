@@ -1620,5 +1620,20 @@ class Release044SettingFolders(GuardCase):
             self.assertEqual(list(zip(calls, self.codes(calls, folder))), list(zip(calls, windows)), folder)
 
 
+class Release044ShortNames(GuardCase):
+    """0.4.4: PowerShell's short names for its output filters were refused on a guarded folder; the full names passed."""
+
+    def test_short_names_of_the_output_filters_allowed(self):
+        for end in ("select -First 5", "where Length -gt 5", "measure", "ft", "fl Name"):
+            with self.subTest(end):
+                self.allowed("PowerShell", self.bash(f'gci "{STEAM_DATA}" | {end}'))
+
+    def test_writing_through_the_short_names_refused(self):
+        for end in ("where { $_.Delete() }", "select @{n='a';e={ri $_}}", "select Name | ri", "ft > \"{0}\\a.txt\"", "ri"):
+            with self.subTest(end):
+                self.refused("PowerShell", self.bash(f'gci "{STEAM_DATA}" | ' + end.replace("{0}", STEAM_DATA)))
+        self.refused("Bash", self.bash(f'select x in "{STEAM_DATA}"/*; do rm "$x"; done'))
+
+
 if __name__ == "__main__":
     unittest.main()

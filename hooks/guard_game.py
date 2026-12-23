@@ -41,6 +41,7 @@ READ_ONLY_PLAIN = {
     # PowerShell filters that only shape output
     "select-object": None, "where-object": None, "sort-object": None, "measure-object": None,
     "format-table": None, "format-list": None, "out-null": None, "out-string": None,
+    "select": None, "where": None, "measure": None, "ft": None, "fl": None,   # their short names
 }
 READ_ONLY_TOOLS = {
     # `edit`, `patch`, `ba2 extract` write files, so they are not listed; `patch check` and `ba2 find`/`ba2 list` only read
