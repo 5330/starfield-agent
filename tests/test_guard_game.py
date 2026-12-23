@@ -1756,13 +1756,16 @@ class Release044ScriptNames(GuardCase):
         for tool, start in (("Bash", "python sort.py"), ("Bash", "python tools/select.py --fix"), ("Bash", "python -m tree"),
                             ("Bash", "./measure.py"), ("Bash", "PYTHONUTF8=1 py -3 where.py"), ("PowerShell", ".\\select.ps1"),
                             ("PowerShell", "& .\\ft.cmd"), ("PowerShell", "python .\\Measure.py"),
+                            ("PowerShell", ".\\measure"), ("PowerShell", "& 'tools/select'"), ("Bash", "./sort"),
+                            ("Bash", "../tools/tree --fix"), ("Bash", ". ./where"),
                             ("PowerShell", "& 'C:/Program Files/Python313/python.exe' stat.py")):
             with self.subTest(start):
                 self.assertIn("runs a script named", self.refused(tool, self.bash(f'{start} "{STEAM_DATA}"')))
 
     def test_the_commands_themselves_allowed(self):
         for tool, start in (("Bash", "sort"), ("Bash", "/usr/bin/sort"), ("Bash", "tree.exe"), ("Bash", "PYTHON=/usr/bin/python3 ls"),
-                            ("PowerShell", "& C:\\Windows\\System32\\findstr.exe x"), ("Bash", "python -I sf_papyrus_ref.py check"),
+                            ("PowerShell", "& C:\\Windows\\System32\\findstr.exe x"), ("Bash", "~/.cargo/bin/rg x"),
+("Bash", "python -I sf_papyrus_ref.py check"),
                             ("PowerShell", "sf-load-order.cmd --data")):
             with self.subTest(start):
                 self.allowed(tool, self.bash(f'{start} "{STEAM_DATA}"'))
