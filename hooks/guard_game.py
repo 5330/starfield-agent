@@ -811,33 +811,42 @@ PS_BRACKETS = re.compile(r"\$\(\s*\\?\$(env:\w+|HOME)\s*\)", re.I)
 QUOTED = r"\\?\"[^\"]*\"|'[^']*'"
 JOIN_PART = QUOTED + r"|(?:\\?\$\{[^{}]+\}|[^\s\"'`(){}|;,&<>-])[^\s\"'`(){}|;,&<>]*"
 PLUS_PART = QUOTED + r"|\\?\$(?:\{[^{}]+\}|[\w:]+)"
-PS_JOINED = re.compile(rf"(?P<open>\$?\(\s*)?(?:\bJoin-Path(?P<join>(?:\s+(?:-(?:Path|ChildPath)\s+)?(?:{JOIN_PART}))++)|"
+PS_JOINED = re.compile(rf"(?P<open>\$?\(\s*)?(?:\bJoin-Path(?P<join>(?:[ \t]+(?:-(?:Path|ChildPath)[ \t]+)?(?:{JOIN_PART})){{2,}}+)|"
                        rf"(?P<plus>(?:{PLUS_PART})(?:\s*\+\s*(?:{PLUS_PART}))++))(?(open)\s*\))", re.I)
 
 
-def joined_path(m):
-    """The path that a match of PS_JOINED makes, as one quoted word."""
-    if m["join"]:
-        path = "\\".join(re.findall(rf"\s({JOIN_PART})", m["join"]))
-    else:
-        path = "".join(re.findall(PLUS_PART, m["plus"]))
-    return '"' + re.sub("[\"']", "", path) + '"'
+def join_paths(text):
+    """The text with each path that PowerShell puts together (PS_JOINED) written as one quoted word, from the inside
+    out: a part can be such a path itself, in brackets."""
+    def one_word(m):
+        if m["join"]:
+            path = "\\".join(re.findall(rf"\s({JOIN_PART})", m["join"]))
+        else:
+            path = "".join(re.findall(PLUS_PART, m["plus"]))
+        return '"' + re.sub("[\"']", "", path) + '"'
+
+    while (joined := PS_JOINED.sub(one_word, text)) != text:   # each round leaves fewer parts, so it ends
+        text = joined
+    return text
 
 
 def check_shell(command, cwd, roots, tool, damaged):
-    """Check the command as written, then with the paths that PowerShell puts together (PS_JOINED) written as one word,
-    each also as the shell will read it (shell_view); any one refusing refuses.
-    PowerShell's curly quotes are straightened for all: they are quotes there, never plain text."""
+    """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
+    PowerShell's curly quotes are straightened for both: they are quotes there, never plain text.
+    When neither names a guarded place, look for one that PowerShell puts together from parts (join_paths). When one
+    does, only a command that reads gets this far, whatever else it names."""
     command = PS_BRACKETS.sub(r"${\1}", ps_quotes(command, tool))
-    joined = PS_JOINED.sub(joined_path, PS_JOINED.sub(joined_path, command))   # twice, for a Join-Path in a Join-Path
-    for text in dict.fromkeys((command, joined)):
-        for view in dict.fromkeys((text, shell_view(text, tool))):
-            _check_shell_once(view, cwd, roots, damaged)
+    texts = list(dict.fromkeys((command, shell_view(command, tool))))
+    if not any([_check_shell_once(text, cwd, roots, damaged) for text in texts]):   # a list, so both are checked
+        for text in dict.fromkeys(map(join_paths, texts)):
+            if text not in texts:
+                _check_shell_once(text, cwd, roots, damaged)
 
 
 def _check_shell_once(command, cwd, roots, damaged):
+    """Refuse the command, or return whether it names a guarded place (or runs in one) and only reads."""
     if not command.strip():
-        return
+        return False
     named = named_guarded_paths(command, cwd, roots)
     followed = parts_with_cwd(command, cwd)
     folders = {here: cfg.path_reason(here, None, roots) if here else None for here in {here for _, here in followed}}
@@ -850,7 +859,7 @@ def _check_shell_once(command, cwd, roots, damaged):
     elif damaged:
         what, advice = "runs " + damage_text(damaged), FIX_SETTINGS
     else:
-        return
+        return False
     # A backslash before a quote is an escaped quote in Bash but a plain backslash and a quote in PowerShell, so
     # the guard can't tell where quoted text starts and ends; refuse rather than guess.
     if re.search(r"\\[\"']", command):
@@ -883,6 +892,7 @@ def _check_shell_once(command, cwd, roots, damaged):
         if damaged and name not in READ_ONLY_PLAIN:
             refuse(f"refused `{cfg.one_line(part, 300)}` {damage_text(damaged)}: the tool can write its output into a "
                    "folder that file names.", FIX_SETTINGS)
+    return bool(named or cwd_reason)
 
 
 def main():
