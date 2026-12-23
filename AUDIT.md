@@ -1,5 +1,12 @@
 # starfield-agent: audits
 
+## Release review of 0.4.3 (2026-12-22)
+
+- Two reviews ran on v0.4.2..4541b0e, both on Opus: `/code-review high` and `/security-review`. The code review also listed small notes and problems older than the change, and each was judged by the same test. The diff holds fixes of the two guard hooks and the launcher with their tests, the tool versions the skills name, skill text and docs. Only Markdown files changed after 4541b0e.
+- The code review took 6 rounds and found 12 blocking issues (4, 2, 1, 4, 1 and 0), all fixed and retested. Eleven were commands that a guard read wrong: folder changes in functions, conditions and here-documents, quotes and backticks in a here-document, a PowerShell block comment, a guarded folder named right after a `>` or in a list, and a dot in brackets that was refused. The other was wrong text in AGENTS.md. Round 6 was clean on 4541b0e.
+- The security review took 1 round, on 4541b0e, and found no vulnerabilities. It traced the programs the guards and the launcher start, the settings files, the messages, and the reading commands the data guard now allows, and it compared about 8,500 made-up commands with 0.4.2. Four rare ways to call a function that changes folder were missed there that 0.4.2 caught; "Known limits" names them.
+- Not fixed (not blocking): rare command forms the guards don't see or ask about needlessly. README "Known limits" lists the ones a user can meet.
+
 ## Release review of 0.4.2 (2026-12-22)
 
 - Two reviews ran on v0.4.1..222023f, both on Opus: `/code-review high` and `/security-review`. The code review also listed small notes and problems older than the change, and each was judged by the same test. The diff holds guard fixes with tests, the move to Python 3.11, skill text and docs. Only Markdown files changed after 222023f.

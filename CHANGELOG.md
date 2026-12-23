@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.3 (not released yet)
+## 0.4.3 (2026-12-22)
 
 A fix release for the two guard hooks.
 
