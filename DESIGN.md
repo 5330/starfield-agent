@@ -10,7 +10,7 @@ This is the design of `starfield-agent`, a Claude Code plugin and plugin marketp
 
 After two commands, a modder using Claude Code has:
 
-- fourteen skills for the jobs a Starfield mod repeats: set up, start a mod, build it, rebuild someone else's mod, evaluate a mod, write a test plan, review test logs, check a release, handle a game update, check a load order, build a conflict patch, the logging rules, the never-share-game-code rules, and a wrap-up (load-order and conflict-patch added in 0.3.0);
+- fifteen skills for the jobs a Starfield mod repeats: set up, start a mod, build it, rebuild someone else's mod, evaluate a mod, write a test plan, review test logs, check a release, handle a game update, check a load order, build a conflict patch, the logging rules, the never-share-game-code rules, and a wrap-up (load-order and conflict-patch added in 0.3.0);
 - a guard hook that stops the agent from writing into the game's `Data` folder, the saves folder or the game's `Plugins.txt`;
 - a guard hook that stops the agent from committing or releasing Bethesda's files (game plugins and archives, executables, official script sources, decompiler and Ghidra output);
 - the `sf-papyrus-ref` MCP server, so the agent looks Papyrus functions up instead of recalling them.
@@ -48,6 +48,7 @@ starfield-agent/
     wrap-up/SKILL.md
     load-order/SKILL.md
     conflict-patch/SKILL.md
+    make-prop/SKILL.md
   hooks/
     hooks.json             the two PreToolUse guards
     guard_game.py          Data, saves and Plugins.txt guard
@@ -56,10 +57,14 @@ starfield-agent/
   mcp/
     papyrus_ref_launcher.py   starts sf-papyrus-ref, or a help-only stub when it is missing
   .mcp.json                registers the launcher
+  tools/
+    props/                 sfnif.py (static .nif files), export_prop.py (runs in Blender), an example prop
+    plugin/                plugin_records.py: byte-exact edits to one record
   tests/
     test_guard_game.py
     test_guard_game_code.py
     test_launcher.py
+    test_prop_tools.py     the tools folder, with made-up files only
     test_skills.py         frontmatter, descriptions, tool names and versions, private-text scan
   selftest.py              runs everything above plus `claude plugin validate .`
   README.md  AGENTS.md  CHANGELOG.md  LICENSE  NOTES.md  DESIGN.md
@@ -89,6 +94,7 @@ Tool versions below are the GitHub releases looked up on 2026-12-22.
 | `wrap-up` | End of a work session | Updates the project's `NOTES.md` (what changed, why, the next step), commits finished and checked work with a clear message, and says what was committed; never commits saves, game files or build output | git | our wrap-up habit |
 | `load-order` | Checking, sorting or improving a load order (0.3.0) | Asks the setup (MO2, Vortex, none), runs sf-load-order at the right depth, explains the Top 10, offers `sort` and `rules`; never applies a file or edits Plugins.txt | sf-load-order, sf-mod-check | guide chapter P1 |
 | `conflict-patch` | Which mods conflict, who wins, build or check a patch (0.3.0) | Runs `conflict`, `overrides`, `find`, `patch`, `patch check`; proposes winners and asks; never writes into Data or shares the patch | sf-mod-check | guide chapter P3 |
+| `make-prop` | A new 3D object | Models it with a Blender script, renders and fixes it, exports `.nif` and `.mesh` files with a game model's collision, points one record at it; never commits the template | tools/props, tools/plugin, sf-pex-tools 0.5.2, sf-mod-build 0.12.0, Blender, Geometry Bridge | contributed |
 
 Rules that several skills share (they live in `logging-rules`, `new-mod` and `build-mod`, written once and linked):
 

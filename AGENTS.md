@@ -5,7 +5,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 1. What it is and when to use it
 
 1. starfield-agent is a Claude Code plugin (and its own plugin marketplace) for Starfield mod authors.
-2. It adds fourteen skills: `setup`, `new-mod`, `build-mod`, `rebuild-mod`, `evaluate-mod`, `test-plan`, `log-review`, `release-check`, `patch-day`, `load-order`, `conflict-patch`, `logging-rules`, `game-code-rules` and `wrap-up`. They are called as `/starfield-agent:<skill>`, and Claude Code also loads them when a task matches.
+2. It adds fifteen skills: `setup`, `new-mod`, `make-prop`, `build-mod`, `rebuild-mod`, `evaluate-mod`, `test-plan`, `log-review`, `release-check`, `patch-day`, `load-order`, `conflict-patch`, `logging-rules`, `game-code-rules` and `wrap-up`. They are called as `/starfield-agent:<skill>`, and Claude Code also loads them when a task matches.
 3. It adds two PreToolUse hooks (`claude plugin details` counts hook events, so it shows them as `Hooks (1)  PreToolUse`): `guard_game.py` (refuses changes to the game's `Data` folder, `Documents\My Games\Starfield\Data`, the saves folder, `Plugins.txt` and `ContentCatalog.txt`) and `guard_game_code.py` (refuses `git add|stage|commit|push`, `gh release create|upload`, `gh gist create|edit` and `gh repo create --push` that would carry Bethesda's files or code).
 4. It registers one MCP server, `papyrus-ref`, which runs sf-papyrus-ref when it is installed and a help-only stub when it is not.
 5. Use it when the user makes, rebuilds, evaluates, tests or releases Starfield mods with Claude Code. Don't use it for other games.
@@ -32,7 +32,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 4. Prove the install
 
 1. Run `claude plugin list`. The output lists `starfield-agent@starfield-agent` with `Status: ✔ enabled`. (`claude plugin install` also says when the three optional options are not set yet; that is normal.)
-2. List what the plugin adds: `claude plugin details starfield-agent@starfield-agent`. It prints `Skills (14)` with the fourteen names from section 1, `Hooks (1)  PreToolUse` and `MCP servers (1)  papyrus-ref` (exit 0). Without Claude Code, the skills are the folders under `skills/`, one `SKILL.md` each.
+2. List what the plugin adds: `claude plugin details starfield-agent@starfield-agent`. It prints `Skills (15)` with the fifteen names from section 1, `Hooks (1)  PreToolUse` and `MCP servers (1)  papyrus-ref` (exit 0). Without Claude Code, the skills are the folders under `skills/`, one `SKILL.md` each.
 3. In the plugin folder (or a clone), run `python -I selftest.py`. The last line is `RESULT: OK` (exit 0). It ends with `claude plugin validate .`, which reads only the plugin folder, so `CLAUDE_CONFIG_DIR` makes no difference to it. Its `ICON_MISSING` warning concerns only a listing in Anthropic's plugin directory and is not a failure. On a machine without Claude Code on PATH, use `python -I selftest.py --no-claude`.
 
 ## 5. Common tasks
@@ -49,7 +49,8 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 
    Then run `python -I hooks/guard_game.py < input.json`. It prints a `starfield-agent guard: refused ...` line on stderr and exits 2.
 4. Guard more folders (a Vortex staging folder, an MO2 `overwrite` folder): add them to `extra_guarded` in the settings file, or to `SFMOD_EXTRA_GUARDED` separated by `;`.
-5. Turn the plugin off for a while: `/plugin`, then disable starfield-agent.
+5. Make a 3D prop: follow the `make-prop` skill. `tools/props/sfnif.py` (`info`, `check-template`) and `tools/plugin/plugin_records.py` (`list`, `show`, `diff`, `set-model`, `set-master`) run with `python -I`; `tools/props/export_prop.py` runs inside Blender. Exit code 2 means refused or unreadable; `check-template` and `diff` use 1 for "not usable" and "different".
+6. Turn the plugin off for a while: `/plugin`, then disable starfield-agent.
 
 ## 6. Inputs
 

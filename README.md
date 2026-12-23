@@ -1,7 +1,7 @@
 # starfield-agent
 
 starfield-agent is a Claude Code plugin that teaches your AI assistant how to make Starfield mods the careful way.
-It adds fourteen skills (start, build, rebuild, evaluate, test and release a mod, and check a load order or build a conflict patch), two guard hooks that keep the
+It adds fifteen skills (start, build, rebuild, evaluate, test and release a mod, and check a load order or build a conflict patch), two guard hooks that keep the
 assistant out of your game's `Data` and saves folders and keep Bethesda's files out of your commits, and a Papyrus
 lookup server, all built on free public modding tools.
 
@@ -74,6 +74,7 @@ the number skipped differs from one PC to another.
 | `new-mod` | You want to start a new mod. Picks safe names and makes the project folder, git, notes and a builder. |
 | `build-mod` | You want a test zip. Compiles Papyrus (optimize, never release), writes the plugin, packs and checks it. |
 | `rebuild-mod` | You want to fix or remake another author's mod. Permission first, then proper code and credit. |
+| `make-prop` | You want a new 3D object in your mod. Models it with a Blender script, exports it and points your record at it, without the Creation Kit. |
 | `evaluate-mod` | You want to know what a mod does, or what changed in an update, and whether it touches your mods. |
 | `test-plan` | Before a test session. Writes a plan for a new character with log checks. |
 | `log-review` | After a test session. Reads the logs and drafts a result per mod. |
@@ -125,7 +126,7 @@ claude plugin marketplace add taosecurity/starfield-agent
 claude plugin install starfield-agent@starfield-agent
 ```
 
-To see what it added, run `claude plugin details starfield-agent@starfield-agent` (it lists the fourteen skills,
+To see what it added, run `claude plugin details starfield-agent@starfield-agent` (it lists the fifteen skills,
 the hooks and the MCP server). Restart Claude Code, then run `/starfield-agent:setup`. If Python is missing, the guard hooks refuse every call they
 cover, on purpose, so install Python first.
 
@@ -144,6 +145,10 @@ ones are missing and how to get each one. Versions are the ones the skills were 
 - [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.9.1: checks mods after a game update.
 - [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.6.3: gather and read test logs.
 - [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.5 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.7.2: check saves after a test.
+
+For `make-prop` you also need [Blender](https://www.blender.org) and
+[Starfield Geometry Bridge](https://github.com/SesamePaste233/StarfieldMeshConverter) 1.5.3. Its scripts come with this
+plugin, in `tools/`.
 
 ## Words used here
 

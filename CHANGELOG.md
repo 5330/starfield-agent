@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### What's new
+
+- A `make-prop` skill: make a new static 3D object with a Blender script and put it in a mod without the Creation Kit. Its tools are in `tools/props` (read and write `.nif` files, export from Blender, an example prop) and `tools/plugin` (`plugin_records.py`: point one record at a model and leave every other byte alone). They need no Python packages, never change their input and refuse to write into a guarded folder.
+- The README says what a first build needs beyond Python, and that newer tool versions are fine.
+
 ## 0.4.4 (2026-12-23)
 
 A fix release for the data guard. The first fix concerns you if you name a folder in a setting: `game_dir`, `saves_dir` or `extra_guarded` (a Vortex staging folder, for example). The second and third fixes, about `Plugins.txt` and scripts, concern everyone. Update the plugin; there is nothing to rebuild.

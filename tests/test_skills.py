@@ -15,11 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 
-# All fourteen skills (twelve from DESIGN.md section 3, plus load-order and conflict-patch); every one is required.
+# All fifteen skills (twelve from DESIGN.md section 3, plus load-order, conflict-patch and make-prop); every one is required.
 ALL_SKILLS = [
     "setup", "new-mod", "build-mod", "rebuild-mod", "evaluate-mod", "test-plan",
     "log-review", "release-check", "patch-day", "logging-rules", "game-code-rules", "wrap-up",
-    "load-order", "conflict-patch",
+    "load-order", "conflict-patch", "make-prop",
 ]
 
 # Commands each new skill must name (0.3.0).
@@ -28,6 +28,7 @@ NEW_SKILL_COMMANDS = {
                    "rules propose", "rules accept", "HOW-TO-APPLY.txt"],
     "conflict-patch": ["sf-mod-check conflict", "overrides", "find", "patch --only", "--pick",
                        "patch check", "RESULT:", "Not built"],
+    "make-prop": ["ba2_extract.py", "check-template", "export_prop.py", "model_render.py", "set-model", "diff"],
 }
 # Commands that older skills gained in 0.4.0 (sf-mod-check 0.32.0).
 ADDED_COMMANDS = {
@@ -105,7 +106,7 @@ class SkillFiles(unittest.TestCase):
             self.assertRegex(text, r"(?m)^## Never\s*$", f"skills/{name}/SKILL.md has no Never section")
 
     def test_added_commands(self):
-        self.assertEqual(len(ALL_SKILLS), 14)
+        self.assertEqual(len(ALL_SKILLS), 15)
         for name, words in ADDED_COMMANDS.items():
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             for word in words:
