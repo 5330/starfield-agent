@@ -20,6 +20,7 @@ A fix release for the data guard. It concerns you if you name a folder in a sett
   - `~/...`
   - `$HOME/...`, `$USERPROFILE/...` or `%USERPROFILE%\...` on Windows, when the variable stands in single quotes or after an apostrophe (`git commit -m "Fix the mod's name" && DEST="$HOME/..." ./install.sh`)
   - the name of a link, when the setting names the link and not the folder it leads to
+  - any form, when the folder's path has an apostrophe in it (`D:\Bob's Mods`)
 
   The folder as a word of its own (`cp a.esp /d/Vortex/mods`) was refused before too. Every version tried has the fault: 0.1.0, 0.2.2, 0.3.0 and 0.4.0 to 0.4.3 (0.2.0 and 0.2.1 weren't run). If an assistant ran such a command on a folder that your settings name, look at what changed there.
 - PowerShell's short names `select`, `where`, `measure`, `ft` and `fl` are let through on a guarded folder like their full names (`dir <folder> | select -First 5`).

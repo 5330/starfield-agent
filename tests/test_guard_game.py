@@ -1602,6 +1602,23 @@ class Release044SettingFolders(GuardCase):
                 with self.subTest(command):
                     self.allowed("Bash", self.bash(command))
 
+    def test_folder_with_an_apostrophe_in_a_longer_word_refused(self):
+        """The search drops the quotes from the command's text, so it must drop them from the folder's name too."""
+        calls = [("Bash", 'cp a "{p}"'), ("Bash", 'DEST="{p}" ./x.sh'), ("Bash", '7z x a.7z -o"{p}/New"'),
+                 ("PowerShell", '$d = "{p}"; Copy-Item a $d')]
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Bob's Mods"
+        for folder in ("D:/Bob's Mods", "/d/Bob's Mods"):
+            self.all_refused(folder, calls)
+        for command in ('DEST="/d/Bob\'s Other Mods" ./x.sh', 'DEST="/d/Bob" ./x.sh', 'ls "/d/Bob\'s Mods" | head'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+        home = os.path.join(self.tmp.name, "O'Brien")
+        self.env.update(HOME=home, USERPROFILE=home)
+        self.env["SFMOD_EXTRA_GUARDED"] = os.path.join(home, "Vortex", "mods")
+        for folder in (home.replace("\\", "/") + "/Vortex/mods", "$HOME/Vortex/mods", "~/Vortex/mods"):
+            self.all_refused(folder, calls[1:3])
+        self.allowed("Bash", self.bash('DEST="$HOME/Vortex/other" ./x.sh'))
+
     def test_link_that_the_setting_names_in_a_longer_word_refused(self):
         # the link is made up through realpath, because Windows may not follow one made in Temp (WinError 448)
         cfg = self.cfg()

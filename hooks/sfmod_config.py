@@ -380,6 +380,7 @@ def text_names_root(flat, root):
     """True when a command's text holds a folder that a setting guards. `flat` is the text in lower case, with single
     forward slashes and no quotes. The root is stored as d:/... or //server/share/..., but Git Bash writes /d/..., WSL
     writes /mnt/d/..., flat has one slash where a network path has two, and ~ is filled in only at a text's start."""
+    root = root.replace("'", "")
     if root in flat:
         return True
     ways = []
@@ -387,7 +388,7 @@ def text_names_root(flat, root):
         ways.append("(?:/mnt)?/" + root[0] + (re.escape(root[2:]) + _END if root[2:] else "/"))
     elif root.startswith("//"):
         ways.append(re.escape(root[1:]) + _END)
-    for home in {h.rstrip("/") for h in norm_forms("~")}:
+    for home in {h.rstrip("/").replace("'", "") for h in norm_forms("~")}:
         if root.startswith(home + "/"):
             ways.append("~" + re.escape(root[len(home):]) + _END)
     return any(re.search(PATH_STARTS + way, flat) for way in ways)
