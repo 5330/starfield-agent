@@ -807,24 +807,22 @@ def check_file_tool(tool_input, cwd, roots, damaged):
 # Bash writes it "\$(\$env:LOCALAPPDATA)" in a double-quoted command for PowerShell. Only these two variables, because
 # Bash's $($CMD) runs what CMD holds.
 PS_BRACKETS = re.compile(r"\$\(\s*\\?\$(env:\w+|HOME)\s*\)", re.I)
-# The two ways PowerShell puts a path together from parts that stand in the text, with or without brackets around them:
-# Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt' and $env:LOCALAPPDATA + '\Starfield\Plugins.txt'.
+# The two ways PowerShell puts a path together from two parts that stand in the text, with or without brackets around them:
+# Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt' and $env:LOCALAPPDATA + '\Starfield\Plugins.txt'. The brackets of a
+# .Method(a + b) call are the call's own and stay.
 QUOTED = r"\\?\"[^\"]*\"|'[^']*'"
-JOIN_PART = QUOTED + r"|(?:\\?\$\{[^{}]+\}|[^\s\"'`(){}|;,&<>-])[^\s\"'`(){}|;,&<>]*"
-PLUS_PART = QUOTED + r"|\\?\$(?:\{[^{}]+\}|[\w:]+)"
-PS_JOINED = re.compile(rf"(?P<open>\$?\(\s*)?(?:\bJoin-Path(?P<join>(?:[ \t]+(?:-(?:Path|ChildPath)[ \t]+)?(?:{JOIN_PART})){{2,}}+)|"
-                       rf"(?P<plus>(?:{PLUS_PART})(?:\s*\+\s*(?:{PLUS_PART}))++))(?(open)\s*\))", re.I)
+JOIN_PART = rf"[ \t]++(?:-(?:Path|ChildPath)[ \t]++)?({QUOTED}|(?:\\?\$\{{[^{{}}]+\}}|[^\s\"'`(){{}}|;,&<>-])[^\s\"'`(){{}}|;,&<>]*+)"
+PLUS_PART = rf"({QUOTED}|\\?\$(?:\{{[^{{}}]+\}}|[\w:]++))"
+PS_JOINED = re.compile(rf"(?P<open>(?:\$|(?<!\w))\(\s*)?(?:\bJoin-Path{JOIN_PART}{JOIN_PART}(?!{JOIN_PART}|[ \t]+-)|"
+                       rf"{PLUS_PART}\s*\+\s*{PLUS_PART})(?(open)\s*\))", re.I)
 
 
 def join_paths(text):
     """The text with each path that PowerShell puts together (PS_JOINED) written as one quoted word, from the inside
     out: a part can be such a path itself, in brackets."""
     def one_word(m):
-        if m["join"]:
-            path = "\\".join(re.findall(rf"\s({JOIN_PART})", m["join"]))
-        else:
-            path = "".join(re.findall(PLUS_PART, m["plus"]))
-        return '"' + re.sub("[\"']", "", path) + '"'
+        _, a, b, _, c, d = m.groups()
+        return '"' + re.sub("[\"']", "", f"{a}\\{b}" if a else c + d).rstrip("\\/") + '"'
 
     while (joined := PS_JOINED.sub(one_word, text)) != text:   # each round leaves fewer parts, so it ends
         text = joined
@@ -834,11 +832,13 @@ def join_paths(text):
 def check_shell(command, cwd, roots, tool, damaged):
     """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
     PowerShell's curly quotes are straightened for both: they are quotes there, never plain text.
-    When neither names a guarded place, look for one that PowerShell puts together from parts (join_paths). When one
-    does, only a command that reads gets this far, whatever else it names."""
+    When neither names a guarded place, look for one that PowerShell puts together from parts (join_paths), but not in
+    a Bash command that doesn't start PowerShell: 'a' + 'b' is another language's text there. When one does, only a
+    command that reads gets this far, whatever else it names."""
     command = PS_BRACKETS.sub(r"${\1}", ps_quotes(command, tool))
     texts = list(dict.fromkeys((command, shell_view(command, tool))))
-    if not any([_check_shell_once(text, cwd, roots, damaged) for text in texts]):   # a list, so both are checked
+    named = any([_check_shell_once(text, cwd, roots, damaged) for text in texts])   # a list, so both are checked
+    if not named and (tool == "PowerShell" or re.search(r"\b(?:powershell|pwsh)\b", command, re.I)):
         for text in dict.fromkeys(map(join_paths, texts)):
             if text not in texts:
                 _check_shell_once(text, cwd, roots, damaged)
