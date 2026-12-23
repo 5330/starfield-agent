@@ -378,16 +378,18 @@ PATH_STARTS = r"(?:^|[^\w.~)}*\]/-]|(?<![\w.-])-\w+)"
 def text_names_root(flat, root):
     """True when a command's text holds a folder that a setting guards. `flat` is the text in lower case, with single
     forward slashes and no quotes. The root is stored as d:/... or //server/share/..., but Git Bash writes /d/..., WSL
-    writes /mnt/d/..., and flat has one slash where a network path has two."""
+    writes /mnt/d/..., flat has one slash where a network path has two, and ~ is filled in only at a text's start."""
     if root in flat:
         return True
+    ways = []
     if re.match(r"[a-z]:", root):   # a whole drive (d:) needs its slash: cmd /d is an option
-        path = "(?:/mnt)?/" + root[0] + (re.escape(root[2:]) + _END if root[2:] else "/")
+        ways.append("(?:/mnt)?/" + root[0] + (re.escape(root[2:]) + _END if root[2:] else "/"))
     elif root.startswith("//"):
-        path = re.escape(root[1:]) + _END
-    else:
-        return False
-    return re.search(PATH_STARTS + path, flat) is not None
+        ways.append(re.escape(root[1:]) + _END)
+    for home in {h.rstrip("/") for h in norm_forms("~")}:
+        if root.startswith(home + "/"):
+            ways.append("~" + re.escape(root[len(home):]) + _END)
+    return any(re.search(PATH_STARTS + way, flat) for way in ways)
 
 
 def norm_forms(path, cwd=None):

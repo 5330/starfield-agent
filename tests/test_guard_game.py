@@ -1575,6 +1575,18 @@ class Release044SettingFolders(GuardCase):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
 
+    def test_home_folder_in_a_longer_word_refused(self):
+        home = os.path.join(self.tmp.name, "home")
+        self.env.update(HOME=home, USERPROFILE=home)
+        self.env["SFMOD_EXTRA_GUARDED"] = os.path.join(home, "AppData", "Roaming", "Vortex", "mods")
+        self.all_refused("~/AppData/Roaming/Vortex/mods")
+        self.all_refused("~\\AppData\\Roaming\\Vortex\\mods", [("PowerShell", "$d = '{p}'; Copy-Item a $d")])
+        for command in ("DEST=~/AppData/Roaming/Vortex/mods-old ./x.sh", "DEST=~/AppData/Roaming/Vortex ./x.sh",
+                        "DEST=copy/~/AppData/Roaming/Vortex/mods ./x.sh", "bash -c 'cp a ~/Mods'",
+                        "ls ~/AppData/Roaming/Vortex/mods | head"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
     def test_beside_a_setting_folder_allowed(self):
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
         for command in ('DEST="/d/Vortex/mods-old" ./install.sh', 'DEST="/d/Vortex/mods2" ./install.sh',
