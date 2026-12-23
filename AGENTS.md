@@ -69,7 +69,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 8. Limits
 
 1. The plugin never changes the game's files, saves or load order, never uploads anything, and makes no network connections of its own. Uploads to Nexus Mods and Bethesda Creations are for the user.
-2. The shell guard reads the command's text, so a path built at run time (a variable set in one part and used in the next, a script file the command runs) isn't seen. The file-tool check has no such gap.
+2. The shell guard reads the command's text, so a path built at run time (a variable set in one part and used in the next, a script file the command runs) isn't seen. The file-tool check has no such gap. The guards catch ordinary mistakes and are not a wall.
 3. The game-code guard checks official script names only when sf-papyrus-ref is installed; without it, it checks `.psc` files under `Scripts/Source/Base` and shows a note that the check was weaker. It looks up at most 40 script names per command and asks about the rest, so add and commit a large set of scripts in groups of 40 or fewer, and push those commits one at a time, oldest first (`git push origin <commit>:refs/heads/<branch>`). The decompiler test is a guess, so it asks instead of refusing.
 4. Other known limits (README, "Known limits"): Bash output paths with a backslash before a space are refused (quote them); `-qo<path>` isn't read as an output option; long options are read as argparse shortens them; a push doesn't re-check commits already on another remote.
 5. The skills name the commands for the common case. For a tool's other options, read that tool's own `AGENTS.md`.

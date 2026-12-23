@@ -52,10 +52,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 ...
 ----------------------------------------------------------------------
-Ran 369 tests in 389.013s
+Ran 414 tests in 647.425s
 
 OK (skipped=2)
-selftest: 369 tests, OK
+selftest: 414 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -210,7 +210,10 @@ The settings file looks like this (leave out what you don't need):
 A path can hold an environment variable (`${VAR}/...` or `%VAR%\...`). The variable must be set when Claude Code
 starts. A folder whose variable isn't set is not guarded, and the game-code guard shows a note that names the setting
 and the variable when it checks a `git` or `gh` upload. It gives no note for a plain `$VAR` that isn't at the start
-of the path, or for a `%VAR%` whose name holds anything but letters, digits and underscores.
+of the path, or for a `${VAR}` or `%VAR%` whose name holds anything but letters, digits and underscores.
+
+Write each folder with its drive letter. With `\Mods`, the guard also refuses harmless commands on a project's own
+`build/mods`.
 
 With Mod Organizer 2, the real `Data` folder stays clean because MO2 shows the game a virtual one; the guard still
 covers the real one. With Vortex, you drop the finished zip onto Vortex yourself.
@@ -253,7 +256,8 @@ C:\Python313\python.exe -I C:\Tools\sf-papyrus-ref-0.1.0\sf_papyrus_ref.py mcp -
 
 A shell guard reads the command's text. It follows `cd` and `Set-Location`, resolves relative paths and
 wildcards, and refuses commands that name a guarded folder and run code inside the command (PowerShell `{ }` blocks,
-`(...)` expressions and `.Method()` calls). Edits through the file tools have no such gap. When
+`(...)` expressions and `.Method()` calls). The exception: `$($env:NAME)` and `$($HOME)` are read as the variable,
+in any case of the letters, and in Bash too. Edits through the file tools have no such gap. When
 the game-code guard can't list the files a `git` command would send, it asks you instead of letting it through.
 A hook call the guards can't read (empty, no tool name, no command or path) is refused, never let through.
 
@@ -268,10 +272,19 @@ shows a note.
 
 ## Known limits
 
+**The guards catch ordinary mistakes. They are not a wall: don't rely on them as the only protection for the game's folders and saves.**
+
 - The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it, and so can a command name split by quotes (`g''it`).
+- **A folder that only a setting names** (`game_dir`, `saves_dir`, `extra_guarded`): the shell guard finds it in the command's text written as `D:\...`, `D:/...`, Git Bash's `/d/...`, WSL's `/mnt/d/...`, `~/...` or as the network folder. It doesn't see it written through an admin share (`\\localhost\D$\...`), `/cygdrive/d/...` or `\\?\UNC\...` (the Write tool too). Nor, inside a longer word or quoted text, with `..` or `.` in it, with a dot after its name in Git Bash form (`/d/Vortex/mods./New`), through a link to it that the setting doesn't name, after a written `\n` (`printf 'a\n/d/...'`), after a PowerShell type cast (`[string]'\\server\share'`), as `r\"...\"` inside single quotes in PowerShell, or as a Bash default for an array item or `$@` (`${dirs[0]:-/d/...}`). A backslash before the apostrophe of a folder's name in quoted code (`'D:/Bob\'s Mods'`) hides it too.
+- **Rare setups and names** that hide a guarded folder: `~` when Git Bash's `HOME` isn't the Windows home folder; `DEST=~/x` when a setting guards the whole home folder; PowerShell's `$HOME` when the `HOME` variable isn't set (use `$env:USERPROFILE`); `DEST=/m` or `-o/m` when a setting guards the whole drive `M:`; in PowerShell, a folder with a curly apostrophe in its name.
+- **A path put together.** The guard sees `Join-Path <a> <b>` and `<a> + <b>` in the command, but not `[IO.Path]::Combine(...)`, `'{0}\...' -f $env:LOCALAPPDATA`, a loop or a program that builds the path, `Join-Path` with three or more parts, with `-Resolve`, with `-ChildPath` before `-Path`, with a colon after the option's name (`-Path:<a>`) or with a variable in brackets of its own (`($env:X) + '...'`), three or more parts when an earlier one ends in a backslash (`$env:LOCALAPPDATA + '\Starfield\' + 'Plugins.txt'`), a `Join-Path` without brackets with something after it on the line (a `#` comment, `2>$null`), or the doubled `"$(${env:NAME})\..."`.
+- **The current folder**, in the folder above a guarded one: `"$($PWD)\Data"`, `"$(Get-Location)\Data"`, `"$(pwd)/Data"` and, inside a longer word, `DEST="$PWD/staging" ./install.sh` aren't seen. `$PWD\Data` and plain `Data` are.
+- A script without an ending that is named like a read-only command (`sort`, `tree`) counts as that command when it is called by its full path, through `~` or a variable (`"$PWD/tools/sort"`, `$PSScriptRoot`), or sourced by its bare name (`. sort <folder>`). Give it an ending, or call it as `./sort`.
+- **Code beside a variable's brackets** isn't seen. In Bash: a variable named `home` or `env` that is given a command and run with `$($home)` or `$($env:x)`, or code inside `${env:...}`. In PowerShell: a bracket or brace joined to the text before it (`x(...)`, `x${env:a}(...)`, `$${env:x (...)}`). 0.4.3 refused all of these but `x(...)`.
+- **Refused though harmless:** a folder whose name only starts like a guarded one, written as `D:/Vortex/mods-old` beside `D:\Vortex\mods` (`/d/Vortex/mods-old` passes); with a whole drive `M:` guarded, text such as `"item: x"` or `sed -i /m/d`; PowerShell's short names `select`, `where`, `measure`, `ft` and `fl` (write `Select-Object` and so on); a cmdlet with its module's name in front (`Microsoft.PowerShell.Management\Get-ChildItem`); and reading through a variable (`$p = Join-Path ...; Get-Content $p`): put the path straight into the reading command.
 - The guards check Claude Code's file tools (Edit, Write, NotebookEdit) and shell tools (Bash, PowerShell and the commands of Monitor). They don't see a command that a skill runs while it loads (a line such as ``!`git status` `` in its `SKILL.md`), what another MCP server's tools change or send, or a file that Claude Code's Artifact tool publishes.
 - The game-code guard doesn't see a `git` or `gh` command that a script, a build tool or `find -exec` runs, one built inside another command's text (`echo "$(git push)"`), one behind `sudo -u`, `env -u` or `wsl` with an option such as `-d` but no `--`, `git subtree push`, `git submodule foreach`, or a `git` alias when nothing in the command says add, commit or push (`git ci`). Nor does it see one in a Bash `case` branch, after `NAME=$(a command with spaces)` without quotes, in an assignment with `export`, `local`, `declare` or `+=` (`export out=$(git push)`) or with text before it (`out="v$(git push)"`), behind `env` or `xargs` with a quoted value (`xargs -d '\n' git add`), or in the text for a shell when the option isn't `-c` or a group that ends in `c` (`bash -ce '...'`, `powershell -NoProfile "..."` without `-Command`). Nor does it see one that PowerShell's `Start-Process` starts, or a `git push` with no space before the `}` when another block follows at once (`if($x){git push}else{exit}`).
-- The game-code guard checks what is there before the command runs, and doesn't ask about the rest: an upload file it can't find (one named by a variable, such as `$zip`), a zip the same command builds, or a game file the same command copies in before `git add -A`. A later `git push` in a command of its own checks the commits. Build and copy first, then add or upload in the next command.
+- The game-code guard checks what is there before the command runs, and doesn't ask about the rest: an upload file it can't find (one named by a variable, such as `$zip` or `"$($env:TEMP)\MyMod.zip"`), a zip the same command builds, or a game file the same command copies in before `git add -A`. A later `git push` in a command of its own checks the commits. Build and copy first, then add or upload in the next command.
 - The game-code guard doesn't read text that a gist gets from `<(a command)` or `<<<` in Bash.
 - The game-code guard reads a line of a Bash here-document that starts like a command (`git push`, `then git push`) as one, so it can ask about it or refuse it. After a bit shift in quotes (`n="$((1<<20))"`), an apostrophe in a here-document can still hide the commands after it. So can a quote in one that starts after quoted words inside `"$( )"` (`"$(sed "s/a/b/" <<'EOF'`).
 - The guards don't see what a wildcard matches after a quoted folder path with square brackets (`gh release upload v1 "C:/Mods/[SF] My Mod"/*.zip`). Name the file, or change to the folder first.

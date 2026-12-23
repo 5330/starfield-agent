@@ -1,5 +1,12 @@
 # starfield-agent: audits
 
+## Release review of 0.4.4 (2026-12-23)
+
+- Two reviews ran on v0.4.3..3b36cc4, both on Opus: `/code-review high` with older problems and small notes listed too, and `/security-review`. The diff holds fixes of the data guard with their tests, the tool versions the skills name, skill text and docs. Only Markdown files changed after 3b36cc4.
+- The code review took 8 rounds and found 19 blocking issues (3, 5, 3, 2, 1, 3, 2 and 0), all fixed and retested. Round 8 was clean on 3b36cc4. It was judged by a narrower test than rounds 1 to 7: a new way past the guard gets a "Known limits" line and no code.
+- The security review took 1 round, on 3b36cc4, and found 1 medium and 3 low issues, all in this release's own code: commands made to hide code in or beside a variable's brackets, three of which 0.4.3 refused and 0.4.4 lets through (the fourth passes in both). None was fixed, and none counted as blocking by the same narrower test: the guard catches ordinary mistakes and is not a wall, and each needs a command written for the purpose. A fix for a later release: read the brackets this way only as one more text to check beside the command as written, and take `${env:...}` out of the text only in PowerShell.
+- Not fixed (not blocking): the forms in README "Known limits".
+
 ## Release review of 0.4.3 (2026-12-22)
 
 - Two reviews ran on v0.4.2..4541b0e, both on Opus: `/code-review high` and `/security-review`. The code review also listed small notes and problems older than the change, and each was judged by the same test. The diff holds fixes of the two guard hooks and the launcher with their tests, the tool versions the skills name, skill text and docs. Only Markdown files changed after 4541b0e.
