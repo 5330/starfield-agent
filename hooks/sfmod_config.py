@@ -370,6 +370,26 @@ def guarded_reason(normalized, roots):
     return None
 
 
+# What may stand right before a path in a command's text: anything that can't be a part of the same path (x="/d/..",
+# host:/d/..), or a short option with the path attached (-o/d/..).
+PATH_STARTS = r"(?:^|[^\w.~)}*\]/-]|(?<![\w.-])-\w+)"
+
+
+def text_names_root(flat, root):
+    """True when a command's text holds a folder that a setting guards. `flat` is the text in lower case, with single
+    forward slashes and no quotes. The root is stored as d:/... or //server/share/..., but Git Bash writes /d/..., WSL
+    writes /mnt/d/..., and flat has one slash where a network path has two."""
+    if root in flat:
+        return True
+    if re.match(r"[a-z]:", root):   # a whole drive (d:) needs its slash: cmd /d is an option
+        path = "(?:/mnt)?/" + root[0] + (re.escape(root[2:]) + _END if root[2:] else "/")
+    elif root.startswith("//"):
+        path = re.escape(root[1:]) + _END
+    else:
+        return False
+    return re.search(PATH_STARTS + path, flat) is not None
+
+
 def norm_forms(path, cwd=None):
     """A path's two normalized forms: links and short names resolved, and as written. A guard checks both: the
     resolved form catches a link into a guarded folder, the written form a guarded shape whose folder is a link

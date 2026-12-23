@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -1507,6 +1508,91 @@ class Release043ReadingCommands(GuardCase):
                         f'python -I model_render.py meshes\\made.nif "{STEAM_DATA}\\made.png"'):
             with self.subTest(command):
                 self.refused("Bash", self.bash(command))
+
+
+class Release044SettingFolders(GuardCase):
+    """0.4.4: a folder that only a setting guards was missed inside a longer word or quoted text when the text named it
+    as Git Bash (/d/...), WSL (/mnt/d/...) or a network path does, with ~, or by a link that the setting names."""
+
+    # Where a command can name the folder {p} and write there: a plain argument, and longer words and quoted text.
+    WRITES = [("Bash", c) for c in (
+        'cp a "{p}"', 'D="{p}"; cp a "$D/"', "D={p}; cp a $D/", 'DEST="{p}" ./install.sh', 'make install DESTDIR="{p}"',
+        'export D="{p}" && cp a "$D"', 'D="{p}" && mkdir -p "$D/New"', '7z x a.7z -o"{p}/New"', '7z x a.7z "-o{p}/New"',
+        'tar xf a.tar -C"{p}"', 'cp a >"{p}/a"', "echo x 2>>{p}/a", "bash -c 'rm -rf \"{p}/New\"'", 'bash -c "rm -rf {p}"',
+        'bash <<\'EOF\'\nrm -rf "{p}"\nEOF', "python -c \"import shutil; shutil.rmtree('{p}')\"",
+        'PATHS="/tmp:{p}"; rm -rf ${PATHS#*:}', 'for d in x "{p}"; do rm -rf "$d"; done', 'x=("{p}"); rm -rf "${x[0]}"',
+        'cat l | xargs -I{} cp {} "{p}"', "a={p},b", "echo $(rm -rf {p})", 'rm -rf "{p}"/New')]
+    WRITES += [("PowerShell", c) for c in (
+        'Copy-Item a "{p}"', "$d = '{p}'; Copy-Item a $d", '7z x a.7z "-o{p}"', "'x' >\"{p}/a\"", "bash -c \"rm -rf '{p}'\"",
+        "[IO.File]::WriteAllText('{p}/a','x')", "Copy-Item a @('{p}')", "$h=@{Destination='{p}'}; Copy-Item a @h")]
+    READS = [("Bash", c) for c in ('ls "{p}"', 'ls "{p}" | head', 'grep -r x --include="*.txt" {p}', 'echo "see {p}"',
+                                   'D="{p}"; ls "$D"', 'git commit -m "Moved to {p}"')]
+    READS += [("PowerShell", c) for c in ('dir "{p}"', "gci '{p}' | sort")]
+
+    def codes(self, calls, folder):
+        """The guard's exit code for each (tool, command) with the folder filled in, a few calls at a time."""
+        with ThreadPoolExecutor(4) as pool:
+            return list(pool.map(lambda c: self.run_guard(c[0], self.bash(c[1].replace("{p}", folder)))[0], calls))
+
+    def all_refused(self, folder, calls=None):
+        calls = calls or self.WRITES
+        passed = [call for call, code in zip(calls, self.codes(calls, folder)) if code != 2]
+        self.assertEqual(passed, [], f"these writes into {folder} passed")
+
+    def cfg(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import sfmod_config
+        return sfmod_config
+
+    def test_git_bash_form_in_a_longer_word_refused(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.all_refused("/d/Vortex/mods")
+        self.all_refused("/D/VORTEX/Mods", self.WRITES[1:4])
+        self.env["SFMOD_SAVES_DIR"] = r"D:\MySaves"
+        self.all_refused("/d/MySaves", self.WRITES[3:8])
+        self.env["SFMOD_GAME_DIR"] = r"D:\MyGame"
+        self.all_refused("/d/MyGame/Data", self.WRITES[3:8])
+
+    def test_wsl_form_in_a_longer_word_refused(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.all_refused("/mnt/d/Vortex/mods")
+
+    def test_network_folder_in_a_longer_word_refused(self):
+        # Windows looks a network name up, which can take seconds, so only two runs of the guard itself
+        self.env["SFMOD_EXTRA_GUARDED"] = r"\\nas01\mods\staging"
+        self.all_refused("//nas01/mods/staging", [("Bash", 'DEST="{p}" ./x.sh')])
+        self.all_refused(r"\\nas01\mods\staging", [("PowerShell", "$d = '{p}'; Copy-Item a $d")])
+        names = self.cfg().text_names_root
+        for text in ("dest=/nas01/mods/staging", "7z x a.7z -o/nas01/mods/staging/new", "file:/nas01/mods/staging x"):
+            self.assertTrue(names(text, "//nas01/mods/staging"), text)
+        for text in ("dest=copy/nas01/mods/staging", "dest=/nas01/mods/staging2", "dest=/nas01/mods/other"):
+            self.assertFalse(names(text, "//nas01/mods/staging"), text)
+
+    def test_whole_drive_in_a_longer_word_refused(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"
+        self.all_refused("/m/new", [("Bash", 'D="{p}"; cp a "$D"'), ("Bash", "7z x a.7z -o{p}")])
+        for command in ("sed 's/m/n/' a.txt", "DEST=/n/new ./x.sh", "DEST=build/m/new ./x.sh", "make -j4 /media/new"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
+    def test_beside_a_setting_folder_allowed(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        for command in ('DEST="/d/Vortex/mods-old" ./install.sh', 'DEST="/d/Vortex/mods2" ./install.sh',
+                        '7z x a.7z -o"/d/Vortex/mods.bak"', 'DEST="/d/Vortex" ./clean.sh', "rm -rf /d/Vortex/mods-old",
+                        "DEST=backup/d/vortex/mods ./install.sh", "DEST=./d/Vortex/mods ./x.sh",
+                        'DEST="$PWD/d/vortex/mods" ./x.sh', "DEST=/e/copy/d/vortex/mods ./x.sh", "DEST=~/d/vortex/mods ./x.sh",
+                        "curl https://example.invalid/d/vortex/mods -O", 'ls "/d/Vortex/mods" | head',
+                        'DEST="/mnt/d/Vortex/mods-old" ./x.sh', 'DEST="/e/Vortex/mods" ./x.sh'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
+    def test_same_answer_as_the_windows_form(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        calls = self.READS + self.WRITES[::4]
+        windows = self.codes(calls, "D:/Vortex/mods")
+        self.assertIn(0, windows)
+        for folder in ("/d/Vortex/mods", "/mnt/d/Vortex/mods"):
+            self.assertEqual(list(zip(calls, self.codes(calls, folder))), list(zip(calls, windows)), folder)
 
 
 if __name__ == "__main__":

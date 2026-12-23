@@ -732,7 +732,7 @@ def word_reasons(word, here, roots):
 def named_guarded_paths(command, cwd, roots):
     """Every guarded place the command names, found two ways: each word normalized against the part's working
     folder (folds '..', env vars, Git Bash drives, wildcards), as written and without a redirection or closing
-    bracket right after it, and the whole command scanned for the guarded shapes."""
+    bracket right after it, and the whole command scanned for the guarded shapes and the settings' folders."""
     found, checked = [], set()   # a long text repeats its words: each is looked up on disk once per folder
     folders = {}
     for part, here in parts_with_cwd(command, cwd):
@@ -765,7 +765,7 @@ def named_guarded_paths(command, cwd, roots):
         if rx.search(flat):
             found.append(label)
     for label, root in roots:
-        if root and root in flat:
+        if root and cfg.text_names_root(flat, root):
             found.append(label)
     return sorted(set(found))
 
