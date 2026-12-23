@@ -26,7 +26,6 @@ Standard library only.
 """
 
 import json
-import ntpath
 import os
 import posixpath
 import re
@@ -252,6 +251,9 @@ def log(event, detail):
 
 _PS_ENV = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.I)
 _BRACED_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+# On Windows, instead of ntpath.expandvars: that leaves out text between two single quotes and all text after a lone %
+# (date +%F), but the shell that runs the command fills the variables in there too.
+_WINDOWS_ENV = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)|%([\w()]+)%")
 _PWD = re.compile(r"\$PWD(?!\w)|\$\{PWD\}", re.I)
 # What expand leaves of a variable that isn't set. A plain $NAME counts only at the start: C:\$Recycle.Bin is a folder.
 _UNFILLED = re.compile(r"\$\{\w+\}|%\w+%|\$env:\w+|^\$\w+", re.I)
@@ -264,7 +266,10 @@ def expand(text, here=None):
         text = _PWD.sub(lambda m: here, text)
     text = _PS_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
     text = _BRACED_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)
-    text = ntpath.expandvars(text) if os.name == "nt" else posixpath.expandvars(text)
+    if os.name == "nt":
+        text = _WINDOWS_ENV.sub(lambda m: os.environ.get(m.group(1) or m.group(2), m.group(0)), text)
+    else:
+        text = posixpath.expandvars(text)
     if text.startswith("~"):
         text = os.path.expanduser(text)
     return text

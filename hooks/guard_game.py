@@ -760,9 +760,7 @@ def named_guarded_paths(command, cwd, roots):
                     for name in joined if joined != [piece] else []:
                         n = cfg.norm_path(name, folders[here], resolve=False)
                         found.extend(filter(None, [cfg.guarded_reason(n, roots)]))
-    # the quotes go first: Windows' expandvars leaves a variable alone between two single quotes. A variable's value may
-    # hold an apostrophe too (a user's folder named O'Brien).
-    flat = cfg.expand(command.replace("\"", "").replace("'", "")).replace("'", "").replace("\\ ", " ").replace("\\", "/")
+    flat = cfg.expand(command).replace("\\ ", " ").replace("\\", "/").replace("\"", "").replace("'", "")
     flat = re.sub(r"/+", "/", flat).lower()
     for label, rx in cfg.GUARDED_SHAPES:
         if rx.search(flat):

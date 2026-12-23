@@ -18,7 +18,7 @@ A fix release for the data guard. It concerns you if you name a folder in a sett
   - Git Bash's `/d/...` or WSL's `/mnt/d/...`
   - a network folder (`\\server\share\...`), in every form
   - `~/...`
-  - `$HOME/...`, `$USERPROFILE/...` or `%USERPROFILE%\...` on Windows, when the variable stands in single quotes or after an apostrophe (`git commit -m "Fix the mod's name" && DEST="$HOME/..." ./install.sh`)
+  - `$HOME/...`, `$USERPROFILE/...` or `%USERPROFILE%\...` on Windows, when the variable stands in single quotes or after an apostrophe (`git commit -m "Fix the mod's name" && DEST="$HOME/..." ./install.sh`), or after a `%` that starts no variable (`date +%F; DEST="$HOME/..." ./install.sh`)
   - the name of a link, when the setting names the link and not the folder it leads to
   - any form, when the folder's path has an apostrophe in it (`D:\Bob's Mods`)
 

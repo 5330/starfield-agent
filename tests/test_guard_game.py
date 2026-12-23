@@ -1602,6 +1602,22 @@ class Release044SettingFolders(GuardCase):
                 with self.subTest(command):
                     self.allowed("Bash", self.bash(command))
 
+    def test_home_variable_after_a_percent_sign_refused(self):
+        """Windows' own expandvars also stops at a % that starts no variable, and leaves the rest of the text as it is."""
+        home = os.path.join(self.tmp.name, "home")
+        self.env.update(HOME=home, USERPROFILE=home)
+        self.env["SFMOD_EXTRA_GUARDED"] = os.path.join(home, "Vortex", "mods")
+        for start in ("printf '%s\\n' hi && ", 'printf "%s\\n" hi && ', "git log -1 --format='%h'; ", "date +%F; ",
+                      "curl -w '%{http_code}' x; ", "echo 100% done; "):
+            for name in ("$HOME", "$USERPROFILE", "${HOME}"):
+                with self.subTest(start + name):
+                    self.refused("Bash", self.bash(f'{start}DEST="{name}/Vortex/mods" ./x.sh'))
+            with self.subTest(start):
+                self.allowed("Bash", self.bash(f'{start}DEST="$HOME/Vortex/other" ./x.sh'))
+        if os.name == "nt":
+            self.refused("Bash", self.bash(r"echo '100% done'; cmd //c 'xcopy a %USERPROFILE%\Vortex\mods'"))
+            self.allowed("Bash", self.bash(r"echo '100% done'; cmd //c 'xcopy a %USERPROFILE%\Vortex\other'"))
+
     def test_folder_with_an_apostrophe_in_a_longer_word_refused(self):
         """The search drops the quotes from the command's text, so it must drop them from the folder's name too."""
         calls = [("Bash", 'cp a "{p}"'), ("Bash", 'DEST="{p}" ./x.sh'), ("Bash", '7z x a.7z -o"{p}/New"'),
