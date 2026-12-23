@@ -738,6 +738,10 @@ def word_reasons(word, here, roots):
     return found
 
 
+# The letters before a Python string (r'\\server\share'), which would look like a part of the path without the quote.
+STRING_PREFIX = re.compile(r"(?<![\w.$/\\-])(?:[bfru]|[bf]r|r[bf])(?=[\"'])", re.I)
+
+
 def named_guarded_paths(command, cwd, roots):
     """Every guarded place the command names, found two ways: each word normalized against the part's working
     folder (folds '..', env vars, Git Bash drives, wildcards), as written and without a redirection or closing
@@ -768,8 +772,8 @@ def named_guarded_paths(command, cwd, roots):
                     for name in joined if joined != [piece] else []:
                         n = cfg.norm_path(name, folders[here], resolve=False)
                         found.extend(filter(None, [cfg.guarded_reason(n, roots)]))
-    flat = cfg.expand(command).replace("\\ ", " ").replace("\\", "/").replace("\"", "").replace("'", "")
-    flat = re.sub(r"/+", "/", flat).lower()
+    flat = STRING_PREFIX.sub("", cfg.expand(command)).replace("\\ ", " ").replace("\\", "/")
+    flat = re.sub(r"/+", "/", re.sub("[\"']", "", flat)).lower()
     for label, rx in cfg.GUARDED_SHAPES:
         if rx.search(flat):
             found.append(label)

@@ -1534,7 +1534,8 @@ class Release044SettingFolders(GuardCase):
         'tar xf a.tar -C"{p}"', 'cp a >"{p}/a"', "echo x 2>>{p}/a", "bash -c 'rm -rf \"{p}/New\"'", 'bash -c "rm -rf {p}"',
         'bash <<\'EOF\'\nrm -rf "{p}"\nEOF', "python -c \"import shutil; shutil.rmtree('{p}')\"",
         'PATHS="/tmp:{p}"; rm -rf ${PATHS#*:}', 'for d in x "{p}"; do rm -rf "$d"; done', 'x=("{p}"); rm -rf "${x[0]}"',
-        'cat l | xargs -I{} cp {} "{p}"', "a={p},b", "echo $(rm -rf {p})", 'rm -rf "{p}"/New')]
+        'cat l | xargs -I{} cp {} "{p}"', "a={p},b", "echo $(rm -rf {p})", 'rm -rf "{p}"/New',
+        'D="${DEST:-{p}}"; cp a "$D"', 'D=${1-"{p}"}; cp a "$D"')]
     WRITES += [("PowerShell", c) for c in (
         'Copy-Item a "{p}"', "$d = '{p}'; Copy-Item a $d", '7z x a.7z "-o{p}"', "'x' >\"{p}/a\"", "bash -c \"rm -rf '{p}'\"",
         "[IO.File]::WriteAllText('{p}/a','x')", "Copy-Item a @('{p}')", "$h=@{Destination='{p}'}; Copy-Item a @h")]
@@ -1587,11 +1588,17 @@ class Release044SettingFolders(GuardCase):
         self.refused("Bash", self.bash("python -c \"import shutil; shutil.rmtree(r'\\\\nas01\\mods\\staging')\""))
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
         self.refused("Bash", self.bash("wsl python3 -c \"import shutil; shutil.copy('a.esm', f'/mnt/d/Vortex/mods/New')\""))
-        names = self.cfg().text_names_root
-        for text in ("d = r/nas01/mods/staging; x(d)", "x(a, rb/nas01/mods/staging)", "[r/nas01/mods/staging/new]"):
-            self.assertTrue(names(text, "//nas01/mods/staging"), text)
-        for text in ("cp a b/nas01/mods/staging", "x(r/nas01/mods/staging2)", "x(lib/nas01/mods/staging)"):
-            self.assertFalse(names(text, "//nas01/mods/staging"), text)
+        self.cfg()
+        import guard_game
+        roots = [("staging", "//nas01/mods/staging")]
+        with mock.patch("os.path.realpath", lambda p, **kw: p):   # no lookups of the network name
+            for text in (r"d = r'\\nas01\mods\staging'; x(d)", r"x(a, rb'\\nas01\mods\staging')", r"[R'\\nas01\mods\staging\new']",
+                         r"def f(): return r'\\nas01\mods\staging'", r"for d in r'\\nas01\mods\staging', 'x': rm(d)"):
+                with self.subTest(text):
+                    self.assertTrue(guard_game.named_guarded_paths(f'python -c "{text}"', self.tmp.name, roots))
+            for text in ("cp a b/nas01/mods/staging", r"x(r'\\nas01\mods\staging2')", "x('lib/nas01/mods/staging')"):
+                with self.subTest(text):
+                    self.assertEqual(guard_game.named_guarded_paths(f'python -c "{text}"', self.tmp.name, roots), [])
 
     def test_whole_drive_in_a_longer_word_refused(self):
         self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"
@@ -1688,7 +1695,8 @@ class Release044SettingFolders(GuardCase):
     def test_beside_a_setting_folder_allowed(self):
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
         for command in ('DEST="/d/Vortex/mods-old" ./install.sh', 'DEST="/d/Vortex/mods2" ./install.sh',
-                        '7z x a.7z -o"/d/Vortex/mods.bak"', 'DEST="/d/Vortex" ./clean.sh', "rm -rf /d/Vortex/mods-old",
+                        '7z x a.7z -o"/d/Vortex/mods.bak"', 'D="${DEST:-/d/Vortex/mods-old}"; cp a "$D"',
+'DEST="/d/Vortex" ./clean.sh', "rm -rf /d/Vortex/mods-old",
                         "DEST=backup/d/vortex/mods ./install.sh", "DEST=./d/Vortex/mods ./x.sh",
                         'DEST="$PWD/d/vortex/mods" ./x.sh', "DEST=/e/copy/d/vortex/mods ./x.sh", "DEST=~/d/vortex/mods ./x.sh",
                         "curl https://example.invalid/d/vortex/mods -O", 'ls "/d/Vortex/mods" | head',
@@ -1709,9 +1717,15 @@ class Release044SettingFolders(GuardCase):
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
         for command in ("A=/d/Vortex; cp a $A/mods", 'DEST="/d/x/../Vortex/mods" ./x.sh', 'DEST="D:/x/../Vortex/mods" ./x.sh',
                         'x="/d/./Vortex/mods"; cp a "$x"', 'cp a "/cygdrive/d/Vortex/mods"',
-                        'DEST="//localhost/D$/Vortex/mods" ./x.sh'):
+                        'DEST="//localhost/D$/Vortex/mods" ./x.sh', "printf 'a\\n/d/Vortex/mods' | xargs rm -rf"):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
+        self.refused("Bash", self.bash("printf 'a\\nD:/Vortex/mods' | xargs rm -rf"))
+        self.env["SFMOD_EXTRA_GUARDED"] = self.tmp.name   # the whole home folder: ~ alone doesn't name it there
+        self.env.update(HOME=self.tmp.name, USERPROFILE=self.tmp.name)
+        self.allowed("Bash", self.bash("DEST=~/x ./x.sh"))
+        self.refused("Bash", self.bash("cp a ~/x"))
+        self.refused("Bash", self.bash("DEST=$HOME/x ./x.sh"))
         self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"   # the top folder of a guarded drive; /m/ and M: are seen
         for command in ("DEST=/m ./x.sh", "7z x a.7z -o/m"):
             with self.subTest(command):
