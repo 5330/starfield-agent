@@ -1587,6 +1587,19 @@ class Release044SettingFolders(GuardCase):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
 
+    def test_link_that_the_setting_names_in_a_longer_word_refused(self):
+        # the link is made up through realpath, because Windows may not follow one made in Temp (WinError 448)
+        cfg = self.cfg()
+        import guard_game
+        link, target = os.path.join(self.tmp.name, "staging"), os.path.join(self.tmp.name, "big", "mods")
+        with mock.patch("os.path.realpath", lambda p, **kw: target if os.path.normpath(p) == link else p):
+            roots = cfg.guarded_roots({"extra_guarded": [link]}, self.tmp.name)
+            for folder in (link, target):
+                for command in (f'DEST="{folder}" ./x.sh', f'7z x a.7z -o"{folder}"'):
+                    with self.subTest(command):
+                        self.assertTrue(guard_game.named_guarded_paths(command, self.tmp.name, roots))
+            self.assertEqual(guard_game.named_guarded_paths('DEST="./other" ./x.sh', self.tmp.name, roots), [])
+
     def test_beside_a_setting_folder_allowed(self):
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
         for command in ('DEST="/d/Vortex/mods-old" ./install.sh', 'DEST="/d/Vortex/mods2" ./install.sh',

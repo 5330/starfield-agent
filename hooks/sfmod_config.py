@@ -343,12 +343,13 @@ def guarded_roots(settings, cwd=None):
     for key, path in pairs:
         if not isinstance(path, str) or is_unset(path):
             continue
+        label = "a folder in the extra_guarded setting"
         if key == "game_dir":
-            roots.append(("the game's Data folder (game_dir setting)", norm_path(os.path.join(path, "Data"), cwd)))
+            label, path = "the game's Data folder (game_dir setting)", os.path.join(path, "Data")
         elif key == "saves_dir":
-            roots.append(("the saves folder (saves_dir setting)", norm_path(path, cwd)))
-        else:
-            roots.append(("a folder in the extra_guarded setting", norm_path(path, cwd)))
+            label = "the saves folder (saves_dir setting)"
+        # as written too: a command's text may name the link that the setting names, and text can't be resolved
+        roots += [(label, root) for root in norm_forms(path, cwd)]
     seen, out = set(), []
     for label, root in roots:
         if root and root not in seen:
