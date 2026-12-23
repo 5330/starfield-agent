@@ -2,7 +2,7 @@
 
 ## 0.4.4 (in progress)
 
-A fix release for the data guard. It concerns you if you name a folder in a setting: `game_dir`, `saves_dir` or `extra_guarded` (a Vortex staging folder, for example). A normal Steam or Game Pass install and the usual saves folder were guarded in all these forms before. Update the plugin; there is nothing to rebuild.
+A fix release for the data guard. The first fix concerns you if you name a folder in a setting: `game_dir`, `saves_dir` or `extra_guarded` (a Vortex staging folder, for example). A normal Steam or Game Pass install and the usual saves folder were guarded in all its forms before. The second fix, about scripts, concerns everyone. Update the plugin; there is nothing to rebuild.
 
 ### Example
 
@@ -23,7 +23,7 @@ A fix release for the data guard. It concerns you if you name a folder in a sett
   - any form, when the folder's path has an apostrophe in it (`D:\Bob's Mods`)
 
   The folder as a word of its own (`cp a.esp /d/Vortex/mods`) was refused before too. Every version tried has the fault: 0.1.0, 0.2.2, 0.3.0 and 0.4.0 to 0.4.3 (0.2.0 and 0.2.1 weren't run). If an assistant ran such a command on a folder that your settings name, look at what changed there.
-- **A script named like a command that only reads could run on any guarded folder**, the game's Data folder and the saves folder too (`python sort.py <folder>`, `python tools/tree.py --fix <folder>`). The guard took it for `sort` or `tree`. It now refuses it like any other script. Every version tried has this fault too (the same ones).
+- **A script named like a command that only reads could run on any guarded folder**, the game's Data folder and the saves folder too (`python sort.py <folder>`, `python tools/tree.py --fix <folder>`). The guard took it for `sort` or `tree`. It now refuses it like any other script. Every version tried has this fault too (the same ones). If an assistant ran such a script on one of these folders, look at what changed there.
 - PowerShell's short names `select`, `where`, `measure`, `ft` and `fl` are let through on a guarded folder like their full names (`dir <folder> | select -First 5`).
 
 ### Tool versions
