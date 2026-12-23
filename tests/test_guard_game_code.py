@@ -1684,6 +1684,12 @@ class Release044Limits(CodeGuardCase):
                 self.allowed(missed + upload, tool="PowerShell")
                 self.refused(seen + upload, tool="PowerShell", contains="Starfield.esm")
 
+    def test_file_named_by_a_variable_in_brackets_named_in_the_readme(self):
+        self.make_zip("Bad.zip", {"Starfield.esm": "x"})
+        self.env["OUT"] = self.repo
+        self.allowed('gh release upload v1 "$($env:OUT)/Bad.zip"', tool="PowerShell")
+        self.refused('gh release upload v1 "$env:OUT/Bad.zip"', tool="PowerShell", contains="Starfield.esm")
+
     def test_list_right_before_a_redirection_named_in_the_readme(self):
         create = "$files = 'a.zip','Starfield.esm'; gh release create v1 @files"
         for end in (">$null", "*>log.txt"):

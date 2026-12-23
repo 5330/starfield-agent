@@ -1982,6 +1982,11 @@ class Release044Limits(GuardCase):
         self.refused("PowerShell", self.bash(r'Remove-Item "$PWD\Data\x.esm"'), cwd=GAME_ROOT)
         self.refused("Bash", self.bash('rm "$PWD/Data/x.esm"'), cwd=GAME_ROOT)
 
+    def test_current_folder_in_a_longer_word_limit_named_in_the_readme(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = PROJECT + r"\staging"
+        self.allowed("Bash", self.bash('DEST="$PWD/staging" ./install.sh'))
+        self.refused("Bash", self.bash('cp a "$PWD/staging"'))
+
     def test_folder_limits_named_in_the_readme(self):
         """The guard checks `rm -rf Data` in the wrong folder here, so it lets it through."""
         for tool, start in (("Bash", "# clean up; cd /c/Mods first\n"), ("Bash", "f() # go to mods\n{\ncd /c/Mods\n}\n"),
