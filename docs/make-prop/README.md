@@ -55,8 +55,21 @@ The two tools are nearly the same size, so the screwdriver's collision fits.
 - `tools/plugin/plugin_records.py` lists, shows and compares records, and points one record at a model without touching any other record's bytes.
 - The README says what a first build needs beyond Python, and that newer tool versions are fine.
 
+## What else we're building
+
+These are **not in this branch**. They're Python and Papyrus tools from the same mod, and they still need cleaning up before anyone else can use them. Want any of them?
+
+- **New records:** add records to a plugin and leave the groups it doesn't edit byte for byte as they were.
+- **Terminals:** write terminal menus and pages, including rows that a script fills in during play.
+- **Dialogue:** add lines to a companion's dialogue wheel, answered by the character's own recorded lines, and search the game for lines that fit.
+- **Quick start:** a tiny dev plugin that skips the intro, so a new game begins at the New Atlantis spaceport.
+- **Test setups:** one console command puts you at the right story stage with the right items, and guided tests show one step at a time on screen.
+- **Data tables:** outpost resources and the star map, turned into Papyrus scripts.
+- **Watch face:** rebuild the HUD watch from the game's own menu files with a patch.
+
 ## Questions for you
 
 1. **Is borrowed collision OK by your rules?** The exported `.nif` carries a block copied from Bethesda's model. This branch contains no such file, and the skill tells the user before a release.
 2. **Could the guard let PapyrusCompiler read `Data\Scripts\Source`** when it writes somewhere else? 0.4.4 refuses it.
 3. **Would you take an allowlist?** My workflow installs straight into `Data`, so the guard stops every install step. I left the guard alone, because loosening it should be your decision.
+4. **Which of the tools above would you want, if any?** I'd clean those up first.
