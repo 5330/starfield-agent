@@ -1568,6 +1568,18 @@ class Release044SettingFolders(GuardCase):
         for text in ("dest=copy/nas01/mods/staging", "dest=/nas01/mods/staging2", "dest=/nas01/mods/other"):
             self.assertFalse(names(text, "//nas01/mods/staging"), text)
 
+    def test_python_string_with_a_prefix_refused(self):
+        """r'\\\\server\\share' is how Python code writes a network folder; the r stands right before the path."""
+        self.env["SFMOD_EXTRA_GUARDED"] = r"\\nas01\mods\staging"
+        self.refused("Bash", self.bash("python -c \"import shutil; shutil.rmtree(r'\\\\nas01\\mods\\staging')\""))
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.refused("Bash", self.bash("wsl python3 -c \"import shutil; shutil.copy('a.esm', f'/mnt/d/Vortex/mods/New')\""))
+        names = self.cfg().text_names_root
+        for text in ("d = r/nas01/mods/staging; x(d)", "x(a, rb/nas01/mods/staging)", "[r/nas01/mods/staging/new]"):
+            self.assertTrue(names(text, "//nas01/mods/staging"), text)
+        for text in ("cp a b/nas01/mods/staging", "x(r/nas01/mods/staging2)", "x(lib/nas01/mods/staging)"):
+            self.assertFalse(names(text, "//nas01/mods/staging"), text)
+
     def test_whole_drive_in_a_longer_word_refused(self):
         self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"
         self.all_refused("/m/new", [("Bash", 'D="{p}"; cp a "$D"'), ("Bash", "7z x a.7z -o{p}")])
@@ -1675,6 +1687,26 @@ class Release044SettingFolders(GuardCase):
                         'DEST="//localhost/D$/Vortex/mods" ./x.sh'):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
+        self.env["SFMOD_EXTRA_GUARDED"] = "M:\\"   # the top folder of a guarded drive; /m/ and M: are seen
+        for command in ("DEST=/m ./x.sh", "7z x a.7z -o/m"):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+        self.refused("Bash", self.bash("DEST=/m/ ./x.sh"))
+        self.env["SFMOD_EXTRA_GUARDED"] = "D:\\Bob\u2019s Mods"   # PowerShell reads this apostrophe as a quote
+        self.allowed("PowerShell", self.bash('Copy-Item a "D:/Bob\u2019s Mods"'))
+        self.refused("Bash", self.bash('cp a "D:/Bob\u2019s Mods"'))
+
+    @unittest.skipUnless(os.name == "nt", "Windows keeps the home folder in USERPROFILE, Linux in HOME")
+    def test_home_folder_limits_named_in_the_readme(self):
+        """Known limits: Git Bash's ~ when HOME isn't the Windows home folder, and PowerShell's $HOME without HOME."""
+        self.env.update(HOME="H:\\", USERPROFILE=self.tmp.name)
+        self.env["SFMOD_EXTRA_GUARDED"] = r"H:\Vortex\mods"
+        self.allowed("Bash", self.bash("cp a ~/Vortex/mods"))
+        self.refused("Bash", self.bash("cp a $HOME/Vortex/mods"))
+        del self.env["HOME"]
+        self.env["SFMOD_EXTRA_GUARDED"] = os.path.join(self.tmp.name, "Vortex", "mods")
+        self.allowed("PowerShell", self.bash('Copy-Item a "$HOME\\Vortex\\mods"'))
+        self.refused("PowerShell", self.bash('Copy-Item a "$env:USERPROFILE\\Vortex\\mods"'))
 
 
 class Release044ShortNames(GuardCase):

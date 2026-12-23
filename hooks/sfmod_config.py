@@ -377,8 +377,8 @@ def guarded_reason(normalized, roots):
 
 
 # What may stand right before a path in a command's text: anything that can't be a part of the same path (x="/d/..",
-# host:/d/..), or a short option with the path attached (-o/d/..).
-PATH_STARTS = r"(?:^|[^\w.~)}*\]/-]|(?<![\w.-])-\w+)"
+# host:/d/..), a short option with the path attached (-o/d/..), or the letters before a Python string (x = r'\\server\..').
+PATH_STARTS = r"(?:^|[^\w.~)}*\]/-]|(?<![\w.-])-\w+|[=(\[{,:+]\s*(?:[bfru]|[bf]r|r[bf]))"
 
 
 def text_names_root(flat, root):
