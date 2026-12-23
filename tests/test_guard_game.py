@@ -1692,6 +1692,25 @@ class Release044ShortNames(GuardCase):
         self.refused("Bash", self.bash(f'select x in "{STEAM_DATA}"/*; do rm "$x"; done'))
 
 
+class Release044ScriptNames(GuardCase):
+    """0.4.4: a script named like a read-only command (python sort.py) was taken for that command."""
+
+    def test_script_named_like_a_read_only_command_refused(self):
+        for tool, start in (("Bash", "python sort.py"), ("Bash", "python tools/select.py --fix"), ("Bash", "python -m tree"),
+                            ("Bash", "./measure.py"), ("Bash", "PYTHONUTF8=1 py -3 where.py"), ("PowerShell", ".\\select.ps1"),
+                            ("PowerShell", "& .\\ft.cmd"), ("PowerShell", "python .\\Measure.py"),
+                            ("PowerShell", "& 'C:/Program Files/Python313/python.exe' stat.py")):
+            with self.subTest(start):
+                self.assertIn("runs a script named", self.refused(tool, self.bash(f'{start} "{STEAM_DATA}"')))
+
+    def test_the_commands_themselves_allowed(self):
+        for tool, start in (("Bash", "sort"), ("Bash", "/usr/bin/sort"), ("Bash", "tree.exe"), ("Bash", "PYTHON=/usr/bin/python3 ls"),
+                            ("PowerShell", "& C:\\Windows\\System32\\findstr.exe x"), ("Bash", "python -I sf_papyrus_ref.py check"),
+                            ("PowerShell", "sf-load-order.cmd --data")):
+            with self.subTest(start):
+                self.allowed(tool, self.bash(f'{start} "{STEAM_DATA}"'))
+
+
 class Release044Limits(GuardCase):
     """Known limits in the README that 0.4.3 named without a test."""
 

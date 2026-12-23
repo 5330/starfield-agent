@@ -263,6 +263,10 @@ def option_and_value(a):
     return key, inline
 
 
+SCRIPT_ENDING = re.compile(r"\.(py|cmd|bat|ps1)$", re.I)
+PYTHON = re.compile(r"^([^=]*[\\/])?(python3?|py)(\.exe)?$", re.I)
+
+
 def program_and_args(ws):
     """Skip env assignments, PowerShell's call operator and a Python launcher; return (program, args)."""
     i = 0
@@ -500,6 +504,9 @@ def part_is_read_only(part, cwd, roots):
         if name in WRITING_OPTIONS and any(writes_with_option(name, a) for a in args):
             return f"{name} has an option that writes a file or runs another program"
         env = ws[:len(ws) - len(args) - 1] if name else ws
+        # sort.py, select.ps1 or `python -m tree` is a script of that name, not the command
+        if SCRIPT_ENDING.search(ws[len(env)]) or any(PYTHON.match(w) for w in env):
+            return f"it runs a script named {name}, not the {name} command"
         for w in env:
             # less reads LESS option letters with or without a dash (git sets LESS=FRX)
             less_options = [o if o.startswith(("-", "+")) else "-" + o
