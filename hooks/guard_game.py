@@ -495,7 +495,8 @@ def part_is_read_only(part, cwd, roots):
     m = WRITERS_PS.search(part)
     if m:
         return f"it uses {m.group(1)}, which changes files"
-    unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", part)   # $(...) in double quotes is caught as "subst"
+    # $(...) in double quotes is caught as "subst"; the braces of ${env:NAME} hold a name, not code
+    unquoted = re.sub(r"'[^']*'|\"[^\"]*\"|\$\{(?:env:\w+|HOME)\}", "", part, flags=re.I)
     if CODE_IN_COMMAND.search(unquoted):
         return "it runs code inside the command (a { } script block, ( ) expression, :: or .Method() call)"
     ws = words(part)

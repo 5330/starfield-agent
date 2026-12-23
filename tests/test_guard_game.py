@@ -315,6 +315,14 @@ class ShellTools(GuardCase):
         self.refused("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\mods"'))
         self.allowed("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\other"'))
 
+    def test_env_var_in_braces_without_quotes(self):
+        self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex", SFMOD_EXTRA_GUARDED=r"D:\Vortex\mods")
+        for path in (r"${env:LOCALAPPDATA}\Starfield\Plugins.txt", r"$($env:LOCALAPPDATA)\Starfield\Plugins.txt", r"${HOME}\mods"):
+            with self.subTest(path):
+                self.allowed("PowerShell", self.bash(f"Get-Content {path}"))
+                self.refused("PowerShell", self.bash(f"Remove-Item {path}"))
+                self.refused("PowerShell", self.bash(f"Get-Content {path} | % {{ ri $_ }}"))
+
     def test_env_var_in_powershell_brackets_refused(self):
         """"$($env:NAME)\\folder": the usual way to set a variable off from the text around it in a string."""
         self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex")
