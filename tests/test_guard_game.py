@@ -323,6 +323,14 @@ class ShellTools(GuardCase):
                 self.refused("PowerShell", self.bash(f"Remove-Item {path}"))
                 self.refused("PowerShell", self.bash(f"Get-Content {path} | % {{ ri $_ }}"))
 
+    def test_program_files_x86_without_quotes(self):
+        """PowerShell takes this name only in braces, and Steam's default folder is in it."""
+        data = r"${env:ProgramFiles(x86)}\Steam\steamapps\common\Starfield\Data"
+        self.allowed("PowerShell", self.bash(f"Get-ChildItem {data}"))
+        self.refused("PowerShell", self.bash(f"Remove-Item {data}\\a.esm"))
+        self.refused("PowerShell", self.bash(f"Get-ChildItem {data} | % {{ ri $_ }}"))
+        self.refused("Bash", self.bash("ls ${env:$(rm a)} /c/Games/steamapps/common/Starfield/Data"))
+
     def test_env_var_in_powershell_brackets_refused(self):
         """"$($env:NAME)\\folder": the usual way to set a variable off from the text around it in a string."""
         self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex")
