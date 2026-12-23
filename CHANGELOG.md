@@ -27,6 +27,11 @@ A fix release for the data guard. The first fix concerns you if you name a folde
 - **A script named like a command that only reads could run on any guarded folder**, the game's Data folder and the saves folder too (`python sort.py <folder>`, `python tools/tree.py --fix <folder>`, `./sort <folder>`). The guard took it for `sort` or `tree`. It now refuses it like any other script, except one without an ending that is called by its full path (`~/tools/sort <folder>`) or by a path that starts with a variable (`"$PWD/tools/sort" <folder>`), which still counts as the command. Every version tried has this fault too (the same ones). If an assistant ran such a script on one of these folders, look at what changed there.
 - **PowerShell could not list Steam's default Data folder with `${env:ProgramFiles(x86)}` outside quotes** (`Get-ChildItem ${env:ProgramFiles(x86)}\Steam\steamapps\common\Starfield\Data`). The guard took the braces of the name for code. That command only reads, so it passes now.
 
+### Now refused, now let through
+
+- Reading through a variable that holds such a joined path (`$p = Join-Path ...; Get-Content $p`) is now refused, as it already was with the path in quotes. Put the path straight into the reading command.
+- A few commands built on purpose to get past the guard, which 0.4.3 refused, now pass; the README's Known limits name them.
+
 ### Tool versions
 
 The skills name these versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.36.0, sf-mod-build 0.12.0, BuildKit 0.10.2, sf-pex-tools 0.5.2, sf-papyrus-ref 0.4.1, sf-save-reader 0.7.2, sf-save-health 0.8.5, sf-test-plan 0.6.1, sf-cut-check 0.3.3, sf-load-order 0.5.4, sf-patch-day 0.9.1, papyrus-log-check 0.6.3 and sf-log-collector 2.2.0.
