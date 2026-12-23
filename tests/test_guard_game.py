@@ -315,6 +315,26 @@ class ShellTools(GuardCase):
         self.refused("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\mods"'))
         self.allowed("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\other"'))
 
+    def test_env_var_in_powershell_brackets_refused(self):
+        """"$($env:NAME)\\folder": the usual way to set a variable off from the text around it in a string."""
+        self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex")
+        for name in ("$($env:LOCALAPPDATA)", "$( $env:LOCALAPPDATA )", "$(${env:LOCALAPPDATA})"):
+            for tool, command in (("PowerShell", r'Remove-Item "{0}\Starfield\Plugins.txt"'),
+                                  ("PowerShell", r'$f = "{0}\Starfield\Plugins.txt"; Set-Content $f x'),
+                                  ("PowerShell", r'cd "{0}\Starfield"; Remove-Item Plugins.txt'),
+                                  ("Bash", r"""powershell -Command 'Remove-Item "{0}\Starfield\Plugins.txt"'""")):
+                with self.subTest(name + command):
+                    self.refused(tool, self.bash(command.replace("{0}", name)))
+            for command in (r'Remove-Item "{0}\Other\Plugins.txt"', r'Remove-Item "{0}2\Starfield\Mine.txt"',
+                            r'Get-Content "{0}\Starfield\Plugins.txt"'):
+                with self.subTest(name + command):
+                    self.allowed("PowerShell", self.bash(command.replace("{0}", name)))
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.refused("PowerShell", self.bash('$d = "$($HOME)\\mods"; Copy-Item a $d'))
+        self.allowed("PowerShell", self.bash('$d = "$($HOME)\\other"; Copy-Item a $d'))
+        self.allowed("PowerShell", self.bash('Get-ChildItem "$($HOME)\\mods"'))
+        self.refused("Bash", self.bash('ls "D:/Vortex/mods" "$($HOMEWORK)"'))   # Bash runs what the variable holds
+
     def test_dotdot_in_command_refused(self):
         self.refused("Bash", self.bash(f'rm "{STEAM_DATA}\\..\\Data\\x.esm"'))
 
