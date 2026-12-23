@@ -18,6 +18,7 @@ A fix release for the data guard. It concerns you if you name a folder in a sett
   - Git Bash's `/d/...` or WSL's `/mnt/d/...`
   - a network folder (`\\server\share\...`), in every form
   - `~/...`
+  - `$HOME/...`, `$USERPROFILE/...` or `%USERPROFILE%\...` on Windows, when the variable stands in single quotes or after an apostrophe (`git commit -m "Fix the mod's name" && DEST="$HOME/..." ./install.sh`)
   - the name of a link, when the setting names the link and not the folder it leads to
 
   The folder as a word of its own (`cp a.esp /d/Vortex/mods`) was refused before too. Every version tried has the fault: 0.1.0, 0.2.2, 0.3.0 and 0.4.0 to 0.4.3 (0.2.0 and 0.2.1 weren't run). If an assistant ran such a command on a folder that your settings name, look at what changed there.

@@ -1587,6 +1587,21 @@ class Release044SettingFolders(GuardCase):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
 
+    def test_home_variable_in_single_quotes_refused(self):
+        """Windows' own expandvars skips text between two single quotes, and an apostrophe opens such a text."""
+        home = os.path.join(self.tmp.name, "home")
+        self.env.update(HOME=home, USERPROFILE=home)
+        self.env["SFMOD_EXTRA_GUARDED"] = os.path.join(home, "AppData", "Roaming", "Vortex", "mods")
+        forms = ("bash -c 'cp a \"{p}\"'", "echo \"it's done\"; DEST=\"{p}\" ./x.sh", "bash -c 'D={p}; cp a $D'",
+                 "git commit -m \"Fix the mod's name\" && DEST=\"{p}\" ./x.sh", 'DEST="{p}" ./x.sh')
+        for name in ("$HOME", "$USERPROFILE") + (("%USERPROFILE%",) if os.name == "nt" else ()):
+            folder = name + "/AppData/Roaming/Vortex/mods"
+            self.all_refused(folder, [("Bash", form) for form in forms])
+            for command in (f"bash -c 'cp a \"{name}/Mods\"'", f"echo \"it's done\"; DEST=\"{name}/AppData/Roaming/Vortex/old\" ./x.sh",
+                            f"echo \"it's here\"; ls \"{folder}\""):
+                with self.subTest(command):
+                    self.allowed("Bash", self.bash(command))
+
     def test_link_that_the_setting_names_in_a_longer_word_refused(self):
         # the link is made up through realpath, because Windows may not follow one made in Temp (WinError 448)
         cfg = self.cfg()
