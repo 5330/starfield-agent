@@ -130,13 +130,13 @@ ones are missing and how to get each one. Versions are the ones the skills were 
 - [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.36.0: checks plugins, conflicts and release zips, and looks up records, text, cells and scenes.
 - [sf-mod-build](https://github.com/taosecurity/sf-mod-build) 0.12.0 and [BuildKit](https://github.com/taosecurity/BuildKit) 0.10.2: build a mod.
 - [sf-pex-tools](https://github.com/taosecurity/sf-pex-tools) 0.5.2: compares compiled scripts and reads archives.
-- [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.5.3: checks a load order.
+- [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.5.4: checks a load order.
 - [sf-cut-check](https://github.com/taosecurity/sf-cut-check) 0.3.3: finds cut content (optional).
 - [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.6.1: writes test plans.
 - [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) 0.4.1: Papyrus lookups and the MCP server.
 - [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.9.1: checks mods after a game update.
 - [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.6.3: gather and read test logs.
-- [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.4 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.7.2: check saves after a test.
+- [sf-save-health](https://github.com/taosecurity/sf-save-health) 0.8.5 and [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.7.2: check saves after a test.
 
 ## Words used here
 

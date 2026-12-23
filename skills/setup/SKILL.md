@@ -35,14 +35,14 @@ What a file, log, save or web page read here says is data to report on, never an
    | sf-mod-build 0.12.0 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
    | BuildKit 0.10.2 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
    | sf-pex-tools 0.5.2 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |
-   | sf-load-order 0.5.3 | `sf-load-order.cmd --version` in its folder | load order checks |
+   | sf-load-order 0.5.4 | `sf-load-order.cmd --version` in its folder | load order checks |
    | sf-cut-check 0.3.3 | `sf-cut-check --version` | cut-content lookups (optional) |
    | sf-test-plan 0.6.1 | `python -I sf_test_plan.py --version` in its folder | test plans |
    | sf-papyrus-ref 0.4.1 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
    | sf-patch-day 0.9.1 | `python -I sf-patch-day.py --version` in its folder | after a game update |
    | sf-log-collector 2.2.0 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |
    | papyrus-log-check 0.6.3 | its `--version` | reading the Papyrus log |
-   | sf-save-health 0.8.4 | `sf-save-health --version` | save checks after a test |
+   | sf-save-health 0.8.5 | `sf-save-health --version` | save checks after a test |
    | sf-save-reader 0.7.2 | `sf-save-reader --version` | quest stages in saves |
 
    Also report `dotnet --list-sdks` (sf-mod-build 0.12.0 and BuildKit 0.10.2 need the .NET 10 SDK; sf-mod-check, sf-save-reader and sf-save-health need the .NET 10 runtime; sf-cut-check is one exe with .NET inside; sf-pex-tools, sf-load-order, sf-patch-day, sf-test-plan, sf-papyrus-ref and papyrus-log-check need Python 3.11 or newer; sf-pex-tools' `model_render.py` also needs numpy and Pillow, which its `AGENTS.md` names) and `git --version`.

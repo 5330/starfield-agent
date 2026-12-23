@@ -27,7 +27,7 @@ A fix release for the data guard. It concerns you if you name a folder in a sett
 
 ### Tool versions
 
-The skills name these versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.36.0, sf-mod-build 0.12.0, BuildKit 0.10.2, sf-pex-tools 0.5.2, sf-papyrus-ref 0.4.1, sf-save-reader 0.7.2, sf-save-health 0.8.4, sf-test-plan 0.6.1, sf-cut-check 0.3.3, sf-load-order 0.5.3, sf-patch-day 0.9.1, papyrus-log-check 0.6.3 and sf-log-collector 2.2.0.
+The skills name these versions, each looked up on its GitHub releases page on 2026-12-22: sf-mod-check 0.36.0, sf-mod-build 0.12.0, BuildKit 0.10.2, sf-pex-tools 0.5.2, sf-papyrus-ref 0.4.1, sf-save-reader 0.7.2, sf-save-health 0.8.5, sf-test-plan 0.6.1, sf-cut-check 0.3.3, sf-load-order 0.5.4, sf-patch-day 0.9.1, papyrus-log-check 0.6.3 and sf-log-collector 2.2.0.
 
 ## 0.4.3 (2026-12-22)
 
