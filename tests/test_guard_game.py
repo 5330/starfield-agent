@@ -318,7 +318,7 @@ class ShellTools(GuardCase):
     def test_env_var_in_powershell_brackets_refused(self):
         """"$($env:NAME)\\folder": the usual way to set a variable off from the text around it in a string."""
         self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex")
-        for name in ("$($env:LOCALAPPDATA)", "$( $env:LOCALAPPDATA )", "$(${env:LOCALAPPDATA})"):
+        for name in ("$($env:LOCALAPPDATA)", "$( $env:LOCALAPPDATA )"):
             for tool, command in (("PowerShell", r'Remove-Item "{0}\Starfield\Plugins.txt"'),
                                   ("PowerShell", r'$f = "{0}\Starfield\Plugins.txt"; Set-Content $f x'),
                                   ("PowerShell", r'cd "{0}\Starfield"; Remove-Item Plugins.txt'),
@@ -334,6 +334,18 @@ class ShellTools(GuardCase):
         self.allowed("PowerShell", self.bash('$d = "$($HOME)\\other"; Copy-Item a $d'))
         self.allowed("PowerShell", self.bash('Get-ChildItem "$($HOME)\\mods"'))
         self.refused("Bash", self.bash('ls "D:/Vortex/mods" "$($HOMEWORK)"'))   # Bash runs what the variable holds
+
+    def test_env_var_in_powershell_brackets_in_a_double_quoted_bash_command_refused(self):
+        r"""Bash needs a backslash before each $ there: powershell -Command "... \"\$(\$env:NAME)\folder\""."""
+        self.env.update(LOCALAPPDATA=r"C:\Users\Someone\AppData\Local", HOME=r"D:\Vortex")
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        for path, other in ((r"\$(\$env:LOCALAPPDATA)\Starfield\Plugins.txt", r"\$(\$env:LOCALAPPDATA)\Other\Plugins.txt"),
+                            (r"\$env:LOCALAPPDATA\Starfield\Plugins.txt", r"\$env:LOCALAPPDATA\Other\Plugins.txt"),
+                            (r"\$(\$HOME)\mods\a.esp", r"\$(\$HOME)\other\a.esp")):
+            for command in (r'powershell -Command "Remove-Item \"{0}\""', """powershell -Command "Remove-Item '{0}'\""""):
+                with self.subTest(command + path):
+                    self.refused("Bash", self.bash(command.replace("{0}", path)))
+                    self.allowed("Bash", self.bash(command.replace("{0}", other)))
 
     def test_dotdot_in_command_refused(self):
         self.refused("Bash", self.bash(f'rm "{STEAM_DATA}\\..\\Data\\x.esm"'))
@@ -1854,10 +1866,19 @@ class Release044Limits(GuardCase):
 
     def test_path_that_powershell_puts_together_limit_named_in_the_readme(self):
         self.env["LOCALAPPDATA"] = r"C:\Users\Someone\AppData\Local"
-        for path in (r"(Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt')", r"($env:LOCALAPPDATA + '\Starfield\Plugins.txt')"):
+        for path in (r"(Join-Path $env:LOCALAPPDATA 'Starfield\Plugins.txt')", r"($env:LOCALAPPDATA + '\Starfield\Plugins.txt')",
+                     r'"$(${env:LOCALAPPDATA})\Starfield\Plugins.txt"'):
             with self.subTest(path):
                 self.allowed("PowerShell", self.bash("Remove-Item " + path))
         self.refused("PowerShell", self.bash(r'Remove-Item "$env:LOCALAPPDATA\Starfield\Plugins.txt"'))
+
+    def test_current_folder_in_brackets_limit_named_in_the_readme(self):
+        for tool, command in (("PowerShell", r'Remove-Item "$($PWD)\Data\x.esm"'), ("PowerShell", r'Remove-Item "$(Get-Location)\Data\x.esm"'),
+                              ("Bash", 'rm "$(pwd)/Data/x.esm"')):
+            with self.subTest(command):
+                self.allowed(tool, self.bash(command), cwd=GAME_ROOT)
+        self.refused("PowerShell", self.bash(r'Remove-Item "$PWD\Data\x.esm"'), cwd=GAME_ROOT)
+        self.refused("Bash", self.bash('rm "$PWD/Data/x.esm"'), cwd=GAME_ROOT)
 
     def test_folder_limits_named_in_the_readme(self):
         """The guard checks `rm -rf Data` in the wrong folder here, so it lets it through."""

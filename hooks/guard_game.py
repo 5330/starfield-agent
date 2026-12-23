@@ -803,14 +803,15 @@ def check_file_tool(tool_input, cwd, roots, damaged):
 
 
 # PowerShell's brackets around one variable in a string: "$($env:LOCALAPPDATA)\Starfield" is "${env:LOCALAPPDATA}\Starfield".
-# Only these two, because Bash's $($CMD) runs what CMD holds.
-PS_BRACKETS = re.compile(r"\$\(\s*\$(?:\{(env:[^{}]+)\}|(env:\w+|HOME))\s*\)", re.I)
+# Bash writes it "\$(\$env:LOCALAPPDATA)" in a double-quoted command for PowerShell. Only these two variables, because
+# Bash's $($CMD) runs what CMD holds.
+PS_BRACKETS = re.compile(r"\$\(\s*\\?\$(env:\w+|HOME)\s*\)", re.I)
 
 
 def check_shell(command, cwd, roots, tool, damaged):
     """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses.
     PowerShell's curly quotes are straightened for both: they are quotes there, never plain text."""
-    command = PS_BRACKETS.sub(lambda m: "${" + (m.group(1) or m.group(2)) + "}", ps_quotes(command, tool))
+    command = PS_BRACKETS.sub(r"${\1}", ps_quotes(command, tool))
     _check_shell_once(command, cwd, roots, damaged)
     view = shell_view(command, tool)
     if view != command:
