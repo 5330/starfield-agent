@@ -250,16 +250,17 @@ def log(event, detail):
 
 
 _PS_ENV = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.I)
-_BRACED_ENV = re.compile(r"\$\{([^{}]+)\}")   # any name: ${ProgramFiles(x86)}
+_BRACED_ENV = re.compile(r"\$\{(?:env:)?([^{}]+)\}", re.I)   # any name: ${ProgramFiles(x86)}, ${env:LOCALAPPDATA}
 _PLAIN_ENV = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 _PWD = re.compile(r"\$PWD(?!\w)|\$\{PWD\}", re.I)
 # What expand leaves of a variable that isn't set. A plain $NAME counts only at the start: C:\$Recycle.Bin is a folder.
-_UNFILLED = re.compile(r"\$\{\w+\}|%\w+%|\$env:\w+|^\$\w+", re.I)
+_UNFILLED = re.compile(r"\$\{(?:env:)?\w+\}|%\w+%|\$env:\w+|^\$\w+", re.I)
 
 
 def expand(text, here=None):
-    """Expand ~, %VAR%, $VAR, ${VAR} and PowerShell's $env:VAR. `here` is the folder the command runs in at that
-    point (after any cd), which is what $PWD means there; the hook's own PWD variable is the session's folder."""
+    """Expand ~, %VAR%, $VAR, ${VAR} and PowerShell's $env:VAR and ${env:VAR}. `here` is the folder the command runs
+    in at that point (after any cd), which is what $PWD means there; the hook's own PWD variable is the session's
+    folder."""
     if here:
         text = _PWD.sub(lambda m: here, text)
     text = _PS_ENV.sub(lambda m: os.environ.get(m.group(1), m.group(0)), text)

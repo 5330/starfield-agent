@@ -302,6 +302,19 @@ class ShellTools(GuardCase):
         self.env["LOCALAPPDATA"] = r"C:\Users\Someone\AppData\Local"
         self.refused("PowerShell", {"command": r'Set-Content "$env:LOCALAPPDATA\Starfield\Plugins.txt" "*x.esm"'})
 
+    def test_env_var_in_braces_refused(self):
+        self.env.update({"LOCALAPPDATA": r"C:\Users\Someone\AppData\Local", "MODS(x86)": r"D:\Vortex"})
+        for name in ("${env:LOCALAPPDATA}", "${Env:LocalAppData}" if os.name == "nt" else "${env:LOCALAPPDATA}"):
+            for command in (r'Remove-Item "{0}\Starfield\Plugins.txt"', r'$f = "{0}\Starfield\Plugins.txt"; Set-Content $f x'):
+                with self.subTest(name + command):
+                    self.refused("PowerShell", self.bash(command.replace("{0}", name)))
+            for command in (r'Remove-Item "{0}\Other\Plugins.txt"', r'Get-Content "{0}\Starfield\Plugins.txt"'):
+                with self.subTest(name + command):
+                    self.allowed("PowerShell", self.bash(command.replace("{0}", name)))
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        self.refused("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\mods"'))
+        self.allowed("PowerShell", self.bash('Copy-Item a "${env:MODS(x86)}\\other"'))
+
     def test_dotdot_in_command_refused(self):
         self.refused("Bash", self.bash(f'rm "{STEAM_DATA}\\..\\Data\\x.esm"'))
 

@@ -141,7 +141,8 @@ class SettingsNoteTests(LauncherCase):
         config = self.base / "config.json"
         env = self.env(SFMOD_USER_CONFIG=str(config))
         env.pop("PWD", None)   # $PWD is the session's folder, also when there is no such variable
-        for folder, noted in (("$PWD/overwrite", False), ("$MYM_NOT_SET/overwrite", True)):
+        for folder, noted in (("$PWD/overwrite", False), ("$MYM_NOT_SET/overwrite", True),
+                              ("${env:MYM_NOT_SET}/overwrite", True)):
             with self.subTest(folder):
                 config.write_text(json.dumps({"extra_guarded": [folder]}), encoding="utf-8")
                 code, out, err = self.run_launcher([], env, ["--find"])
