@@ -1760,29 +1760,30 @@ class Release044SettingFolders(GuardCase):
 
 
 class Release044ShortNames(GuardCase):
-    """0.4.4: PowerShell's short names for its output filters were refused on a guarded folder; the full names passed."""
+    """Known limits: PowerShell's short names for its output filters are refused on a guarded folder. In Bash, and with
+    a path in front, such a name is any script of the user's."""
 
-    def test_short_names_of_the_output_filters_allowed(self):
-        for end in ("select -First 5", "where Length -gt 5", "measure", "ft", "fl Name"):
+    def test_short_names_of_the_output_filters_refused(self):
+        for tool, command in (("PowerShell", 'gci "{0}" | select -First 5'), ("PowerShell", 'gci "{0}" | measure'),
+                              ("PowerShell", '& C:\\Mods\\tools\\measure "{0}"'), ("Bash", 'measure "{0}"'), ("Bash", '. fl "{0}"')):
+            with self.subTest(command):
+                self.refused(tool, self.bash(command.replace("{0}", STEAM_DATA)))
+
+    def test_full_names_of_the_output_filters_allowed(self):
+        for end in ("Select-Object -First 5", "Where-Object Length -gt 5", "Measure-Object", "Format-Table", "Format-List Name"):
             with self.subTest(end):
                 self.allowed("PowerShell", self.bash(f'gci "{STEAM_DATA}" | {end}'))
-
-    def test_writing_through_the_short_names_refused(self):
-        for end in ("where { $_.Delete() }", "select @{n='a';e={ri $_}}", "select Name | ri", "ft > \"{0}\\a.txt\"", "ri"):
-            with self.subTest(end):
-                self.refused("PowerShell", self.bash(f'gci "{STEAM_DATA}" | ' + end.replace("{0}", STEAM_DATA)))
-        self.refused("Bash", self.bash(f'select x in "{STEAM_DATA}"/*; do rm "$x"; done'))
 
 
 class Release044ScriptNames(GuardCase):
     """0.4.4: a script named like a read-only command (python sort.py) was taken for that command."""
 
     def test_script_named_like_a_read_only_command_refused(self):
-        for tool, start in (("Bash", "python sort.py"), ("Bash", "python tools/select.py --fix"), ("Bash", "python -m tree"),
-                            ("Bash", "./measure.py"), ("Bash", "PYTHONUTF8=1 py -3 where.py"), ("PowerShell", ".\\select.ps1"),
-                            ("PowerShell", "& .\\ft.cmd"), ("PowerShell", "python .\\Measure.py"),
-                            ("PowerShell", ".\\measure"), ("PowerShell", "& 'tools/select'"), ("Bash", "./sort"),
-                            ("Bash", "../tools/tree --fix"), ("Bash", ". ./where"),
+        for tool, start in (("Bash", "python sort.py"), ("Bash", "python tools/head.py --fix"), ("Bash", "python -m tree"),
+                            ("Bash", "./stat.py"), ("Bash", "PYTHONUTF8=1 py -3 tail.py"), ("PowerShell", ".\\sort.ps1"),
+                            ("PowerShell", "& .\\tree.cmd"), ("PowerShell", "python .\\Sort.py"),
+                            ("PowerShell", ".\\sort"), ("PowerShell", "& 'tools/head'"), ("Bash", "./sort"),
+                            ("Bash", "../tools/tree --fix"), ("Bash", ". ./head"),
                             ("PowerShell", "& 'C:/Program Files/Python313/python.exe' stat.py")):
             with self.subTest(start):
                 self.assertIn("runs a script named", self.refused(tool, self.bash(f'{start} "{STEAM_DATA}"')))

@@ -41,7 +41,6 @@ READ_ONLY_PLAIN = {
     # PowerShell filters that only shape output
     "select-object": None, "where-object": None, "sort-object": None, "measure-object": None,
     "format-table": None, "format-list": None, "out-null": None, "out-string": None,
-    "select": None, "where": None, "measure": None, "ft": None, "fl": None,   # their short names
 }
 READ_ONLY_TOOLS = {
     # `edit`, `patch`, `ba2 extract` write files, so they are not listed; `patch check` and `ba2 find`/`ba2 list` only read
@@ -263,7 +262,7 @@ def option_and_value(a):
     return key, inline
 
 
-# A script's ending, or a folder of the project before the name: ./sort, and .\measure, which runs measure.ps1
+# A script's ending, or a folder of the project before the name: ./sort, and .\sort, which runs sort.ps1
 SCRIPT = re.compile(r"\.(py|cmd|bat|ps1)$|^(?![\\/~$%]|[a-z]:).*[\\/]", re.I)
 PYTHON = re.compile(r"^([^=]*[\\/])?(python3?|py)(\.exe)?$", re.I)
 
@@ -505,7 +504,7 @@ def part_is_read_only(part, cwd, roots):
         if name in WRITING_OPTIONS and any(writes_with_option(name, a) for a in args):
             return f"{name} has an option that writes a file or runs another program"
         env = ws[:len(ws) - len(args) - 1] if name else ws
-        # sort.py, .\select or `python -m tree` is a script of that name, not the command
+        # sort.py, .\sort or `python -m tree` is a script of that name, not the command
         if SCRIPT.search(ws[len(env)]) or any(PYTHON.match(w) for w in env):
             return f"it runs a script named {name}, not the {name} command"
         for w in env:
