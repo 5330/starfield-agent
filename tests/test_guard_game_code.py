@@ -1654,5 +1654,45 @@ class Release043Text(CodeGuardCase):
                 self.refused(command, contains="OldMars.esm")
 
 
+class Release044Limits(CodeGuardCase):
+    """Known limits in the README that 0.4.3 named without a test, each with the ordinary form beside it."""
+    make_zip = Releases.make_zip
+    question = Release043Uploads.question
+
+    def test_folder_limits_named_in_the_readme(self):
+        # only other/x.zip holds an official file, and the shell runs each upload there
+        for folder in ("dist", "other"):
+            os.makedirs(os.path.join(self.repo, folder))
+        self.make_zip("x.zip", {"MyMod.esm": "x"})
+        self.make_zip(os.path.join("dist", "x.zip"), {"MyMod.esm": "x"})
+        self.make_zip(os.path.join("other", "x.zip"), {"Starfield.esm": "x"})
+        upload = "gh release upload v1 x.zip"
+        f, build = "f() { cd other; }; ", "cd other\nbuild() { cd ../dist; }\ncat > n.md <<'EOF'\n"
+        for missed, seen in (("run() { go; }; go() { cd other; }; run; ", "go() { cd other; }; run() { go; }; run; "),
+                             ("main() {\n  pack\n}\npack() {\n  cd other\n}\nmain\n", f + "f && "),
+                             (f + "case x in x) f;; esac; ", f + "if true; then f; fi; "), (f + "eval f; ", f + "f; "),
+                             (build + "build the mod\nEOF\n", build + "make the mod\nEOF\n"),
+                             ("cd other\n# zip it; cd dist is next\n", "cd other\n# zip it, cd dist is next\n")):
+            with self.subTest(missed):
+                self.allowed(missed + upload)
+                self.refused(seen + upload, contains="Starfield.esm")
+        for missed, seen in (("function f { cd other }; [void](f); ", "function f { cd other }; f | Out-Null; "),
+                             ("function Run { Go }; function Go { cd other }; Run; ", "function Go { cd other }; Go; "),
+                             ("cd other\nfunction Build { cd ../dist }\n.\\build.ps1\n",
+                              "cd other\nfunction Build { cd ../dist }\n.\\other.ps1\n")):
+            with self.subTest(missed):
+                self.allowed(missed + upload, tool="PowerShell")
+                self.refused(seen + upload, tool="PowerShell", contains="Starfield.esm")
+
+    def test_list_right_before_a_redirection_named_in_the_readme(self):
+        create = "$files = 'a.zip','Starfield.esm'; gh release create v1 @files"
+        for end in (">$null", "*>log.txt"):
+            with self.subTest(end):
+                self.allowed(create + end, tool="PowerShell")
+        for end in (" >$null", " 2>$null"):
+            with self.subTest(end):
+                self.assertIn("every item of that list", self.question(create + end, tool="PowerShell"))
+
+
 if __name__ == "__main__":
     unittest.main()

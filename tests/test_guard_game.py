@@ -1619,6 +1619,15 @@ class Release044SettingFolders(GuardCase):
         for folder in ("/d/Vortex/mods", "/mnt/d/Vortex/mods"):
             self.assertEqual(list(zip(calls, self.codes(calls, folder))), list(zip(calls, windows)), folder)
 
+    def test_setting_folder_limits_named_in_the_readme(self):
+        """Known limits: the guard doesn't see the folder here."""
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Vortex\mods"
+        for command in ("A=/d/Vortex; cp a $A/mods", 'DEST="/d/x/../Vortex/mods" ./x.sh', 'DEST="D:/x/../Vortex/mods" ./x.sh',
+                        'x="/d/./Vortex/mods"; cp a "$x"', 'cp a "/cygdrive/d/Vortex/mods"',
+                        'DEST="//localhost/D$/Vortex/mods" ./x.sh'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
 
 class Release044ShortNames(GuardCase):
     """0.4.4: PowerShell's short names for its output filters were refused on a guarded folder; the full names passed."""
@@ -1633,6 +1642,43 @@ class Release044ShortNames(GuardCase):
             with self.subTest(end):
                 self.refused("PowerShell", self.bash(f'gci "{STEAM_DATA}" | ' + end.replace("{0}", STEAM_DATA)))
         self.refused("Bash", self.bash(f'select x in "{STEAM_DATA}"/*; do rm "$x"; done'))
+
+
+class Release044Limits(GuardCase):
+    """Known limits in the README that 0.4.3 named without a test."""
+
+    def test_folder_limits_named_in_the_readme(self):
+        """The guard checks `rm -rf Data` in the wrong folder here, so it lets it through."""
+        for tool, start in (("Bash", "# clean up; cd /c/Mods first\n"), ("Bash", "f() # go to mods\n{\ncd /c/Mods\n}\n"),
+                            ("Bash", "f()\n# go to mods\n{\ncd /c/Mods\n}\n"), ("PowerShell", "filter Go { cd C:/Mods }; "),
+                            ("PowerShell", "function Go # go\n{\ncd C:/Mods\n}\n"),
+                            ("Bash", "cd /c/Mods\nbuild() { cd /c/Mods; }\ncd -\n./build\n"),
+                            ("Bash", "build() { cd /c/Mods; }\npython build.py\n"),
+                            ("Bash", "setup() { cd /c/Mods; }\ncat > README.md <<'EOF'\nsetup\nEOF\n")):
+            with self.subTest(start):
+                self.allowed(tool, self.bash(start + "rm -rf Data"), cwd=GAME_ROOT)
+
+    def test_the_ordinary_forms_beside_them_refused(self):
+        for tool, start in (("Bash", "# clean up, cd /c/Mods first\n"), ("Bash", "f() { # go to mods\ncd /c/Mods\n}\n"),
+                            ("PowerShell", "function Go { cd C:/Mods }; "), ("Bash", "build() { cd /c/Mods; }\n./other\n"),
+                            ("Bash", "setup() { cd /c/Mods; }\ncat > README.md <<'EOF'\nother\nEOF\n")):
+            with self.subTest(start):
+                self.refused(tool, self.bash(start + "rm -rf Data"), cwd=GAME_ROOT)
+
+    def test_game_folder_that_is_a_link_to_another_name(self):
+        """A name after a redirection or in a list isn't seen there, unless game_dir names the game's folder."""
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        link = os.path.join(self.tmp.name, "steamapps", "common", "Starfield")
+        target = os.path.join(self.tmp.name, "big", "SF")
+        moved = lambda p, **kw: target + p[len(link):] if p.startswith(link) else p   # as in Release044SettingFolders
+        with mock.patch("os.path.realpath", moved):
+            roots = guard_game.cfg.guarded_roots({"game_dir": link}, self.tmp.name)
+            for command in ("echo x >Data/a.txt", "Remove-Item -Recurse Tools,Data"):
+                with self.subTest(command):
+                    self.assertEqual(guard_game.named_guarded_paths(command, link, []), [])
+                    self.assertTrue(guard_game.named_guarded_paths(command, link, roots))
+            self.assertTrue(guard_game.named_guarded_paths("echo x > Data/a.txt", link, []))
 
 
 if __name__ == "__main__":
